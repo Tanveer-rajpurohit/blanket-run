@@ -1,0 +1,6 @@
+{
+  "app": "node --experimental-strip-types --no-warnings bin/app.ts",
+  "context": {
+    "@aws-cdk/core:newStyleStackSynthesis": true
+  }
+}
