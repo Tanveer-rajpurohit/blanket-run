@@ -1,0 +1,51 @@
+@import "tailwindcss";
+
+:root {
+  --ink: #272b2d;
+  --muted: #646d72;
+  --line: #e5e8e9;
+  --blue: #185b8c;
+  --blue-hover: #134970;
+  --blue-soft: #dcebf5;
+  --blue-faint: #eef4f8;
+  --surface: #fff;
+  --surface-soft: #f8fafb;
+  --field-line: #ced9e0;
+  --menu-shadow: rgb(39 43 45 / 12%);
+  --scroll-track-top: #165d90;
+  --scroll-track-middle: #a2c1d3;
+  --scroll-thumb-hero: #a8c4d5;
+  --scroll-thumb-page: #8098a8;
+  --scroll-thumb-default: #809eaf;
+  --scroll-thumb-hover: #56798f;
+  --scroll-thumb-loader: #4f80a2;
+  --danger: #8a3527;
+  --danger-soft: #fcf4f1;
+  --danger-line: #ddc6c0;
+  --night: #0e1b2b;
+  --night-soft: #16293f;
+  --night-line: #26405c;
+  --snow: #eaf2fa;
+  --amber: #f2a33a;
+  --amber-hover: #e0902a;
+  --amber-soft: #fdf0d9;
+  --ok: #2e7d5b;
+  --ok-soft: #e4f3ec;
+}
+
+@theme inline {
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-blue: var(--blue);
+  --color-night: var(--night);
+  --color-night-soft: var(--night-soft);
+  --color-night-line: var(--night-line);
+  --color-snow: var(--snow);
+  --color-amber: var(--amber);
+  --color-amber-soft: var(--amber-soft);
+  --color-ok: var(--ok);
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-display: var(--font-grotesk), var(--font-inter), sans-serif;
+  --font-mono: var(--font-plexmono), ui-monospace, monospace;
+}
