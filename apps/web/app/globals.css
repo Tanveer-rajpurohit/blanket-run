@@ -1,0 +1,48 @@
+@import "tailwindcss";
+@import "@repo/tailwind-config";
+
+/* Fonts are bundled from npm (self-hosted), not fetched from a third party. */
+:root {
+  --font-inter: "Inter Variable";
+  --font-grotesk: "Space Grotesk Variable";
+  --font-plexmono: "IBM Plex Mono";
+}
+html {
+  background: var(--night);
+  color-scheme: dark light;
+}
+body {
+  margin: 0;
+  min-height: 100dvh;
+  font-family: var(--font-inter), system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--surface-soft);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 100;
+  border-radius: 0.5rem;
+  background: var(--amber);
+  padding: 0.5rem 1rem;
+  color: var(--night);
+}
+.skip-link:focus {
+  top: 1rem;
+}
+:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
