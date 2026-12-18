@@ -1,0 +1,30 @@
+{
+  "$schema": "https://turborepo.dev/schema.json",
+  "ui": "tui",
+  "globalEnv": [
+    "NODE_ENV",
+    "NEXT_PUBLIC_API_URL",
+    "NEXT_PUBLIC_WS_URL",
+    "NEXT_PUBLIC_USE_MOCK",
+    "AWS_REGION",
+    "TABLE_NAME",
+    "DYNAMODB_ENDPOINT",
+    "LEASE_MINUTES",
+    "AUTH_MODE",
+    "ALLOWED_ORIGINS",
+    "PORT",
+    "API_URL",
+    "CONCURRENCY"
+  ],
+  "tasks": {
+    "build": {
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", ".env*"],
+      "outputs": ["dist/**", ".next/**", "!.next/cache/**", "!.next/dev/**"]
+    },
+    "lint": { "dependsOn": ["^lint"] },
+    "check-types": { "dependsOn": ["^build", "^check-types"] },
+    "dev": { "cache": false, "persistent": true },
+    "test": { "cache": false }
+  }
+}
