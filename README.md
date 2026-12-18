@@ -1,2 +1,63 @@
-# blanket-run
-Blanket Run - Winter Hacks 2026 (WeMakeDevs x AWS): getting donated blankets and jackets to the shelters that need them
+# Blanket Run
+
+A live volunteer board that gets every donated blanket and jacket to the shelter that needs it tonight, with no double claims.
+
+Built for **Winter Hacks 2026** (WeMakeDevs x AWS Builder Center), Dec 17-20, 2026.
+
+> Status: Stage 0 and the Stage 1 backend are done and tested locally. Next: deploy to AWS, then wire the UI. See [docs/07-build-plan.md](docs/07-build-plan.md).
+
+## Docs
+
+| File | What it covers |
+|---|---|
+| [docs/01-problem-and-rules.md](docs/01-problem-and-rules.md) | The brief, rules, non-goals, lesson from last time |
+| [docs/02-product-spec.md](docs/02-product-spec.md) | Roles, flows, differentiators, domain rules |
+| [docs/03-aws-architecture.md](docs/03-aws-architecture.md) | Every AWS service, its job, the atomic claim |
+| [docs/04-ui-design.md](docs/04-ui-design.md) | Visual direction, screens, motion, mobile |
+| [docs/05-data-model.md](docs/05-data-model.md) | DynamoDB table, GSIs, invariants |
+| [docs/06-demo-and-submission.md](docs/06-demo-and-submission.md) | Video script, writeup outline, checklist |
+| [docs/07-build-plan.md](docs/07-build-plan.md) | Stages, split, risks |
+| [docs/08-backend.md](docs/08-backend.md) | Backend layout, API, local DB, deploy |
+
+## Run it
+
+Node 24+ and pnpm 12.6.0.
+
+```sh
+pnpm install
+pnpm dev                       # web on http://localhost:3001 (mock data for now)
+pnpm check-types && pnpm lint && pnpm build
+pnpm --filter infra synth      # CDK synth, no AWS account needed
+```
+
+Backend (needs Java 21; DynamoDB Local is downloaded once into `.tools/dynamodb-local`, see `docs/08-backend.md`):
+
+```sh
+pnpm --filter backend test            # 19 tests, starts its own DynamoDB Local
+pnpm --filter backend db:local        # terminal 1: DynamoDB Local on :8000 + table
+cp apps/backend/.env.example apps/backend/.env
+pnpm --filter backend seed            # demo points, shelters, needs
+pnpm --filter backend dev             # terminal 2: API on :3002
+pnpm --filter backend prove-atomic    # terminal 3: 20 concurrent claims, checks no oversell
+```
+
+## Layout
+
+- `apps/web`: Next.js 16 + Tailwind 4 (UI kit, night/amber theme tokens)
+- `apps/backend`: DynamoDB service, HTTP router, local server, Lambda handlers, tests
+- `packages/domain`: shared types (needs, stock, claims)
+- `packages/*-config`: shared TypeScript, ESLint, Tailwind config
+- `infra`: AWS CDK (DynamoDB + Streams, S3 photo bucket, HTTP API + Lambda + lease sweeper)
+- `docs`: planning docs
+
+## Planned stack
+
+Next.js on AWS Amplify, Cognito, API Gateway, Lambda, DynamoDB (+ Streams), S3, Bedrock, WebSocket API, SNS/SES, Step Functions, Amazon Location, CloudWatch, deployed with AWS CDK.
+
+## AI coding tools disclosure
+
+- Claude Code (Anthropic): planning docs, implementation help, tests. _Keep this list updated._
+
+## Team
+
+_TBD_

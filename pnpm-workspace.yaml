@@ -1,0 +1,27 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+  - "infra"
+
+allowBuilds:
+  "@parcel/watcher": true
+  "esbuild": true
+  "sharp": true
+  "pnpm": true
+
+minimumReleaseAgeExclude:
+  - '@aws-sdk/client-dynamodb@3.1193.0'
+  - '@aws-sdk/core@3.982.2'
+  - '@aws-sdk/credential-provider-env@3.972.91'
+  - '@aws-sdk/credential-provider-http@3.973.2'
+  - '@aws-sdk/credential-provider-ini@3.974.2'
+  - '@aws-sdk/credential-provider-login@3.973.2'
+  - '@aws-sdk/credential-provider-node@3.973.2'
+  - '@aws-sdk/credential-provider-process@3.972.91'
+  - '@aws-sdk/credential-provider-sso@3.974.2'
+  - '@aws-sdk/credential-provider-web-identity@3.973.2'
+  - '@aws-sdk/dynamodb-codec@3.973.67'
+  - '@aws-sdk/lib-dynamodb@3.1193.0'
+  - '@aws-sdk/middleware-endpoint-discovery@3.972.43'
+  - '@aws-sdk/nested-clients@3.998.10'
+  - '@aws-sdk/token-providers@3.1193.0'

@@ -1,0 +1,56 @@
+# 08 · Backend guide
+
+`apps/backend` is a small TypeScript service. The same router runs locally (Node HTTP server) and in AWS (Lambda behind API Gateway HTTP API).
+
+## Layout
+
+| Path | Role |
+|---|---|
+| `src/board/service.ts` | All business logic on DynamoDB: claim, pickup, deliver, release, acknowledge, sweep, need edit/cancel, stock, board, suggestions |
+| `src/db/transact.ts` | `TransactWriteItems` helper: retries transient conflicts, surfaces real condition failures as `TxCancelled` |
+| `src/http/router.ts` | Routes, zod validation, error mapping, CORS |
+| `src/http/server.ts`, `src/local.ts` | Local Node server (`pnpm dev`) |
+| `src/lambda.ts` | `handler` (API Gateway v2) and `sweeper` (EventBridge schedule) |
+| `src/auth/identity.ts` | Demo identity now, Cognito JWT in Stage 2 |
+| `scripts/` | `local-db`, `seed`, `prove-atomic`, DynamoDB Local runner |
+| `tests/board.test.mjs` | 19 tests incl. 20-way races, idempotency, lease expiry, need edits |
+
+## Local DynamoDB (no Docker needed)
+
+Needs Java 21. One-time download into the gitignored `.tools` folder:
+
+```sh
+mkdir -p .tools/dynamodb-local && cd .tools/dynamodb-local
+curl -sSfLO https://d1ni2b6xgvw0s0.cloudfront.net/v2.x/dynamodb_local_latest.zip && unzip dynamodb_local_latest.zip
+```
+
+Tests start their own in-memory instance on a free port, so nothing else is needed to run `pnpm --filter backend test`.
+
+## API (all under `/api`)
+
+Auth in demo mode: header `Authorization: Demo <role>:<id>[:<placeId>]`, for example `Demo volunteer:riya`, `Demo shelter:s1:seva`, `Demo point:p1:hauz-khas`, `Demo coordinator:admin`.
+
+| Method and path | Who | Does |
+|---|---|---|
+| `GET /health` | anyone | liveness |
+| `GET /board` | anyone | points with stock, open needs, summary counters |
+| `GET /needs/:id/suggestions` | anyone | nearest points that can fill the need |
+| `POST /places` | coordinator | add a collection point or shelter |
+| `POST /stock` | point (own), coordinator | add or remove stock, never below zero |
+| `POST /needs` | shelter (own), coordinator | post a need |
+| `PATCH /needs/:id` | shelter (own), coordinator | change total or deadline, or `{cancel:true}`; flags active claims `NEEDS_REVIEW` |
+| `POST /claims` | volunteer | atomic claim `{needId, pointId, qty, idempotencyKey, needVer?}` |
+| `GET /claims`, `GET /claims/:id` | volunteer, shelter, coordinator | my claims; one claim with its audit events |
+| `POST /claims/:id/pickup` | owner | `CLAIMED -> PICKED_UP` |
+| `POST /claims/:id/deliver` | owner | `{code}` from the shelter, `PICKED_UP -> DELIVERED` |
+| `POST /claims/:id/release` | owner | give it back; stock and need restored once |
+| `POST /claims/:id/ack` | owner | keep a claim after the shelter changed the need |
+| `POST /admin/sweep` | coordinator | release expired claims now (also runs every minute in AWS) |
+
+Errors look like `{ error: { code, message, fields? } }`. Claim conflicts use `STOCK_TOO_LOW`, `ALREADY_CLAIMED`, `NEED_CHANGED` so the UI can show the "next best match" state.
+
+The delivery code is only returned to the shelter and coordinators, never to the volunteer.
+
+## Deploy
+
+Needs AWS credentials for ap-south-1 (`aws configure` or SSO), then once per account `pnpm --filter infra exec cdk bootstrap`, then `pnpm --filter infra deploy`. The output prints `ApiUrl`. Prove it live: `API_URL=<ApiUrl> pnpm --filter backend prove-atomic`. Tear down with `pnpm --filter infra destroy`.
