@@ -1,0 +1,30 @@
+{
+  "name": "backend",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "node --experimental-strip-types --watch --env-file-if-exists=.env src/local.ts",
+    "build": "tsc",
+    "lint": "eslint --max-warnings 0",
+    "check-types": "tsc --noEmit",
+    "db:local": "node scripts/local-db.mjs",
+    "seed": "node --experimental-strip-types --env-file-if-exists=.env scripts/seed.mjs",
+    "prove-atomic": "node --experimental-strip-types --env-file-if-exists=.env scripts/prove-atomic.mjs",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.1193.0",
+    "@aws-sdk/lib-dynamodb": "^3.1193.0",
+    "@aws-sdk/util-dynamodb": "^3.996.11",
+    "@repo/domain": "workspace:*",
+    "zod": "4.6.5"
+  },
+  "devDependencies": {
+    "@repo/eslint-config": "workspace:*",
+    "@repo/typescript-config": "workspace:*",
+    "@types/node": "26.6.3",
+    "eslint": "10.11.0",
+    "typescript": "7.0.2"
+  }
+}
