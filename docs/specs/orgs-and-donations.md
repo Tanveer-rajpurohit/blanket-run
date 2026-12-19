@@ -38,43 +38,43 @@ OFFERED ──accept──> ACCEPTED ──receive──> RECEIVED (stock goes u
 
 ## Slice 1: Verification state machine (shared, `packages/domain`)
 
-- [ ] An organisation member can claim an unclaimed listing, which becomes pending
-- [ ] A coordinator can approve a pending organisation, which becomes verified
-- [ ] A coordinator can reject a pending organisation, which becomes rejected
-- [ ] An organisation member can resubmit a rejected organisation, which becomes pending
-- [ ] Only a coordinator can approve or reject
-- [ ] A verified or pending listing cannot be claimed again
-- [ ] An organisation member can only act on their own organisation
-- [ ] Every refused change explains why in plain words
+- [x] An organisation member can claim an unclaimed listing, which becomes pending
+- [x] A coordinator can approve a pending organisation, which becomes verified
+- [x] A coordinator can reject a pending organisation, which becomes rejected
+- [x] An organisation member can resubmit a rejected organisation, which becomes pending
+- [x] Only a coordinator can approve or reject
+- [x] A verified or pending listing cannot be claimed again
+- [x] An organisation member can only act on their own organisation
+- [x] Every refused change explains why in plain words
 
 ## Slice 2: What an organisation can do (shared, `packages/domain`)
 
-- [ ] Only a verified organisation that takes donations can receive donation requests
-- [ ] Only a verified organisation that houses people can post needs
-- [ ] Only a verified organisation can receive volunteer runs
-- [ ] A donor sees "request" for a verified drop point
-- [ ] A donor sees "walk-in" for an unclaimed, pending or rejected drop point
-- [ ] A donor sees "none" for a place that does not take donations
-- [ ] Contact details are never shown for an unverified organisation
+- [x] Only a verified organisation that takes donations can receive donation requests
+- [x] Only a verified organisation that houses people can post needs
+- [x] Only a verified organisation can receive volunteer runs
+- [x] A donor sees "request" for a verified drop point
+- [x] A donor sees "walk-in" for an unclaimed, pending or rejected drop point
+- [x] A donor sees "none" for a place that does not take donations
+- [x] Contact details are never shown for an unverified organisation
 
 ## Slice 3: Donation offers (shared, `packages/domain`)
 
-- [ ] A donor can offer items to a verified drop point
-- [ ] Offering to an unverified drop point is refused with "walk in instead"
-- [ ] Only the receiving organisation can accept or decline an offer
-- [ ] Only the receiving organisation can mark an accepted offer received
-- [ ] An offer cannot be received before it is accepted
-- [ ] The donor can withdraw an offer until it is received
-- [ ] Received, declined and withdrawn offers cannot change again
-- [ ] Contact details are shared only after the offer is accepted
-- [ ] Contact details are visible only to the donor and the receiving organisation
-- [ ] Only a received offer adds to stock
-- [ ] A walk-in self-log never adds to stock
+- [x] A donor can offer items to a verified drop point
+- [x] Offering to an unverified drop point is refused with "walk in instead"
+- [x] Only the receiving organisation can accept or decline an offer
+- [x] Only the receiving organisation can mark an accepted offer received
+- [x] An offer cannot be received before it is accepted
+- [x] The donor can withdraw an offer until it is received
+- [x] Received, declined and withdrawn offers cannot change again
+- [x] Contact details are shared only after the offer is accepted
+- [x] Contact details are visible only to the donor and the receiving organisation
+- [x] Only a received offer adds to stock
+- [x] A walk-in self-log never adds to stock
 
 ## Slice 4: Coordinator chat and queue (shared, `packages/domain`)
 
-- [ ] The verification queue lists pending organisations, oldest first
-- [ ] A chat thread can be read by the coordinator and members of that organisation only
+- [x] The verification queue lists pending organisations, oldest first
+- [x] A chat thread can be read by the coordinator and members of that organisation only
 
 ## Slices 5+ (backend and frontend, later)
 
