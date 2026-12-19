@@ -9,11 +9,11 @@ export default function Board() {
   const needs = [...mockNeeds].sort((a, b) => urgency(b) - urgency(a));
   return (
     <main className="mx-auto max-w-5xl px-5 py-8">
-      <Link href="/" className="text-sm text-blue hover:underline">
+      <Link href="/" className="text-sm font-semibold text-ink underline decoration-line underline-offset-4 hover:decoration-ink">
         Back
       </Link>
       <h1 className="mt-3 font-display text-3xl font-semibold">Live board</h1>
-      <p className="mt-1 text-muted">
+      <p className="mt-1 text-ink-muted">
         Mock data. The API and live updates arrive in Stage 1.
       </p>
       <div className="mt-8 grid gap-8 md:grid-cols-[1.4fr_1fr]">
@@ -25,16 +25,16 @@ export default function Board() {
             {needs.map((n) => (
               <li
                 key={n.id}
-                className="rounded-xl border border-line bg-[var(--surface)] p-4"
+                className="rounded-xl border border-line bg-frost-raised p-4"
               >
                 <p className="font-medium">{n.shelter.name}</p>
-                <p className="text-sm text-muted">{n.shelter.area}</p>
+                <p className="text-sm text-ink-muted">{n.shelter.area}</p>
                 <p className="mt-2 text-sm">
                   {n.open} of {n.total} {n.size} {n.kind}s still needed
                 </p>
-                <div className="mt-2 h-1.5 rounded-full bg-amber-soft">
+                <div className="mt-2 h-1.5 rounded-full bg-ember-tint">
                   <div
-                    className="h-full rounded-full bg-amber"
+                    className="h-full rounded-full bg-ember"
                     style={{ width: `${(n.open / n.total) * 100}%` }}
                   />
                 </div>
@@ -50,10 +50,10 @@ export default function Board() {
             {mockPoints.map((p) => (
               <li
                 key={p.id}
-                className="rounded-xl border border-line bg-[var(--surface)] p-4"
+                className="rounded-xl border border-line bg-frost-raised p-4"
               >
                 <p className="font-medium">{p.name}</p>
-                <p className="text-sm text-muted">{p.area}</p>
+                <p className="text-sm text-ink-muted">{p.area}</p>
                 <p className="mt-2 text-sm">
                   {p.stock
                     .map((s) => `${s.qty} ${s.size} ${s.kind}s`)

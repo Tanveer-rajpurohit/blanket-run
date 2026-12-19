@@ -14,7 +14,7 @@ export default function BrandMark({
       <rect x="3" y="9" width="26" height="16" rx="4" fill="currentColor" />
       <path
         d="M3 15h26M9 9v16"
-        stroke="var(--night, #0e1b2b)"
+        stroke="var(--ink)"
         strokeWidth="1.6"
         strokeLinecap="round"
         fill="none"

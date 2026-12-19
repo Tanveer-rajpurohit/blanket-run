@@ -7,16 +7,16 @@ import type {
   CheckboxProps,
 } from "@/types/ui/type";
 import Dropdown from "./Dropdown";
-const focus = "outline-none focus-visible:outline-none focus:border-blue";
-const field = `w-full min-w-0 rounded-lg border border-[var(--field-line)] bg-[var(--surface)] px-3 py-3 text-base leading-6 text-ink placeholder:text-muted ${focus}`;
+const focus = "outline-none focus-visible:outline-none focus:border-ink";
+const field = `w-full min-w-0 rounded-lg border border-ink-faint bg-frost-raised px-3 py-3 text-base leading-6 text-ink placeholder:text-ink-faint ${focus}`;
 const variants = {
   plain: "",
   primary:
-    "inline-flex min-h-11 items-center justify-center gap-6 rounded-lg bg-blue px-4 py-3 text-sm font-normal text-[var(--surface)] hover:bg-[var(--blue-hover)] disabled:bg-[var(--blue-faint)] disabled:text-muted",
+    "inline-flex min-h-11 items-center justify-center gap-6 rounded-lg bg-ember px-4 py-3 text-sm font-normal text-frost-raised hover:bg-ember-press disabled:bg-line disabled:text-ink-faint",
   secondary:
-    "inline-flex min-h-11 items-center justify-center gap-6 rounded-lg border border-[var(--field-line)] bg-[var(--surface)] px-4 py-3 text-sm font-normal text-blue hover:bg-[var(--blue-faint)] disabled:text-muted",
+    "inline-flex min-h-11 items-center justify-center gap-6 rounded-lg border border-ink-faint bg-frost-raised px-4 py-3 text-sm font-normal text-ink hover:bg-frost disabled:text-ink-faint",
   danger:
-    "inline-flex min-h-11 items-center justify-center gap-6 rounded-lg border border-[var(--danger-line)] bg-[var(--danger-soft)] px-4 py-3 text-sm font-normal text-[var(--danger)] hover:bg-[var(--surface)]",
+    "inline-flex min-h-11 items-center justify-center gap-6 rounded-lg border border-rust bg-rust-tint px-4 py-3 text-sm font-normal text-rust hover:bg-frost-raised",
 };
 export function Input({
   className = "",
@@ -46,7 +46,7 @@ export function Button({
     <button
       type={type}
       {...props}
-      className={`cursor-pointer transition-transform duration-200 motion-safe:hover:scale-[1.02] motion-reduce:transition-none disabled:hover:scale-100 disabled:cursor-not-allowed outline-none focus-visible:outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--field-line)] ${variants[variant]} ${className}`}
+      className={`cursor-pointer transition-[background-color,border-color,transform] duration-150 active:scale-[0.98] motion-reduce:transition-none disabled:active:scale-100 disabled:cursor-not-allowed outline-none focus-visible:outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--ember)] ${variants[variant]} ${className}`}
     />
   );
 }
@@ -55,7 +55,7 @@ export function Checkbox({ className = "", ...props }: CheckboxProps) {
     <input
       {...props}
       type="checkbox"
-      className={`size-5 shrink-0 cursor-pointer rounded border-[var(--field-line)] accent-blue ${focus} ${className}`}
+      className={`size-5 shrink-0 cursor-pointer rounded border-ink-faint accent-[var(--ember)] ${focus} ${className}`}
     />
   );
 }

@@ -1,42 +1,87 @@
 @import "tailwindcss";
 @import "@repo/tailwind-config";
 
-/* Fonts are bundled from npm (self-hosted), not fetched from a third party. */
-:root {
-  --font-inter: "Inter Variable";
-  --font-grotesk: "Space Grotesk Variable";
-  --font-plexmono: "IBM Plex Mono";
-}
 html {
-  background: var(--night);
-  color-scheme: dark light;
+  background: var(--frost);
+  color-scheme: light;
+  scrollbar-color: var(--ink-faint) var(--frost);
+  scrollbar-width: thin;
 }
 body {
   margin: 0;
   min-height: 100dvh;
-  font-family: var(--font-inter), system-ui, sans-serif;
+  font-family: var(--font-schibsted), system-ui, sans-serif;
   color: var(--ink);
-  background: var(--surface-soft);
+  background: var(--frost);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
-.skip-link {
-  position: absolute;
-  left: 1rem;
-  top: -4rem;
-  z-index: 100;
-  border-radius: 0.5rem;
-  background: var(--amber);
-  padding: 0.5rem 1rem;
-  color: var(--night);
+h1,
+h2,
+h3 {
+  text-wrap: balance;
 }
-.skip-link:focus {
-  top: 1rem;
+p {
+  text-wrap: pretty;
+}
+::selection {
+  background: var(--ember-tint);
+  color: var(--ink);
+}
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: var(--frost);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--ink-faint);
+  border-radius: 8px;
 }
 :focus-visible {
-  outline: 2px solid var(--amber);
-  outline-offset: 2px;
+  outline: 2px solid var(--ember);
+  outline-offset: 3px;
 }
+.skip-link {
+  position: absolute;
+  left: 16px;
+  top: -64px;
+  z-index: 100;
+  border-radius: 12px;
+  background: var(--ink);
+  padding: 8px 16px;
+  color: var(--frost-raised);
+}
+.skip-link:focus {
+  top: 16px;
+}
+
+/* Signature: the ink route draws from drop point to shelter. */
+@keyframes ink-route {
+  from {
+    stroke-dashoffset: var(--route-length, 600);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+/* Zoom between atlas plates. */
+@keyframes plate-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.plate-enter {
+  animation: plate-in 400ms var(--ease-out-expo) both;
+  transform-origin: var(--zoom-origin, 50% 50%);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -44,5 +89,10 @@ body {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+@media (forced-colors: active) {
+  html {
+    scrollbar-color: auto;
   }
 }

@@ -135,11 +135,11 @@ export default function Dropdown({
           setActive(selectedIndex);
           setOpen((old) => !old);
         }}
-        className={`flex min-h-12 w-full min-w-0 items-center justify-between gap-4 rounded-lg border bg-[var(--surface)] px-3 py-3 text-left text-base leading-6 text-ink outline-none focus:border-blue disabled:cursor-not-allowed disabled:text-muted ${open ? "border-blue" : "border-[var(--field-line)]"}`}
+        className={`flex min-h-12 w-full min-w-0 items-center justify-between gap-4 rounded-lg border bg-frost-raised px-3 py-3 text-left text-base leading-6 text-ink outline-none focus:border-ink disabled:cursor-not-allowed disabled:text-ink-faint ${open ? "border-ink" : "border-ink-faint"}`}
       >
         <span className="truncate">{options[selectedIndex]?.label}</span>
         <svg
-          className={`shrink-0 text-muted transition-transform motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
+          className={`shrink-0 text-ink-muted transition-transform motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
           viewBox="0 0 20 20"
           width="16"
           height="16"
@@ -172,7 +172,7 @@ export default function Dropdown({
           role="listbox"
           id={id}
           aria-label={props["aria-label"] ?? "Options"}
-          className="absolute left-0 right-0 top-full z-50 mt-2 block max-h-64 overflow-y-auto rounded-xl border border-line bg-[var(--surface)] p-1.5 shadow-[0_12px_32px_var(--menu-shadow)]"
+          className="absolute left-0 right-0 top-full z-50 mt-2 block max-h-64 overflow-y-auto rounded-xl border border-line bg-frost-raised p-1.5 shadow-sheet"
         >
           {options.map((option, index) => (
             <span
@@ -188,7 +188,7 @@ export default function Dropdown({
                 event.stopPropagation();
                 choose(index);
               }}
-              className={`flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-lg px-3 py-2.5 text-sm leading-6 ${option.disabled ? "cursor-not-allowed text-muted" : active === index ? "bg-[var(--blue-faint)] text-blue" : "text-ink"}`}
+              className={`flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-lg px-3 py-2.5 text-sm leading-6 ${option.disabled ? "cursor-not-allowed text-ink-muted" : active === index ? "bg-frost text-ink" : "text-ink"}`}
             >
               {option.label}
               {option.value === selected && (
@@ -198,7 +198,7 @@ export default function Dropdown({
                   height="16"
                   fill="none"
                   aria-hidden="true"
-                  className="shrink-0 text-blue"
+                  className="shrink-0 text-ink"
                 >
                   <path
                     d="m4 10 4 4 8-8"

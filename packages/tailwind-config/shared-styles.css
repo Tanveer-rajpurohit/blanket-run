@@ -1,51 +1,50 @@
 @import "tailwindcss";
 
+/* Frost Atlas tokens. Source of truth: DESIGN.md (colors). Components use the
+   semantic names below, never raw hex. */
 :root {
-  --ink: #272b2d;
-  --muted: #646d72;
-  --line: #e5e8e9;
-  --blue: #185b8c;
-  --blue-hover: #134970;
-  --blue-soft: #dcebf5;
-  --blue-faint: #eef4f8;
-  --surface: #fff;
-  --surface-soft: #f8fafb;
-  --field-line: #ced9e0;
-  --menu-shadow: rgb(39 43 45 / 12%);
-  --scroll-track-top: #165d90;
-  --scroll-track-middle: #a2c1d3;
-  --scroll-thumb-hero: #a8c4d5;
-  --scroll-thumb-page: #8098a8;
-  --scroll-thumb-default: #809eaf;
-  --scroll-thumb-hover: #56798f;
-  --scroll-thumb-loader: #4f80a2;
-  --danger: #8a3527;
-  --danger-soft: #fcf4f1;
-  --danger-line: #ddc6c0;
-  --night: #0e1b2b;
-  --night-soft: #16293f;
-  --night-line: #26405c;
-  --snow: #eaf2fa;
-  --amber: #f2a33a;
-  --amber-hover: #e0902a;
-  --amber-soft: #fdf0d9;
-  --ok: #2e7d5b;
-  --ok-soft: #e4f3ec;
+  --frost: #eef2f4;
+  --frost-raised: #f8fafb;
+  --ink: #14212b;
+  --ink-muted: #4a5a66;
+  --ink-faint: #7d8e99;
+  --line: #c9d3d9;
+  --ember: #b23e12;
+  --ember-press: #8a2b1e;
+  --ember-tint: #f6e4da;
+  --ember-soft: #f0b37e;
+  --glacier: #2b6584;
+  --glacier-tint: #dde9ef;
+  --moss: #2e6b4f;
+  --moss-tint: #dcebe2;
+  --rust: #8a2b1e;
+  --rust-tint: #f4e1dc;
+  --snow-on-ink: #afc0cb;
+  --sheet-shadow: 0 1px 2px rgb(20 33 43 / 6%), 0 8px 24px rgb(20 33 43 / 8%);
 }
 
 @theme inline {
+  --color-frost: var(--frost);
+  --color-frost-raised: var(--frost-raised);
   --color-ink: var(--ink);
-  --color-muted: var(--muted);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-faint: var(--ink-faint);
   --color-line: var(--line);
-  --color-blue: var(--blue);
-  --color-night: var(--night);
-  --color-night-soft: var(--night-soft);
-  --color-night-line: var(--night-line);
-  --color-snow: var(--snow);
-  --color-amber: var(--amber);
-  --color-amber-soft: var(--amber-soft);
-  --color-ok: var(--ok);
-  --font-sans: var(--font-inter), system-ui, sans-serif;
-  --font-display: var(--font-grotesk), var(--font-inter), sans-serif;
-  --font-mono: var(--font-plexmono), ui-monospace, monospace;
+  --color-ember: var(--ember);
+  --color-ember-press: var(--ember-press);
+  --color-ember-tint: var(--ember-tint);
+  --color-ember-soft: var(--ember-soft);
+  --color-glacier: var(--glacier);
+  --color-glacier-tint: var(--glacier-tint);
+  --color-moss: var(--moss);
+  --color-moss-tint: var(--moss-tint);
+  --color-rust: var(--rust);
+  --color-rust-tint: var(--rust-tint);
+  --color-snow-on-ink: var(--snow-on-ink);
+  --font-sans: var(--font-schibsted), system-ui, sans-serif;
+  --font-display: var(--font-fell), Georgia, serif;
+  --font-atlas: var(--font-fell-sc), Georgia, serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+  --shadow-sheet: var(--sheet-shadow);
+  --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
 }

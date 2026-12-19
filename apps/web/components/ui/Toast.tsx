@@ -21,7 +21,7 @@ export default function Toast({
   if (!message) return null;
   return (
     <div
-      className={`pointer-events-none fixed left-5 right-5 top-5 z-50 flex items-start gap-3 rounded-xl border bg-[var(--surface)] p-4 shadow-[0_8px_32px_var(--menu-shadow)] sm:bottom-6 sm:left-auto sm:right-6 sm:top-auto sm:w-96 ${tone === "error" ? "border-[var(--danger-line)] text-[var(--danger)]" : "border-[var(--field-line)] text-ink"}`}
+      className={`pointer-events-none fixed left-5 right-5 top-5 z-50 flex items-start gap-3 rounded-xl border bg-frost-raised p-4 shadow-sheet sm:bottom-6 sm:left-auto sm:right-6 sm:top-auto sm:w-96 ${tone === "error" ? "border-rust text-rust" : "border-ink-faint text-ink"}`}
       role={tone === "error" ? "alert" : "status"}
       aria-atomic="true"
     >
@@ -35,7 +35,7 @@ export default function Toast({
         type="button"
         onClick={onDismiss}
         aria-label="Dismiss notification"
-        className="pointer-events-auto grid size-9 shrink-0 place-items-center rounded-md hover:bg-[var(--blue-faint)] focus-visible:outline-2 focus-visible:outline-blue"
+        className="pointer-events-auto grid size-9 shrink-0 place-items-center rounded-md hover:bg-frost focus-visible:outline-2 focus-visible:outline-ember"
       >
         <Icon name="close" size={18} />
       </button>
