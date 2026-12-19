@@ -1,4 +1,4 @@
-import { PutCommand } from "@aws-sdk/lib-dynamodb";
+import { PutCommand, type TransactWriteCommandInput } from "@aws-sdk/lib-dynamodb";
 import {
   demoCities,
   nextOrgStatus,
@@ -11,11 +11,13 @@ import { doc, table } from "../db/client.ts";
 import { TxCancelled, transact } from "../db/transact.ts";
 import type { Actor } from "../auth/identity.ts";
 import { AppError, notFound } from "../shared/errors.ts";
+import { membershipPut, otherPlace } from "../auth/membership.ts";
 import { asAppError, asViewer } from "../auth/places.ts";
 import { get, getBoard, placeItem, queryAll } from "../board/service.ts";
 import { postMessage } from "../threads/service.ts";
 
 type Item = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+type Write = NonNullable<TransactWriteCommandInput["TransactItems"]>[number];
 
 export interface ListingInput {
   id: string;
@@ -71,12 +73,15 @@ function reviewOrg(i: Item): OrgReview {
   };
 }
 
+const idTaken = () =>
+  new AppError(409, "EXISTS", "An organisation with that id is already on Blanket Run.");
+
 async function putNew(item: Item) {
   await doc()
     .send(new PutCommand({ TableName: table(), Item: item, ConditionExpression: "attribute_not_exists(PK)" }))
     .catch((e: { name?: string }) => {
       if (e.name === "ConditionalCheckFailedException")
-        throw new AppError(409, "EXISTS", "An organisation with that id is already on Blanket Run.");
+        throw idTaken();
       throw e;
     });
 }
@@ -101,7 +106,8 @@ export async function addListing(actor: Actor, input: ListingInput) {
 export async function signup(actor: Actor, input: ListingInput & ContactInput) {
   const v = asViewer(actor);
   if (v.role !== "org") throw new AppError(403, "FORBIDDEN", "Sign in with an organisation account to register.");
-  if (v.orgId !== input.id)
+  // A new account has no place yet; registering one is what gives it its place.
+  if (v.orgId && v.orgId !== input.id)
     throw new AppError(403, "FORBIDDEN", "You can only register the organisation your account belongs to.");
   const now = new Date().toISOString();
   const item = {
@@ -113,7 +119,15 @@ export async function signup(actor: Actor, input: ListingInput & ContactInput) {
     GSI1PK: PENDING_INDEX,
     GSI1SK: `${now}#${input.id}`,
   };
-  await putNew(item);
+  try {
+    await transact([
+      { Put: { TableName: table(), Item: item, ConditionExpression: "attribute_not_exists(PK)" } },
+      { Put: membershipPut(actor.id, input.id, actor.role) },
+    ]);
+  } catch (error) {
+    if (!(error instanceof TxCancelled)) throw error;
+    throw error.failed(0) ? idTaken() : otherPlace();
+  }
   return reviewOrg(item);
 }
 
@@ -132,7 +146,7 @@ interface Changes {
  * on the status we read, so concurrent changes apply at most once; losers
  * re-read and get the rule error for the state they actually found.
  */
-async function move(actor: Actor, orgId: string, action: OrgAction, changes: Changes, alsoPut: Item[] = []) {
+async function move(actor: Actor, orgId: string, action: OrgAction, changes: Changes, alsoWrite: Write[] = []) {
   const v = asViewer(actor);
   const org = await load(orgId);
   let to: string;
@@ -165,7 +179,7 @@ async function move(actor: Actor, orgId: string, action: OrgAction, changes: Cha
     },
   };
   try {
-    await transact([update, ...alsoPut.map((Item) => ({ Put: { TableName: table(), Item } }))]);
+    await transact([update, ...alsoWrite]);
   } catch (error) {
     if (!(error instanceof TxCancelled) || !error.failed(0)) throw error;
     const now = await load(orgId);
@@ -185,8 +199,15 @@ const pendingSince = (orgId: string) => {
 };
 
 /** The team behind a public listing asks to manage it. */
-export function claimListing(actor: Actor, orgId: string, contact: ContactInput) {
-  return move(actor, orgId, "claim", { set: { ...contact, ownerId: actor.id, ...pendingSince(orgId) } });
+export async function claimListing(actor: Actor, orgId: string, contact: ContactInput) {
+  if (actor.placeId && actor.placeId !== orgId) throw otherPlace();
+  const changes = { set: { ...contact, ownerId: actor.id, ...pendingSince(orgId) } };
+  try {
+    return await move(actor, orgId, "claim", changes, [{ Put: membershipPut(actor.id, orgId, actor.role) }]);
+  } catch (error) {
+    if (error instanceof TxCancelled && error.failed(1)) throw otherPlace();
+    throw error;
+  }
 }
 
 /** Approval also opens the place on the board, so needs, stock and runs work at once. */
@@ -197,7 +218,7 @@ export async function approve(actor: Actor, orgId: string) {
     ...(org.takesDonations ? [placeItem({ type: "POINT", ...place })] : []),
     ...(org.housesPeople ? [placeItem({ type: "SHELTER", ...place })] : []),
   ];
-  return move(actor, orgId, "approve", { set: { reviewedBy: actor.id }, remove: ["GSI1PK", "GSI1SK"] }, places);
+  return move(actor, orgId, "approve", { set: { reviewedBy: actor.id }, remove: ["GSI1PK", "GSI1SK"] }, places.map((Item) => ({ Put: { TableName: table(), Item } })));
 }
 
 /** Sending a place back also posts the coordinator's note in its review thread. */

@@ -88,42 +88,42 @@ Confirmed by the developer on 2026-12-19.
 
 ## Slice 5: A place posts needs and keeps its stock
 
-- [ ] A verified shelter's own member posts a need, and it shows on the map with the full count open
-- [ ] Posting again for an item that already has an open need adds to that need's total and open count, keeps the sooner deadline, and creates no second need
-- [ ] Two posts for the same item at the same moment leave one open need whose total is the sum of both
-- [ ] Posting for an item whose earlier need is closed creates a new need
-- [ ] Posting for another place is refused with `FORBIDDEN`: "You can only post needs for your own shelter."
-- [ ] Posting for a place that is not verified or does not house people is refused with `FORBIDDEN`: "Only verified shelters can post needs."
-- [ ] Asking for fewer than 1 or more than 500 items is refused with `INVALID`
-- [ ] Closing a need sets its open count to 0, sets its total to what is already claimed or delivered, and takes it off the board
-- [ ] Runs already claimed on a closed need can still be picked up and delivered
-- [ ] Closing another place's need is refused with `FORBIDDEN`: "You can only close needs for your own shelter."
-- [ ] A drop point's own member adds or removes stock; another place's member is refused with `FORBIDDEN`: "You can only change stock at your own place."
-- [ ] Removing more than is on hand is refused with `STOCK_TOO_LOW`: "Only N on hand." (N is the count on hand)
+- [x] A verified shelter's own member posts a need, and it shows on the map with the full count open
+- [x] Posting again for an item that already has an open need adds to that need's total and open count, keeps the sooner deadline, and creates no second need
+- [x] Two posts for the same item at the same moment leave one open need whose total is the sum of both
+- [x] Posting for an item whose earlier need is closed creates a new need
+- [x] Posting for another place is refused with `FORBIDDEN`: "You can only post needs for your own shelter."
+- [x] Posting for a place that is not verified or does not house people is refused with `FORBIDDEN`: "Only verified shelters can post needs."
+- [x] Asking for fewer than 1 or more than 500 items is refused with `INVALID`
+- [x] Closing a need sets its open count to 0, sets its total to what is already claimed or delivered, and takes it off the board
+- [x] Runs already claimed on a closed need can still be picked up and delivered
+- [x] Closing another place's need is refused with `FORBIDDEN`: "You can only close needs for your own shelter."
+- [x] A drop point's own member adds or removes stock; another place's member is refused with `FORBIDDEN`: "You can only change stock at your own place."
+- [x] Removing more than is on hand is refused with `STOCK_TOO_LOW`: "Only N on hand." (N is the count on hand)
 
 ## Slice 6: A shelter sees runs arriving, with door codes
 
-- [ ] A shelter's member lists its runs: every run on the way (claimed, picked up, or waiting for review) plus runs delivered today, India time
-- [ ] Each run in the shelter's list carries its door code
-- [ ] Runs delivered before today, released, or expired are not in the list
-- [ ] A coordinator lists any shelter's runs, with door codes
-- [ ] A member of another place, a donor or a driver asking for a shelter's runs is refused with `FORBIDDEN`
-- [ ] A driver's own run list and run details never include the door code
-- [ ] The driver enters the shelter's door code, the run becomes `DELIVERED`, and it moves to the shelter's delivered-today list
-- [ ] A wrong door code is refused with `WRONG_CODE`: "That code doesn't match. Ask the shelter to read it again."
-- [ ] Delivering a run that is not picked up is refused with `BAD_STATE`: "Pick the bundle up before delivering it."
+- [x] A shelter's member lists its runs: every run on the way (claimed, picked up, or waiting for review) plus runs delivered today, India time
+- [x] Each run in the shelter's list carries its door code
+- [x] Runs delivered before today, released, or expired are not in the list
+- [x] A coordinator lists any shelter's runs, with door codes
+- [x] A member of another place, a donor or a driver asking for a shelter's runs is refused with `FORBIDDEN`
+- [x] A driver's own run list and run details never include the door code
+- [x] The driver enters the shelter's door code, the run becomes `DELIVERED`, and it moves to the shelter's delivered-today list
+- [x] A wrong door code is refused with `WRONG_CODE`: "That code doesn't match. Ask the shelter to read it again."
+- [x] Delivering a run that is not picked up is refused with `BAD_STATE`: "Pick the bundle up before delivering it."
 
 ## Slice 7: Cognito sign-in protects every write
 
-- [ ] The deployed stack has a Cognito user pool and an app client, and prints their ids
-- [ ] A request with a valid Cognito token acts as that user, with the token's user id and name
+- [x] The deployed stack has a Cognito user pool and an app client, and prints their ids
+- [x] A request with a valid Cognito token acts as that user, with the token's user id and name
 - [ ] The deployed API refuses a write with no token, an expired token or a forged token, before it reaches the backend
-- [ ] The map, the board, open pickups and the health check answer without a token
-- [ ] A new account picks donor, driver or place at sign-up; no sign-up can make itself a coordinator
-- [ ] Only users in the coordinator group act as coordinators
-- [ ] A place account acts only for the place it registered or claimed; a place id sent by the client is ignored
-- [ ] The deployed API refuses the `Demo` identity header
-- [ ] The local API and the tests keep working with the `Demo` identity header
+- [x] The map, the board, open pickups and the health check answer without a token
+- [x] A new account picks donor, driver or place at sign-up; no sign-up can make itself a coordinator
+- [x] Only users in the coordinator group act as coordinators
+- [x] A place account acts only for the place it registered or claimed; a place id sent by the client is ignored
+- [x] The deployed API refuses the `Demo` identity header
+- [x] The local API and the tests keep working with the `Demo` identity header
 
 ## Slice 8: The web app runs on the live API (cut first if short on time)
 

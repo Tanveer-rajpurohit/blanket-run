@@ -231,7 +231,38 @@ describe("shelter changes the need", () => {
   });
 });
 
+describe("a closed need", () => {
+  it("stays closed when a run on it is given back, and cannot be edited", async () => {
+    const w = await world({ stock: 10, total: 10 });
+    const c = await svc.claim(vol(1), { needId: w.need.id, pointId: w.pointId, qty: 3, idempotencyKey: key() });
+    await svc.closeNeed(shelterActor(w.shelterId), w.need.id);
+    await svc.releaseClaim(vol(1), c.id);
+    await assert.rejects(
+      svc.claim(vol(2), { needId: w.need.id, pointId: w.pointId, qty: 1, idempotencyKey: key() }),
+      (e) => e.code === "ALREADY_CLAIMED",
+    );
+    await assert.rejects(svc.updateNeed(coordinator, w.need.id, { total: 20 }), (e) => e.code === "BAD_STATE");
+    const { line } = await board(w.pointId, w.need.id);
+    assert.deepEqual([line.qty, line.reserved], [10, 0]);
+  });
+
+  it("starts a new need after the earlier one was cancelled", async () => {
+    const w = await world();
+    await svc.updateNeed(coordinator, w.need.id, { cancel: true });
+    const next = await svc.createNeed(coordinator, { shelterId: w.shelterId, kind: "blanket", size: "adult", total: 4, neededBy: later() });
+    assert.notEqual(next.id, w.need.id);
+    assert.equal(next.total, 4);
+  });
+});
+
 describe("stock and suggestions", () => {
+  it("a place that is not approved cannot keep stock", async () => {
+    await assert.rejects(
+      svc.adjustStock({ id: "p", name: "p", role: "org", placeId: "pending" }, { pointId: "pending", kind: "blanket", size: "adult", delta: 5 }),
+      (e) => e.status === 403,
+    );
+  });
+
   it("stock cannot go negative", async () => {
     const w = await world({ stock: 3 });
     await assert.rejects(

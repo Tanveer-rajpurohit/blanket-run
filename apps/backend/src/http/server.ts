@@ -3,7 +3,7 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { handle } from "./router.ts";
 
-type Handler = typeof handle;
+type Handler = (request: Request, path: string[]) => Promise<Response>;
 
 function toRequest(incoming: IncomingMessage) {
   const headers = new Headers();

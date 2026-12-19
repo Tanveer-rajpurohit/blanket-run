@@ -5,6 +5,7 @@ import {
   QueryCommand,
   UpdateCommand,
 } from "@aws-sdk/lib-dynamodb";
+import { unmarshall } from "@aws-sdk/util-dynamodb";
 import type {
   BoardSummary,
   Claim,
@@ -22,11 +23,17 @@ import { config } from "../config.ts";
 import { doc, table } from "../db/client.ts";
 import { TxCancelled, transact } from "../db/transact.ts";
 import type { Actor } from "../auth/identity.ts";
+import { actsFor } from "../auth/places.ts";
 import { AppError, notFound, rule } from "../shared/errors.ts";
 
 type Item = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 const needKey = (id: string) => ({ PK: `NEED#${id}`, SK: "META" });
+/** Points at the one open need a shelter has for an item, so a second post adds to it. */
+const openNeedKey = (shelterId: string, kind: string, size: string) => ({
+  PK: `OPENNEED#${shelterId}#${kind}#${size}`,
+  SK: "META",
+});
 const claimKey = (id: string) => ({ PK: `CLAIM#${id}`, SK: "META" });
 const stockKey = (pointId: string, kind: string, size: string) => ({
   PK: `POINT#${pointId}`,
@@ -89,12 +96,10 @@ function toNeed(i: Item, shelter: Place): Need {
   };
 }
 
-function canSeeCode(actor: Actor, i: Item) {
-  return (
-    actor.role === "coordinator" ||
-    (actor.role === "shelter" && actor.placeId === i.shelterId)
-  );
-}
+const manages = (actor: Actor, placeId: string) =>
+  actor.role === "coordinator" || actsFor(actor, placeId);
+
+const canSeeCode = (actor: Actor, i: Item) => manages(actor, i.shelterId);
 
 function toClaim(i: Item, actor?: Actor): Claim {
   const claim: Claim = {
@@ -231,26 +236,26 @@ export async function adjustStock(
   actor: Actor,
   input: { pointId: string; kind: ItemKind; size: ItemSize; delta: number },
 ) {
-  rule(
-    actor.role === "coordinator" ||
-      (actor.role === "point" && actor.placeId === input.pointId),
-    "You can only change stock at your own collection point.",
-    403,
-  );
+  rule(manages(actor, input.pointId), "You can only change stock at your own place.", 403);
   rule(Number.isInteger(input.delta) && input.delta !== 0, "Invalid change.", 400);
+  // The board item exists only once a place is approved; unreviewed places must not reach the public counts.
+  const point = await get({ PK: `POINT#${input.pointId}`, SK: "META" });
+  rule(point, "Only verified drop points can keep stock.", 403);
   const now = new Date().toISOString();
   try {
     const out = await doc().send(
       new UpdateCommand({
         ...stockUpdate(input.pointId, input.kind, input.size, input.delta, now),
         ReturnValues: "ALL_NEW",
+        ReturnValuesOnConditionCheckFailure: "ALL_OLD",
       }),
     );
     return stockLine(out.Attributes as Item);
-  } catch (e) {
-    if ((e as { name?: string }).name === "ConditionalCheckFailedException")
-      throw new AppError(409, "STOCK_TOO_LOW", "There is not that much in stock.");
-    throw e;
+  } catch (error) {
+    const e = error as { name?: string; Item?: Parameters<typeof unmarshall>[0] };
+    if (e.name !== "ConditionalCheckFailedException") throw error;
+    const onHand = e.Item ? unmarshall(e.Item).qty : 0;
+    throw new AppError(409, "STOCK_TOO_LOW", `Only ${onHand} on hand.`);
   }
 }
 
@@ -258,24 +263,52 @@ function stockLine(i: Item): StockLine {
   return { kind: i.kind, size: i.size, qty: i.qty, reserved: i.reserved };
 }
 
-export async function createNeed(
-  actor: Actor,
-  input: {
-    shelterId: string;
-    kind: ItemKind;
-    size: ItemSize;
-    total: number;
-    neededBy: string;
-  },
-) {
-  rule(
-    actor.role === "coordinator" ||
-      (actor.role === "shelter" && actor.placeId === input.shelterId),
-    "You can only post needs for your own shelter.",
-    403,
-  );
-  const shelter = await get({ PK: `SHELTER#${input.shelterId}`, SK: "META" });
-  if (!shelter) notFound("That shelter does not exist.");
+export interface NeedInput {
+  shelterId: string;
+  kind: ItemKind;
+  size: ItemSize;
+  total: number;
+  neededBy: string;
+}
+
+const takesMore = (need: Item) =>
+  need.status === "OPEN" && !need.closedAt && need.delivered < need.total;
+
+/** Adds a post to the need that is already open. Cancelled when that need moved since it was read. */
+async function mergeNeed(need: Item, input: NeedInput): Promise<Item> {
+  const total = need.total + input.total;
+  const changes = {
+    total,
+    open: Math.max(0, total - need.claimed - need.delivered),
+    neededBy: Date.parse(input.neededBy) < Date.parse(need.neededBy) ? input.neededBy : need.neededBy,
+    updatedAt: new Date().toISOString(),
+  };
+  await transact([
+    {
+      Update: {
+        TableName: table(),
+        Key: needKey(need.id),
+        UpdateExpression:
+          "SET #total = :total, #open = :open, neededBy = :by, GSI1SK = :g1sk, ver = ver + :one, nrev = nrev + :one, updatedAt = :now",
+        ConditionExpression: "nrev = :seen",
+        ExpressionAttributeNames: { "#total": "total", "#open": "open" },
+        ExpressionAttributeValues: {
+          ":total": changes.total,
+          ":open": changes.open,
+          ":by": changes.neededBy,
+          ":g1sk": `${changes.neededBy}#${need.id}`,
+          ":one": 1,
+          ":now": changes.updatedAt,
+          ":seen": need.nrev,
+        },
+      },
+    },
+  ]);
+  return { ...need, ...changes, ver: need.ver + 1 };
+}
+
+/** Puts a new need and points the item's lock at it, replacing a lock whose need is finished. */
+async function openNeed(input: NeedInput, staleNeedId?: string): Promise<Item> {
   const id = randomUUID();
   const now = new Date().toISOString();
   const item = {
@@ -298,8 +331,97 @@ export async function createNeed(
     GSI1PK: "NEED#OPEN",
     GSI1SK: `${input.neededBy}#${id}`,
   };
-  await doc().send(new PutCommand({ TableName: table(), Item: item }));
-  return toNeed(item, place(shelter));
+  const lock = { ...openNeedKey(input.shelterId, input.kind, input.size), type: "OPENNEED", needId: id };
+  await transact([
+    { Put: { TableName: table(), Item: item } },
+    {
+      Put: {
+        TableName: table(),
+        Item: lock,
+        ...(staleNeedId
+          ? { ConditionExpression: "needId = :stale", ExpressionAttributeValues: { ":stale": staleNeedId } }
+          : { ConditionExpression: "attribute_not_exists(PK)" }),
+      },
+    },
+  ]);
+  return item;
+}
+
+/**
+ * Posts a need. A shelter has at most one open need per item: posting the same
+ * item again adds to it and keeps the sooner deadline.
+ */
+export async function createNeed(actor: Actor, input: NeedInput) {
+  rule(manages(actor, input.shelterId), "You can only post needs for your own shelter.", 403);
+  // The shelter item is written when a place that houses people is approved.
+  const shelter = await get({ PK: `SHELTER#${input.shelterId}`, SK: "META" });
+  rule(shelter, "Only verified shelters can post needs.", 403);
+  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+    const lock = await get(openNeedKey(input.shelterId, input.kind, input.size));
+    const current = lock && (await get(needKey(lock.needId)));
+    try {
+      const need =
+        current && takesMore(current)
+          ? await mergeNeed(current, input)
+          : await openNeed(input, lock?.needId);
+      return toNeed(need, place(shelter));
+    } catch (e) {
+      if (e instanceof TxCancelled) continue; // another post got there first; re-read
+      throw e;
+    }
+  }
+  throw new AppError(409, "BUSY", "That need is changing right now. Try again.");
+}
+
+/**
+ * Stops asking for more. Runs already claimed still arrive, so unlike a cancel
+ * the need stays OPEN and no claim is flagged; only the unclaimed part goes.
+ */
+export async function closeNeed(actor: Actor, needId: string) {
+  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+    const need = await get(needKey(needId));
+    if (!need) notFound("That need was not found.");
+    rule(manages(actor, need.shelterId), "You can only close needs for your own shelter.", 403);
+    rule(need.status === "OPEN" && !need.closedAt, "This need is already closed.", 409, "BAD_STATE");
+    const shelter = await get({ PK: `SHELTER#${need.shelterId}`, SK: "META" });
+    if (!shelter) notFound("That shelter does not exist.");
+    const lockKey = openNeedKey(need.shelterId, need.kind, need.size);
+    const ownsLock = (await get(lockKey))?.needId === needId;
+    const now = new Date().toISOString();
+    const total = need.claimed + need.delivered;
+    try {
+      await transact([
+        {
+          Update: {
+            TableName: table(),
+            Key: needKey(needId),
+            UpdateExpression:
+              "SET #total = :total, #open = :zero, closedAt = :now, ver = ver + :one, nrev = nrev + :one, updatedAt = :now REMOVE GSI1PK, GSI1SK",
+            ConditionExpression: "nrev = :seen",
+            ExpressionAttributeNames: { "#total": "total", "#open": "open" },
+            ExpressionAttributeValues: { ":total": total, ":zero": 0, ":one": 1, ":now": now, ":seen": need.nrev },
+          },
+        },
+        ...(ownsLock
+          ? [
+              {
+                Delete: {
+                  TableName: table(),
+                  Key: lockKey,
+                  ConditionExpression: "needId = :id",
+                  ExpressionAttributeValues: { ":id": needId },
+                },
+              },
+            ]
+          : []),
+      ]);
+      return toNeed({ ...need, total, open: 0, ver: need.ver + 1 }, place(shelter));
+    } catch (e) {
+      if (e instanceof TxCancelled) continue; // something moved; re-read
+      throw e;
+    }
+  }
+  throw new AppError(409, "BUSY", "That need is changing right now. Try again.");
 }
 
 /**
@@ -315,13 +437,9 @@ export async function updateNeed(
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
     const need = await get(needKey(needId));
     if (!need) notFound("That need was not found.");
-    rule(
-      actor.role === "coordinator" ||
-        (actor.role === "shelter" && actor.placeId === need.shelterId),
-      "You can only change your own shelter's needs.",
-      403,
-    );
+    rule(manages(actor, need.shelterId), "You can only change your own shelter's needs.", 403);
     rule(need.status === "OPEN", "This need was already cancelled.");
+    rule(!need.closedAt, "This need is already closed.", 409, "BAD_STATE");
     const total = input.total ?? need.total;
     rule(total >= need.delivered, `${need.delivered} already delivered.`);
     const neededBy = input.neededBy ?? need.neededBy;
@@ -553,6 +671,8 @@ export async function claim(
     deliveryCode: String(randomInt(1000, 10000)),
     createdAt: iso,
     updatedAt: iso,
+    GSI1PK: `SHELTERCLAIM#${need.shelterId}`,
+    GSI1SK: `${iso}#${id}`,
     GSI2PK: `VOL#${actor.id}`,
     GSI2SK: `CLAIMED#${iso}`,
     GSI3PK: "CLAIM#CLAIMED",
@@ -652,8 +772,7 @@ async function loadClaim(actor: Actor, claimId: string) {
   const c = await get(claimKey(claimId));
   if (!c) notFound("That claim was not found.");
   const own = c.volunteerId === actor.id;
-  const shelter = actor.role === "shelter" && actor.placeId === c.shelterId;
-  rule(own || shelter || actor.role === "coordinator", "This is not your claim.", 403);
+  rule(own || manages(actor, c.shelterId), "This is not your claim.", 403);
   return c;
 }
 
@@ -684,6 +803,30 @@ export async function myClaims(actor: Actor) {
     ScanIndexForward: false,
   });
   return items.map((i) => toClaim(i, actor));
+}
+
+const INDIA_OFFSET_MS = 5.5 * 36e5; // fixed: India has no daylight saving
+
+/** The instant today began in India, as a UTC ISO string. */
+function startOfTodayInIndia(now = new Date()) {
+  const day = new Date(now.getTime() + INDIA_OFFSET_MS).toISOString().slice(0, 10);
+  return new Date(`${day}T00:00:00+05:30`).toISOString();
+}
+
+/** Runs on their way to a shelter plus those delivered today, newest first, with door codes. */
+export async function shelterClaims(actor: Actor, shelterId: string) {
+  rule(manages(actor, shelterId), "You can only see runs for your own shelter.", 403);
+  const items = await queryAll({
+    IndexName: "GSI1",
+    KeyConditionExpression: "GSI1PK = :p",
+    ExpressionAttributeValues: { ":p": `SHELTERCLAIM#${shelterId}` },
+    ScanIndexForward: false,
+  });
+  const today = startOfTodayInIndia();
+  // DELIVERED is final, so updatedAt is the delivery time.
+  return items
+    .filter((i) => ACTIVE.includes(i.status) || (i.status === "DELIVERED" && i.updatedAt >= today))
+    .map((i) => toClaim(i, actor));
 }
 
 export async function pickup(actor: Actor, claimId: string) {
@@ -779,8 +922,8 @@ export async function deliver(actor: Actor, claimId: string, code: string) {
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
     const c = await loadClaim(actor, claimId);
     rule(c.volunteerId === actor.id || actor.role === "coordinator", "Only the volunteer can do this.", 403);
-    rule(c.status === "PICKED_UP", "Pick the bundle up before delivering it.");
-    rule(c.deliveryCode === code, "That code does not match. Ask the shelter again.", 403);
+    rule(c.status === "PICKED_UP", "Pick the bundle up before delivering it.", 409, "BAD_STATE");
+    rule(c.deliveryCode === code, "That code doesn't match. Ask the shelter to read it again.", 400, "WRONG_CODE");
     const need = await get(needKey(c.needId));
     if (!need) notFound();
     const claimed = need.claimed - c.qty;
@@ -877,8 +1020,10 @@ export async function releaseClaim(
     const need = await get(needKey(c.needId));
     if (!need) notFound();
     const claimed = need.claimed - c.qty;
+    // A closed need asks for nothing more, so what comes back leaves its total too.
+    const total = need.closedAt ? claimed + need.delivered : need.total;
     const open =
-      need.status === "OPEN" ? Math.max(0, need.total - claimed - need.delivered) : 0;
+      need.status === "OPEN" ? Math.max(0, total - claimed - need.delivered) : 0;
     const iso = now.toISOString();
     try {
       await transact([
@@ -918,11 +1063,12 @@ export async function releaseClaim(
             TableName: table(),
             Key: needKey(c.needId),
             UpdateExpression:
-              "SET claimed = :claimed, #open = :open, nrev = nrev + :one, updatedAt = :now",
+              "SET claimed = :claimed, #total = :total, #open = :open, nrev = nrev + :one, updatedAt = :now",
             ConditionExpression: "nrev = :seen",
-            ExpressionAttributeNames: { "#open": "open" },
+            ExpressionAttributeNames: { "#total": "total", "#open": "open" },
             ExpressionAttributeValues: {
               ":claimed": claimed,
+              ":total": total,
               ":open": open,
               ":one": 1,
               ":seen": need.nrev,

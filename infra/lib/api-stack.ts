@@ -1,6 +1,8 @@
 import { CfnOutput, Duration, Stack, type StackProps } from "aws-cdk-lib";
 import { CorsHttpMethod, HttpApi, HttpMethod } from "aws-cdk-lib/aws-apigatewayv2";
+import { HttpUserPoolAuthorizer } from "aws-cdk-lib/aws-apigatewayv2-authorizers";
 import { HttpLambdaIntegration } from "aws-cdk-lib/aws-apigatewayv2-integrations";
+import type { IUserPool, IUserPoolClient } from "aws-cdk-lib/aws-cognito";
 import type { Table } from "aws-cdk-lib/aws-dynamodb";
 import { Rule, Schedule } from "aws-cdk-lib/aws-events";
 import { LambdaFunction } from "aws-cdk-lib/aws-events-targets";
@@ -14,7 +16,18 @@ const entry = fileURLToPath(new URL("../../apps/backend/src/lambda.ts", import.m
 
 export interface ApiStackProps extends StackProps {
   table: Table;
+  userPool: IUserPool;
+  userPoolClient: IUserPoolClient;
 }
+
+/** Reads anyone may make without signing in. Everything else needs a Cognito token. */
+const publicReads = [
+  "/api/health",
+  "/api/atlas",
+  "/api/board",
+  "/api/pickups",
+  "/api/needs/{id}/suggestions",
+];
 
 /** HTTP API -> Lambda (the same router the local server runs) -> DynamoDB. */
 export class ApiStack extends Stack {
@@ -32,7 +45,7 @@ export class ApiStack extends Stack {
       bundling: { minify: true, sourceMap: true, target: "node22" },
       environment: {
         TABLE_NAME: props.table.tableName,
-        AUTH_MODE: "demo",
+        AUTH_MODE: "cognito",
         LEASE_MINUTES: "45",
         NODE_OPTIONS: "--enable-source-maps",
       },
@@ -56,11 +69,18 @@ export class ApiStack extends Stack {
         maxAge: Duration.hours(1),
       },
     });
+    const integration = new HttpLambdaIntegration("ApiIntegration", apiFn);
     this.api.addRoutes({
       path: "/api/{proxy+}",
       methods: [HttpMethod.ANY],
-      integration: new HttpLambdaIntegration("ApiIntegration", apiFn),
+      integration,
+      authorizer: new HttpUserPoolAuthorizer("CognitoAuthorizer", props.userPool, {
+        userPoolClients: [props.userPoolClient],
+      }),
     });
+    // Browsers send CORS preflights without a token, and ANY would otherwise demand one.
+    this.api.addRoutes({ path: "/api/{proxy+}", methods: [HttpMethod.OPTIONS], integration });
+    for (const path of publicReads) this.api.addRoutes({ path, methods: [HttpMethod.GET], integration });
 
     // Ghost-claim release: every minute, expire claims whose lease ran out.
     new Rule(this, "LeaseSweep", {

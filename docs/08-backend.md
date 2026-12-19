@@ -11,7 +11,9 @@
 | `src/http/router.ts` | Routes, zod validation, error mapping, CORS |
 | `src/http/server.ts`, `src/local.ts` | Local Node server (`pnpm dev`) |
 | `src/lambda.ts` | `handler` (API Gateway v2) and `sweeper` (EventBridge schedule) |
-| `src/auth/identity.ts` | Demo identity now, Cognito JWT in Stage 2 |
+| `src/auth/identity.ts` | Who is calling: Cognito claims verified by API Gateway (`AUTH_MODE=cognito`), or the Demo header for local runs (`demo`) |
+| `src/auth/membership.ts` | Ties an account to the one place it registered or claimed |
+| `src/auth/presignup.ts` | Cognito trigger that refuses any role except donor, volunteer or org |
 | `scripts/` | `local-db`, `seed`, `prove-atomic`, DynamoDB Local runner |
 | `tests/board.test.mjs` | 19 tests incl. 20-way races, idempotency, lease expiry, need edits |
 
@@ -39,7 +41,7 @@ DYNAMODB_TEST_ENDPOINT=http://127.0.0.1:8000 pnpm test:api
 
 Without `DYNAMODB_TEST_ENDPOINT` the harness falls back to the jar in `.tools/dynamodb-local` (Java 21). Each run uses its own table and deletes it afterwards. CI runs the same command in the `api-tests` job against a `dynamodb-local` service container.
 
-The suite was written before the backend code, so it is red on purpose until slices 1 to 7 land. A real Cognito token round trip is verified by hand after deploy.
+Slices 1 to 7 are built, so the whole suite must stay green. A real Cognito token round trip is verified by hand after deploy.
 
 ## API (all under `/api`)
 
@@ -51,11 +53,13 @@ Auth in demo mode: header `Authorization: Demo <role>:<id>[:<placeId>]`, for exa
 | `GET /board` | anyone | points with stock, open needs, summary counters |
 | `GET /needs/:id/suggestions` | anyone | nearest points that can fill the need |
 | `POST /places` | coordinator | add a collection point or shelter |
-| `POST /stock` | point (own), coordinator | add or remove stock, never below zero |
-| `POST /needs` | shelter (own), coordinator | post a need |
+| `POST /stock` | place (own, verified), coordinator | add or remove stock, never below zero |
+| `POST /needs` | shelter (own, verified), coordinator | post a need; a second post for the same item adds to the open one |
+| `POST /needs/:id/close` | shelter (own), coordinator | stop asking for more; claimed runs still arrive |
 | `PATCH /needs/:id` | shelter (own), coordinator | change total or deadline, or `{cancel:true}`; flags active claims `NEEDS_REVIEW` |
 | `POST /claims` | volunteer | atomic claim `{needId, pointId, qty, idempotencyKey, needVer?}` |
 | `GET /claims`, `GET /claims/:id` | volunteer, shelter, coordinator | my claims; one claim with its audit events |
+| `GET /claims?shelterId=` | shelter (own), coordinator | runs on the way and delivered today (India time), with door codes |
 | `POST /claims/:id/pickup` | owner | `CLAIMED -> PICKED_UP` |
 | `POST /claims/:id/deliver` | owner | `{code}` from the shelter, `PICKED_UP -> DELIVERED` |
 | `POST /claims/:id/release` | owner | give it back; stock and need restored once |
@@ -68,4 +72,4 @@ The delivery code is only returned to the shelter and coordinators, never to the
 
 ## Deploy
 
-Needs AWS credentials for ap-south-1 (`aws configure` or SSO), then once per account `pnpm --filter infra exec cdk bootstrap`, then `pnpm --filter infra deploy`. The output prints `ApiUrl`. Prove it live: `API_URL=<ApiUrl> pnpm --filter backend prove-atomic`. Tear down with `pnpm --filter infra destroy`.
+Needs AWS credentials for ap-south-1 (`aws configure` or SSO), then once per account `pnpm --filter infra exec cdk bootstrap`, then `pnpm --filter infra deploy`. The output prints `ApiUrl`, `UserPoolId` and `UserPoolClientId`. The deployed API accepts only Cognito ID tokens, so `prove-atomic`, which signs in with the Demo header, runs against a local API only. Tear down with `pnpm --filter infra destroy`.
