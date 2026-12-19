@@ -1,13 +1,17 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { demoCities } from "@repo/domain";
+import { demoCities, type LatLon } from "@repo/domain";
 import AppShell from "@/components/app/AppShell";
 import { Empty, Field, Panel, TextLink } from "@/components/app/ui";
 import { Button, Input, Select, Textarea } from "@/components/ui/Controls";
 import Toast from "@/components/ui/Toast";
 import { PHONE } from "@/lib/demo/labels";
-import { errorMessage, useDemo } from "@/lib/demo/store";
+import { useHydrated } from "@/components/app/DemoProvider";
+import PhotoField from "@/components/places/PhotoField";
+import PinField from "@/components/places/PinField";
+import { useDemo } from "@/lib/demo/store";
+import { useAction } from "@/lib/useAction";
 
 type Kind = "shelter" | "point" | "both";
 const kinds: { value: Kind; title: string; body: string }[] = [
@@ -23,34 +27,28 @@ const slug = (s: string) => s.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").r
 export default function OrgForm({ claimId }: { claimId?: string }) {
   const router = useRouter();
   const listing = useDemo((s) => (claimId ? s.orgs.find((o) => o.id === claimId) : undefined));
-  const { signupOrg, claimListing } = useDemo.getState();
+  const { signupOrg, claimListing, setPhoto } = useDemo.getState();
+  const hydrated = useHydrated();
   const [form, setForm] = useState({ name: "", kind: "shelter" as Kind, city: demoCities[0]!.name, district: "", address: "", contactName: "", phone: "", darpanId: "", note: "" });
-  const [coords, setCoords] = useState<{ lat: number; lon: number } | null>(null);
-  const [errors, setErrors] = useState<Partial<Record<keyof typeof form, string>>>({});
+  const [moved, setMoved] = useState<LatLon | null>(null);
+  // A public listing already has a pin; its team only corrects it.
+  const pin = moved ?? (listing ? { lat: listing.lat, lon: listing.lon } : null);
+  const [photo, setPhotoFile] = useState<File | null>(null);
+  const [errors, setErrors] = useState<Partial<Record<keyof typeof form | "pin" | "photo", string>>>({});
   const [error, setError] = useState("");
-  const [locating, setLocating] = useState(false);
+  const { busy, run } = useAction(setError);
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value });
 
   if (claimId && !listing) {
-    return <AppShell title="Place not found"><Empty title="This listing doesn't exist."><TextLink href="/">Back to the map</TextLink></Empty></AppShell>;
+    return <AppShell title={hydrated ? "Place not found" : "Loading place"}><Empty title="This listing doesn't exist."><TextLink href="/">Back to the map</TextLink></Empty></AppShell>;
   }
-  if (listing && listing.status !== "UNCLAIMED") {
+  if (listing && listing.status !== "UNCLAIMED" && !busy) {
     return (
       <AppShell title={`Claim ${listing.name}`}>
         <Empty title="This place has already been claimed.">If you run it and didn't claim it, message the coordinators from your dashboard.</Empty>
       </AppShell>
     );
   }
-
-  const locate = () => {
-    if (!navigator.geolocation) return setError("This browser can't share its location. The coordinator will place the pin from your address.");
-    setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      (p) => { setCoords({ lat: p.coords.latitude, lon: p.coords.longitude }); setLocating(false); },
-      () => { setError("Location was blocked. The coordinator will place the pin from your address."); setLocating(false); },
-      { timeout: 8000 },
-    );
-  };
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -61,32 +59,34 @@ export default function OrgForm({ claimId }: { claimId?: string }) {
     if (form.contactName.trim().length < 2) next.contactName = "Enter who the reviewer should speak to.";
     if (!PHONE.test(form.phone.trim())) next.phone = "Enter a phone number, like +91 98100 12345.";
     if (form.darpanId && !DARPAN.test(form.darpanId.trim().toUpperCase())) next.darpanId = "Darpan IDs look like DL/2019/0234567.";
+    if (!pin) next.pin = "Place the pin so drivers can find the gate.";
+    if (!photo) next.photo = "Add a photo of the place.";
     setErrors(next);
-    if (Object.keys(next).length) return;
+    if (!pin || !photo || Object.keys(next).length) return;
     const contact = { contactName: form.contactName.trim(), phone: form.phone.trim(), darpanId: form.darpanId.trim().toUpperCase() || undefined, note: form.note.trim() || undefined };
-    try {
+    void run(async () => {
+      const orgId = listing?.id ?? slug(form.name);
       if (listing) {
-        claimListing(listing.id, contact);
+        await claimListing(listing.id, { ...contact, ...pin });
       } else {
         const city = demoCities.find((c) => c.name === form.city)!;
-        signupOrg({
-          id: slug(form.name),
+        await signupOrg({
+          id: orgId,
           name: form.name.trim(),
           city: city.name,
           district: form.district.trim(),
           address: form.address.trim(),
-          lat: coords?.lat ?? city.lat,
-          lon: coords?.lon ?? city.lon,
+          ...pin,
           housesPeople: form.kind !== "point",
           takesDonations: form.kind !== "shelter",
           ...contact,
         });
       }
-      if (contact.note) useDemo.getState().sendMessage(`review:${listing?.id ?? slug(form.name)}`, contact.note);
+      // The place is saved by now. If the note or photo fails, its page offers both again.
       router.push("/org");
-    } catch (err) {
-      setError(errorMessage(err));
-    }
+      if (contact.note) await useDemo.getState().sendMessage(`review:${orgId}`, contact.note);
+      await setPhoto(orgId, photo);
+    });
   };
 
   return (
@@ -131,12 +131,9 @@ export default function OrgForm({ claimId }: { claimId?: string }) {
             <Field label="Street address" htmlFor="address" error={errors.address}>
               <Input id="address" autoComplete="street-address" value={form.address} onChange={set("address")} maxLength={160} placeholder="Near Gate 2, Yamuna Pushta" aria-invalid={Boolean(errors.address)} />
             </Field>
-            <div className="flex flex-wrap items-center gap-3">
-              <Button variant="secondary" onClick={locate} disabled={locating}>{locating ? "Finding you…" : coords ? "Location saved" : "Use my current location"}</Button>
-              <span className="text-sm text-ink-muted">{coords ? `${coords.lat.toFixed(4)}, ${coords.lon.toFixed(4)}` : "Optional. Stand at the gate for the best pin."}</span>
-            </div>
           </>
         )}
+        <PinField pin={pin} onChange={setMoved} error={errors.pin} />
         <div className="grid gap-6 sm:grid-cols-2">
           <Field label="Contact person" htmlFor="contactName" error={errors.contactName}>
             <Input id="contactName" autoComplete="name" value={form.contactName} onChange={set("contactName")} maxLength={60} aria-invalid={Boolean(errors.contactName)} />
@@ -151,7 +148,8 @@ export default function OrgForm({ claimId }: { claimId?: string }) {
         <Field label="Anything the reviewer should know (optional)" htmlFor="note" hint="This starts your chat with the coordinator.">
           <Textarea id="note" rows={3} maxLength={600} value={form.note} onChange={set("note")} placeholder="We run 40 beds from 8 pm. DUSIB letter available." />
         </Field>
-        <Button type="submit" variant="primary">{listing ? "Claim and send for review" : "Send for review"}</Button>
+        <PhotoField file={photo} onChange={setPhotoFile} error={errors.photo} />
+        <Button type="submit" variant="primary" disabled={busy}>{busy ? "Sending…" : listing ? "Claim and send for review" : "Send for review"}</Button>
       </form>
       <Toast message={error} tone="error" onDismiss={() => setError("")} />
     </AppShell>

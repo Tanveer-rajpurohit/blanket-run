@@ -7,7 +7,8 @@ import { Empty, Status, TextLink } from "@/components/app/ui";
 import { Button } from "@/components/ui/Controls";
 import Toast from "@/components/ui/Toast";
 import { countsWords, offerStage, timeWords } from "@/lib/demo/labels";
-import { errorMessage, useDemo } from "@/lib/demo/store";
+import { useAction } from "@/lib/useAction";
+import { useDemo } from "@/lib/demo/store";
 
 export default function MyOffers() {
   const session = useDemo((s) => s.session);
@@ -15,6 +16,7 @@ export default function MyOffers() {
   const orgs = useDemo((s) => s.orgs);
   const moveOffer = useDemo((s) => s.moveOffer);
   const [error, setError] = useState("");
+  const { busy, run } = useAction(setError);
   const mine = offers.filter((o) => o.donorId === session?.id);
   const viewer = session ? { id: session.id, role: session.role, orgId: session.orgId } : null;
 
@@ -29,6 +31,7 @@ export default function MyOffers() {
           {mine.map((offer) => {
             const org = orgs.find((o) => o.id === offer.orgId);
             const [label, tone] = offerStage(offer);
+            const placePhone = offer.orgPhone ?? org?.phone;
             const showContact = viewer && canSeeOfferContact(offer, viewer);
             return (
               <li key={offer.id} className="rounded-2xl border border-line p-4 md:p-6">
@@ -48,14 +51,14 @@ export default function MyOffers() {
                   <div className="mt-4 rounded-xl bg-mist p-4">
                     <p className="text-sm font-medium text-ink">{org.address}</p>
                     <p className="mt-1 text-sm text-ink-muted">
-                      {org.contactName ?? "Contact"}: <a className="font-mono text-ice underline underline-offset-4" href={`tel:${org.phone ?? ""}`}>{org.phone ?? "shared at handover"}</a>
+                      {org.contactName ?? "Contact"}: <a className="font-mono text-ice underline underline-offset-4" href={`tel:${placePhone ?? ""}`}>{placePhone ?? "shared at handover"}</a>
                     </p>
                   </div>
                 )}
                 {offer.status === "DECLINED" && offer.declineReason && <p className="mt-2 text-sm text-ink">{org?.name ?? "The place"} said: &ldquo;{offer.declineReason}.&rdquo; Try another place nearby.</p>}
                 <OfferChat offer={offer} />
                 {(offer.status === "OFFERED" || offer.status === "ACCEPTED") && (
-                  <Button variant="secondary" className="mt-4" onClick={() => { try { moveOffer(offer.id, "withdraw"); } catch (e) { setError(errorMessage(e)); } }}>
+                  <Button variant="secondary" className="mt-4" disabled={busy} onClick={() => run(() => moveOffer(offer.id, "withdraw"))}>
                     Withdraw offer
                   </Button>
                 )}

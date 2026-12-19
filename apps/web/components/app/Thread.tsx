@@ -2,7 +2,10 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button, Textarea } from "@/components/ui/Controls";
 import { timeWords } from "@/lib/demo/labels";
-import { errorMessage, useDemo, type Speaker } from "@/lib/demo/store";
+import { useQuery } from "@tanstack/react-query";
+import { isMockMode } from "@/lib/api";
+import { useDemo, type Speaker } from "@/lib/demo/store";
+import { useAction } from "@/lib/useAction";
 
 const speakerWords: Record<Speaker, string> = { coordinator: "Team", org: "Place", donor: "Donor", driver: "Driver" };
 const speakerTone: Record<Speaker, string> = {
@@ -24,6 +27,16 @@ export default function Thread({ thread, people, placeholder }: { thread: string
   const me: Speaker | null = !session ? null : session.role === "coordinator" ? "coordinator" : session.role === "volunteer" ? "driver" : session.role;
   const [text, setText] = useState("");
   const [error, setError] = useState("");
+  const { busy, run } = useAction(setError);
+  useQuery({
+    queryKey: ["thread", thread, session?.id],
+    queryFn: async () => {
+      await useDemo.getState().loadThread(thread);
+      return Date.now();
+    },
+    enabled: !isMockMode() && Boolean(session),
+    refetchInterval: 15_000,
+  });
   const list = useRef<HTMLUListElement>(null);
 
   useEffect(() => {
@@ -32,13 +45,11 @@ export default function Thread({ thread, people, placeholder }: { thread: string
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    try {
-      send(thread, text);
+    void run(async () => {
+      await send(thread, text);
       setText("");
       setError("");
-    } catch (err) {
-      setError(errorMessage(err));
-    }
+    });
   };
 
   return (
@@ -70,7 +81,7 @@ export default function Thread({ thread, people, placeholder }: { thread: string
           <label htmlFor={`msg-${thread}`} className="sr-only">Message</label>
           <Textarea id={`msg-${thread}`} name="message" rows={2} maxLength={1000} value={text} onChange={(e) => setText(e.target.value)} placeholder={placeholder ?? "Write a message"} />
         </div>
-        <Button type="submit" variant="primary" disabled={!text.trim()}>Send</Button>
+        <Button type="submit" variant="primary" disabled={busy || !text.trim()}>Send</Button>
       </form>
       {error && <p className="mt-2 text-sm font-medium text-rust" role="alert">{error}</p>}
     </div>

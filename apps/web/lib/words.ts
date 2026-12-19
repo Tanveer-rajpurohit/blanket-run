@@ -8,7 +8,7 @@ export function itemWords(kind: ItemKind, size: ItemSize, count = 2): string {
 
 export function untilWords(iso: string, now = Date.now()): string {
   const mins = Math.round((Date.parse(iso) - now) / 60000);
-  if (mins <= 0) return "needed now";
+  if (mins <= 0) return "now";
   if (mins < 60) return `in ${mins} min`;
   return `by ${halfHourWords(iso)}`;
 }

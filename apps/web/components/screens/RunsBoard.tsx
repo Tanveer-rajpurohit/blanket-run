@@ -10,7 +10,8 @@ import { ItemArt } from "@/components/art/Art";
 import { useWhere } from "@/lib/where";
 import { Button, Select } from "@/components/ui/Controls";
 import Toast from "@/components/ui/Toast";
-import { errorMessage, useDemo, type DemoOrg } from "@/lib/demo/store";
+import { useDemo, type DemoOrg } from "@/lib/demo/store";
+import { useAction } from "@/lib/useAction";
 import { itemWords, km, untilWords } from "@/lib/words";
 
 interface Need extends AtlasNeed { shelter: DemoOrg }
@@ -78,15 +79,13 @@ function NeedCard({ need, orgs, canClaim, onError }: { need: Need; orgs: DemoOrg
   const take = Math.min(qty, max);
   const filled = need.total - need.open;
 
-  const claim = () => {
-    try {
-      claimRun({ needId: need.id, pointId: source!.org.id, qty: take });
+  const { busy, run } = useAction(onError);
+  const claim = () =>
+    run(async () => {
+      await claimRun({ needId: need.id, pointId: source!.org.id, qty: take });
       setClaimed(take);
       hushSnow(`${take} ${itemWords(need.kind, need.size, take)} are on their way to ${need.shelter.name}.`);
-    } catch (e) {
-      onError(errorMessage(e));
-    }
-  };
+    });
 
   return (
     <li className="flex flex-col rounded-2xl border border-line bg-white p-4 md:p-6">
@@ -126,7 +125,7 @@ function NeedCard({ need, orgs, canClaim, onError }: { need: Need; orgs: DemoOrg
               </div>
             )}
             <div className="flex items-center gap-3">
-              <Button variant="primary" className="flex-1" onClick={claim}>Take {take}</Button>
+              <Button variant="primary" className="flex-1" disabled={busy} onClick={claim}>Take {take}</Button>
               {!changing && (sources.length > 1 || max > 1) && <Button className="min-h-12 px-3 text-sm font-medium text-ice hover:bg-ice-tint" onClick={() => setChanging(true)}>Change</Button>}
             </div>
           </div>

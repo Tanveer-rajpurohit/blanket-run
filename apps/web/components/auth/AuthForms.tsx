@@ -3,7 +3,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState, type FormEvent } from "react";
 import { RoleArt, type RoleArtKind } from "@/components/art/Art";
+import { isMockMode } from "@/lib/api";
+import { logIn, register } from "@/lib/auth";
 import { useDemo, type Role, type Session } from "@/lib/demo/store";
+import { useAction } from "@/lib/useAction";
 
 const ROLES: { art: RoleArtKind; role: Role; title: string; body: string; home: string }[] = [
   { art: "donor", role: "donor", title: "Donor", body: "Give blankets and jackets", home: "/" },
@@ -11,15 +14,17 @@ const ROLES: { art: RoleArtKind; role: Role; title: string; body: string; home: 
   { art: "org", role: "org", title: "Shelter or drop point", body: "Ask for what you need", home: "/org" },
   { art: "team", role: "coordinator", title: "Blanket Run team", body: "Verify new places", home: "/admin" },
 ];
+/** Team accounts are made by the team, never by signing up. */
+const SIGN_UP_ROLES = ROLES.filter((r) => r.role !== "coordinator");
 const SAMPLE_ORG = { id: "seva", name: "Seva Night Shelter" };
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
-function RolePicker({ value, onChange }: { value: Role; onChange: (r: Role) => void }) {
+function RolePicker({ roles, value, onChange }: { roles: typeof ROLES; value: Role; onChange: (r: Role) => void }) {
   return (
     <fieldset>
       <legend className="sr-only">I am a</legend>
       <div className="grid grid-cols-2 gap-3">
-        {ROLES.map((r) => {
+        {roles.map((r) => {
           const on = value === r.role;
           return (
             <label key={r.role} className={`group cursor-pointer overflow-hidden rounded-xl border transition-colors duration-150 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ice ${on ? "border-ice ring-2 ring-ice" : "border-line hover:border-ice-soft"}`}>
@@ -95,22 +100,27 @@ function useFinish(next: string | null) {
   };
 }
 
-/**
- * Email and password. Until Cognito is wired (docs/09), any valid email and a
- * password of 8+ characters signs in, as the role picked above.
- */
+const homeOf = (role: Role) => ROLES.find((r) => r.role === role)!.home;
+
+function FormError({ message }: { message: string }) {
+  return message ? <p role="alert" className="text-sm font-medium text-rust">{message}</p> : null;
+}
+
+/** Email and password. In mock mode any valid pair signs in as the role picked above. */
 export function LoginForm({ next }: { next: string | null }) {
   const finish = useFinish(next);
   const [role, setRole] = useState<Role | null>(null);
   const [picked, setPicked] = useState<Role>("donor");
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
+  const [failure, setFailure] = useState("");
+  const { busy, run } = useAction(setFailure);
   const registerHref = next ? `/register?next=${encodeURIComponent(next)}` : "/register";
 
   if (!role)
     return (
       <div>
         <Heading title="Welcome back" subtitle="First, who are you today?" />
-        <RolePicker value={picked} onChange={setPicked} />
+        <RolePicker roles={ROLES} value={picked} onChange={setPicked} />
         <button type="button" onClick={() => setRole(picked)} className={`${submitClass} mt-5`}>Continue</button>
         <p className="pt-4 text-center text-sm text-ink-muted">
           New here? <Link href={registerHref} className="font-medium text-ink underline underline-offset-4 hover:text-ice">Create an account</Link>
@@ -126,9 +136,14 @@ export function LoginForm({ next }: { next: string | null }) {
     const found = { email: EMAIL.test(email) ? undefined : "Enter your email, like you@example.com.", password: password.length >= 8 ? undefined : "Passwords are at least 8 characters." };
     setErrors(found);
     if (found.email || found.password) return;
-    const pick = ROLES.find((r) => r.role === role)!;
+    setFailure("");
+    if (!isMockMode())
+      return void run(async () => {
+        const session = await logIn({ email, password, role });
+        finish(session, homeOf(session.role));
+      });
     const isOrg = role === "org";
-    finish({ id: `${role}-${email}`, name: isOrg ? SAMPLE_ORG.name : role === "coordinator" ? "Blanket Run team" : nameFromEmail(email), role, orgId: isOrg ? SAMPLE_ORG.id : undefined }, pick.home);
+    finish({ id: `${role}-${email}`, name: isOrg ? SAMPLE_ORG.name : role === "coordinator" ? "Blanket Run team" : nameFromEmail(email), role, orgId: isOrg ? SAMPLE_ORG.id : undefined }, homeOf(role));
   };
 
   return (
@@ -137,7 +152,8 @@ export function LoginForm({ next }: { next: string | null }) {
       <ChosenRole role={role} onChange={() => setRole(null)} />
       <Field label="Email" name="email" type="email" autoComplete="email" inputMode="email" placeholder="you@example.com" error={errors.email} autoFocus />
       <Field label="Password" name="password" type="password" autoComplete="current-password" error={errors.password} />
-      <button type="submit" className={submitClass}>Log in</button>
+      <FormError message={failure} />
+      <button type="submit" disabled={busy} className={submitClass}>{busy ? "Logging in…" : "Log in"}</button>
       <p className="text-center text-sm text-ink-muted">
         New here? <Link href={registerHref} className="font-medium text-ink underline underline-offset-4 hover:text-ice">Create an account</Link>
       </p>
@@ -150,13 +166,15 @@ export function RegisterForm({ next }: { next: string | null }) {
   const [role, setRole] = useState<Role | null>(null);
   const [picked, setPicked] = useState<Role>("donor");
   const [errors, setErrors] = useState<{ name?: string; email?: string; password?: string }>({});
+  const [failure, setFailure] = useState("");
+  const { busy, run } = useAction(setFailure);
   const loginHref = next ? `/login?next=${encodeURIComponent(next)}` : "/login";
 
   if (!role)
     return (
       <div>
         <Heading title="Join Blanket Run" subtitle="How do you want to help?" />
-        <RolePicker value={picked} onChange={setPicked} />
+        <RolePicker roles={SIGN_UP_ROLES} value={picked} onChange={setPicked} />
         <button type="button" onClick={() => setRole(picked)} className={`${submitClass} mt-5`}>Continue</button>
         <p className="pt-4 text-center text-sm text-ink-muted">
           Already have an account? <Link href={loginHref} className="font-medium text-ink underline underline-offset-4 hover:text-ice">Log in</Link>
@@ -177,19 +195,22 @@ export function RegisterForm({ next }: { next: string | null }) {
     };
     setErrors(found);
     if (found.name || found.email || found.password) return;
-    const pick = ROLES.find((r) => r.role === role)!;
+    setFailure("");
     // A new place account has no place yet: it goes on to add one.
-    finish({ id: `${role}-${email}`, name, role }, role === "org" ? "/orgs/new" : pick.home);
+    const home = role === "org" ? "/orgs/new" : homeOf(role);
+    if (!isMockMode()) return void run(async () => finish(await register({ email, password, name, role }), home));
+    finish({ id: `${role}-${email}`, name, role }, home);
   };
 
   return (
     <form noValidate onSubmit={submit} className="flex flex-col gap-4">
-      <Heading title="Create your account" subtitle={role === "org" ? "You'll add your place on the next screen." : "We'll send a code to check your email."} />
+      <Heading title="Create your account" subtitle={role === "org" ? "You'll add your place on the next screen." : "You can start right away."} />
       <ChosenRole role={role} onChange={() => setRole(null)} />
       <Field label="Your name" name="name" autoComplete="name" error={errors.name} autoFocus />
       <Field label="Email" name="email" type="email" autoComplete="email" inputMode="email" placeholder="you@example.com" error={errors.email} />
       <Field label="Password" name="password" type="password" autoComplete="new-password" error={errors.password} hint="At least 8 characters." />
-      <button type="submit" className={submitClass}>Create account</button>
+      <FormError message={failure} />
+      <button type="submit" disabled={busy} className={submitClass}>{busy ? "Creating your account…" : "Create account"}</button>
       <p className="text-center text-sm text-ink-muted">
         Already have an account? <Link href={loginHref} className="font-medium text-ink underline underline-offset-4 hover:text-ice">Log in</Link>
       </p>

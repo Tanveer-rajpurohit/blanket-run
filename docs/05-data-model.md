@@ -16,6 +16,7 @@ One table, `BlanketRunTable`, on-demand billing, Streams `NEW_AND_OLD_IMAGES`, T
 | Offer | `OFFER#<id>` | `META` | donorId, donorName, donorPhone, orgId, orgName (denormalised), orgPhone, items (`kind:size` to qty), dropOffBy, note, `status` (`OFFERED`/`ACCEPTED`/`RECEIVED`/`DECLINED`/`WITHDRAWN`), `history` (`{at, status}`), declineReason, `pickup` (`area`, driverId, driverName, collectedAt). `GSI2` `DONOR#<donorId>` / `<createdAt>#<id>` (donor list), `GSI3` `ORGOFFER#<orgId>` / `<createdAt>#<id>` (place list), `GSI1` `PICKUP#OPEN` / `<dropOffBy>#<id>` only while `ACCEPTED` with a pickup area and no driver, `GSI4` `DRIVER#<driverId>` / `<createdAt>#<id>` once a driver takes it |
 | Message | `THREAD#<thread>` | `MSG#<iso>#<rand8>` | author, speaker, text. No index; query by PK, ascending |
 | Open-need lock | `OPENNEED#<shelterId>#<kind>#<size>` | `META` | needId. Held while that need is open so a second post merges into it |
+| Place photo | `ORG#<id>` | `META` | `photoKey` on the organisation item: the S3 object under `orgs/<id>/`. The file lives in S3; reads get a signed link |
 | Membership | `USER#<sub>` | `META` | placeId, role |
 | Claim (added keys) | `CLAIM#<id>` | `META` | `GSI1` `SHELTERCLAIM#<shelterId>` / `<createdAt>#<id>` (claims at a shelter) |
 | Later (Stage 2-3) | `CONN#<id>`, `RL#...` | | WebSocket connections, rate limits |

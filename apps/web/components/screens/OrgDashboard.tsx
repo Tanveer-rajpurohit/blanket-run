@@ -9,7 +9,10 @@ import { Empty, Field, ItemLine, Panel, Status, Stepper, TextLink } from "@/comp
 import { Button, Select } from "@/components/ui/Controls";
 import Toast from "@/components/ui/Toast";
 import { agoWords, clockWords, countsWords, firstName, offerStage, orgLabel } from "@/lib/demo/labels";
-import { errorMessage, useDemo, type DemoOrg, type Offer, type Run, type Session } from "@/lib/demo/store";
+import PhotoField from "@/components/places/PhotoField";
+import PlacePicture from "@/components/places/PlacePicture";
+import { useAction } from "@/lib/useAction";
+import { useDemo, type DemoOrg, type Offer, type Run, type Session } from "@/lib/demo/store";
 import { itemWords } from "@/lib/words";
 
 
@@ -18,14 +21,12 @@ export default function OrgDashboard() {
   const org = useDemo((s) => s.orgs.find((o) => o.id === s.session?.orgId));
   const [error, setError] = useState("");
   const [done, setDone] = useState("");
-  const act: Act = (fn, message) => {
-    try {
-      fn();
+  const { run } = useAction(setError);
+  const act: Act = (fn, message) =>
+    void run(async () => {
+      await fn();
       if (message) setDone(message);
-    } catch (e) {
-      setError(errorMessage(e));
-    }
-  };
+    });
 
   return (
     <AppShell wide roles={["org"]} title={org?.name ?? "My place"} lead={org ? `${org.address}. ${org.district}, ${org.city}.` : undefined}>
@@ -69,6 +70,7 @@ function Review({ org, act }: { org: DemoOrg; act: Act }) {
           <dt className="text-ink-muted">Shelters people</dt><dd className="text-ink">{org.housesPeople ? "Yes" : "No"}</dd>
           <dt className="text-ink-muted">Takes donations</dt><dd className="text-ink">{org.takesDonations ? "Yes" : "No"}</dd>
         </dl>
+        <div className="mt-6"><PlacePhoto org={org} act={act} /></div>
       </Panel>
       <Panel title="Chat with the reviewer" id="chat">
         <Thread thread={`review:${org.id}`} people={[{ name: org.name, as: "org" }, { name: "Blanket Run team", as: "coordinator" }]} placeholder="Share documents, timings, anything the reviewer asked for." />
@@ -77,7 +79,7 @@ function Review({ org, act }: { org: DemoOrg; act: Act }) {
   );
 }
 
-type Act = (fn: () => void, done?: string) => void;
+type Act = (fn: () => Promise<unknown>, done?: string) => void;
 
 const isToday = (iso: string) => new Date(iso).toDateString() === new Date().toDateString();
 
@@ -91,7 +93,7 @@ function Verified({ org, session, act }: { org: DemoOrg; session: Session; act: 
   const offers = allOffers.filter((o) => o.orgId === org.id);
   const waiting = offers.filter((o) => o.status === "OFFERED");
   const comingOffers = offers.filter((o) => o.status === "ACCEPTED");
-  const comingRuns = runs.filter((r) => r.shelterId === org.id && (r.status === "CLAIMED" || r.status === "PICKED_UP"));
+  const comingRuns = runs.filter((r) => r.shelterId === org.id && (r.status === "CLAIMED" || r.status === "PICKED_UP" || r.status === "NEEDS_REVIEW"));
   const arrivedOffers = offers.filter((o) => o.status === "RECEIVED" && isToday(o.history.at(-1)!.at));
   const arrivedRuns = runs.filter((r) => r.shelterId === org.id && r.status === "DELIVERED" && isToday(r.history.at(-1)!.at));
   const leaving = runs.filter((r) => r.pointId === org.id && r.status === "CLAIMED");
@@ -131,7 +133,21 @@ function Verified({ org, session, act }: { org: DemoOrg; session: Session; act: 
       <div className="space-y-8">
         {posts && <Needs org={org} act={act} />}
         {org.takesDonations && <Stock org={org} act={act} leaving={leaving.length} />}
+        <Panel title="Photo" id="photo"><PlacePhoto org={org} act={act} /></Panel>
       </div>
+    </div>
+  );
+}
+
+/** The place's photo, with a way to add or replace it. */
+function PlacePhoto({ org, act }: { org: DemoOrg; act: Act }) {
+  const setPhoto = useDemo((s) => s.setPhoto);
+  const [file, setFile] = useState<File | null>(null);
+  return (
+    <div className="space-y-4">
+      {org.photoUrl && !file && <div className="max-w-sm overflow-hidden rounded-xl"><PlacePicture org={org} state="lit" /></div>}
+      <PhotoField file={file} onChange={setFile} label={org.photoUrl ? "Change the photo" : "Add a photo of your place"} />
+      {file && <Button variant="secondary" onClick={() => act(async () => { await setPhoto(org.id, file); setFile(null); }, "Photo saved.")}>Save photo</Button>}
     </div>
   );
 }
@@ -204,7 +220,7 @@ function OfferCard({ offer, org, viewerCanSee, act }: { offer: Offer; org: DemoO
           <p className="mt-1 text-ink-muted">From {donor}. {arrives}, by {clockWords(offer.dropOffBy)}. <span className="text-ink-faint">Sent {agoWords(offer.history[0]!.at)}.</span></p>
           {covers.length > 0 && <p className="mt-2 text-sm font-medium text-moss">Covers {covers.join(" and ")}.</p>}
           {offer.note && <p className="mt-2 text-sm text-ink">&ldquo;{offer.note}&rdquo;</p>}
-          {viewerCanSee && <p className="mt-2 text-sm text-ink-muted">{donor}&apos;s phone: <a href={`tel:${offer.donorPhone}`} className="font-mono text-ice underline underline-offset-4">{offer.donorPhone}</a></p>}
+          {viewerCanSee && offer.donorPhone && <p className="mt-2 text-sm text-ink-muted">{donor}&apos;s phone: <a href={`tel:${offer.donorPhone}`} className="font-mono text-ice underline underline-offset-4">{offer.donorPhone}</a></p>}
         </div>
       </div>
       <p className="mt-4 border-t border-line pt-4 text-sm text-ink"><span className="font-medium">Next:</span> {next}</p>
@@ -341,7 +357,7 @@ function Needs({ org, act }: { org: DemoOrg; act: Act }) {
                 </p>
                 <div className="mt-4 flex justify-between gap-3">
                   <Button variant="secondary" onClick={() => setStep(2)}>Back</Button>
-                  <Button variant="primary" onClick={() => act(() => { postNeed({ orgId: org.id, kind: item[0], size: item[1], total, neededBy: pickTime.at.toISOString() }); reset(); }, `Posted. Drivers see ${total} ${itemWords(item[0], item[1], total)} for ${org.name} now.`)}>Post it</Button>
+                  <Button variant="primary" onClick={() => act(async () => { await postNeed({ orgId: org.id, kind: item[0], size: item[1], total, neededBy: pickTime.at.toISOString() }); reset(); }, `Posted. Drivers see ${total} ${itemWords(item[0], item[1], total)} for ${org.name} now.`)}>Post it</Button>
                 </div>
               </div>
             )}

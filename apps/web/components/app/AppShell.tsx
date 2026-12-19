@@ -4,6 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import BrandMark from "@/components/ui/BrandMark";
 import Icon from "@/components/ui/Icon";
+import { isMockMode } from "@/lib/api";
 import { useDemo, type Role } from "@/lib/demo/store";
 import { useHydrated } from "./DemoProvider";
 import { Skeleton, TextLink } from "./ui";
@@ -42,6 +43,7 @@ export default function AppShell({ title, lead, roles, children, wide = false, a
   const session = useDemo((s) => s.session);
   const signOut = useDemo((s) => s.signOut);
   const signIn = useDemo((s) => s.signIn);
+  const loadError = useDemo((s) => s.loadError);
   const path = usePathname();
   const router = useRouter();
   const allowed = !roles || (session && roles.includes(session.role));
@@ -80,8 +82,8 @@ export default function AppShell({ title, lead, roles, children, wide = false, a
               <div className="absolute right-0 z-40 mt-2 w-56 rounded-xl border border-line bg-white p-2 shadow-sheet">
                 <p className="px-3 pt-2 text-sm text-ink">{session.name}</p>
                 <p className="px-3 pb-2 text-xs text-ink-muted">{roleName[session.role]}</p>
-                <p className="mt-1 border-t border-line px-3 pt-3 pb-1 font-mono text-xs tracking-wide text-ink-muted">VIEW THE DEMO AS</p>
-                {DEMO_VIEWS.filter((v) => v.role !== session.role).map((v) => (
+                {isMockMode() && <p className="mt-1 border-t border-line px-3 pt-3 pb-1 font-mono text-xs tracking-wide text-ink-muted">VIEW THE DEMO AS</p>}
+                {isMockMode() && DEMO_VIEWS.filter((v) => v.role !== session.role).map((v) => (
                   <button key={v.role} type="button" onClick={() => { signIn({ ...v.session, role: v.role }); router.push(v.home); }} className="flex min-h-11 w-full items-center rounded-lg px-3 text-left text-sm text-ink hover:bg-mist">
                     {v.label}
                   </button>
@@ -100,6 +102,7 @@ export default function AppShell({ title, lead, roles, children, wide = false, a
         </div>
       </header>
       <main id="content" className={`relative z-10 pt-12 pb-24 lg:pt-16 ${wide ? "px-5 lg:px-[4vw]" : "mx-auto max-w-3xl px-5"}`}>
+        {loadError && <p role="alert" className="mb-6 rounded-xl bg-mist px-4 py-3 text-sm font-medium text-rust">{loadError}</p>}
         {!hideTitle && (
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="min-w-0">

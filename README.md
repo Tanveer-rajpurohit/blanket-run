@@ -4,7 +4,7 @@ A live volunteer board that gets every donated blanket and jacket to the shelter
 
 Built for **Winter Hacks 2026** (WeMakeDevs x AWS Builder Center), Dec 17-20, 2026.
 
-> Status: Stage 0 and the Stage 1 backend are done and tested locally. Next: deploy to AWS, then wire the UI. See [docs/07-build-plan.md](docs/07-build-plan.md).
+> Status: the web app, the API and the AWS stack (CDK) are built and tested locally, from sign-up to delivery. Next: deploy to AWS. See [docs/07-build-plan.md](docs/07-build-plan.md).
 
 ## Docs
 
@@ -25,7 +25,7 @@ Node 24+ and pnpm 12.6.0.
 
 ```sh
 pnpm install
-pnpm dev                       # web on http://localhost:3001 (mock data for now)
+pnpm dev                       # web on http://localhost:3001 (demo data, no backend needed)
 pnpm check-types && pnpm lint && pnpm build
 pnpm --filter infra synth      # CDK synth, no AWS account needed
 ```
@@ -39,6 +39,29 @@ cp apps/backend/.env.example apps/backend/.env
 pnpm --filter backend seed            # demo points, shelters, needs
 pnpm --filter backend dev             # terminal 2: API on :3002
 pnpm --filter backend prove-atomic    # terminal 3: 20 concurrent claims, checks no oversell
+```
+
+The whole product, web on the real API (needs Docker):
+
+```sh
+docker compose up --build             # web :3001, API :3002, DynamoDB Local :8000, S3Mock :9090
+```
+
+On this local setup any email and a password of 8+ characters logs in, as the role picked on the login page. These have data to show:
+
+| Role | Email | Sees |
+|---|---|---|
+| Shelter or drop point | `owner-seva@example.org` | Seva Night Shelter's page |
+| Driver | `asha@example.org` | deliveries to take |
+| Donor | `meera@example.org` | places to give to |
+| Blanket Run team | `team@example.org` | places waiting for review |
+
+Browser tests start their own web app and API:
+
+```sh
+docker compose up -d dynamodb s3
+pnpm exec playwright install chromium   # once
+pnpm test:e2e                           # four flows, at phone and desktop size
 ```
 
 ## Layout
@@ -56,7 +79,7 @@ Next.js on AWS Amplify, Cognito, API Gateway, Lambda, DynamoDB (+ Streams), S3, 
 
 ## AI coding tools disclosure
 
-- Claude Code (Anthropic): planning docs, implementation help, tests, the web UI (screens, code-drawn illustrations, the WebGL snowfall), picking CC0 photos, and a usability review of every screen run as a Claude subagent playing a product manager, whose findings shaped the shelter and driver screens. _Keep this list updated._
+- Claude Code (Anthropic): planning docs, implementation help, unit, API and browser tests, the web UI (screens, code-drawn illustrations, the WebGL snowfall), picking CC0 photos, and a usability review of every screen run as a Claude subagent playing a product manager, whose findings shaped the shelter and driver screens. _Keep this list updated._
 
 ## Team
 

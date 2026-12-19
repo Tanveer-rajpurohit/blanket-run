@@ -6,11 +6,12 @@ import { useQuery } from "@tanstack/react-query";
 import type { ItemKind, ItemSize } from "@repo/domain";
 import AppShell from "@/components/app/AppShell";
 import { Skeleton } from "@/components/app/ui";
-import { ItemArt, PlaceArt } from "@/components/art/Art";
+import { ItemArt } from "@/components/art/Art";
+import PlacePicture from "./PlacePicture";
 import { Button, Input } from "@/components/ui/Controls";
 import type { AtlasOrg } from "@/lib/atlas-data";
 import { fetchAtlas } from "@/lib/atlas";
-import { emptyFilter, filterPlaces, headline, howToGive, openNeeds, readyTotal, shortTotal, typeOf, typeWords, type PlaceFilter } from "@/lib/places";
+import { emptyFilter, filterPlaces, headline, howToGive, openNeeds, readyTotal, shortTotal, typeWords, type PlaceFilter } from "@/lib/places";
 import { itemWords } from "@/lib/words";
 import FilterPanel from "./FilterPanel";
 import { AroundYou, NearYouBar } from "./NearYou";
@@ -177,13 +178,12 @@ export default function Places() {
 
 export function PlaceCard({ org, km }: { org: AtlasOrg; km?: number }) {
   const line = headline(org);
-  const shelter = typeOf(org) === "shelter";
   const checked = org.status === "VERIFIED";
   const state = !checked ? "frost" : line.tone === "ember" ? "warm" : "lit";
   return (
     <article className="group w-full min-w-0">
       <Link href={`/places/${org.id}`} aria-label={`Open ${org.name}`} className="relative block overflow-hidden rounded-xl">
-        <PlaceArt id={org.id} kind={shelter ? "shelter" : "point"} state={state} label={`${typeWords(org)}: ${org.name}`} />
+        <PlacePicture org={org} state={state} />
         {line.tone !== "plain" && (
           <span className={`absolute bottom-3 left-3 rounded-md px-2.5 py-1 text-sm font-medium ${line.tone === "ember" ? "bg-ember text-white" : "bg-white text-ice"}`}>
             {line.tone === "ember" ? `Needs ${shortTotal(org)}` : `${readyTotal(org)} ready`}

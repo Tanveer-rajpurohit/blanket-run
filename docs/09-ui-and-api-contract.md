@@ -1,9 +1,18 @@
 # 09 · UI screens and the API they need
 
-The web app is finished on the UI side. Every screen runs today on a client store
-(`apps/web/lib/demo/store.ts`) that applies the same `@repo/domain` rules as the
-backend, so the demo refuses exactly what the API will refuse. Wiring the backend
-means replacing one store action at a time with an API call. Screens do not change.
+Screens call one store, `apps/web/lib/demo/store.ts`. It has two sets of actions with the same names:
+
+- **Live mode** (`lib/live.ts`): each action is one API call, then a reload. Data comes only from the API; the browser keeps just the login, under `blanket-run-live`.
+- **Mock mode** (the default for `pnpm dev`): a demo in the browser that applies the same `@repo/domain` rules, so it refuses what the API refuses.
+
+Live mode needs these at build time:
+
+| Variable | Value |
+|---|---|
+| `NEXT_PUBLIC_USE_MOCK` | `false` |
+| `NEXT_PUBLIC_API_URL` | the API, ending in `/api` |
+| `NEXT_PUBLIC_AUTH_MODE` | `cognito`, or `demo` for a local API |
+| `NEXT_PUBLIC_COGNITO_CLIENT_ID`, `NEXT_PUBLIC_AWS_REGION` | from the deploy output, for `cognito` |
 
 ## Run it
 
@@ -22,7 +31,7 @@ Sign in from the top right. Each role is one tap:
 | I'm on the Blanket Run team | coordinator | `/admin` |
 | "Add it here" link | a new organisation with no place yet | `/orgs/new` |
 
-State lives in `localStorage` under `blanket-run-demo`. To start fresh, clear it in
+In mock mode, state lives in `localStorage` under `blanket-run-demo`. To start fresh, clear it in
 DevTools (Application tab), or call `useDemo.getState().reset()`.
 
 ## Screens
@@ -56,7 +65,7 @@ Shared pieces: `components/app/AppShell.tsx` (header, nav, role gate, snowfall),
 `lib/warm.ts` (the snow pause).
 
 The avatar menu has **View the demo as**: one click switches between donor, driver, shelter and team, for judges and testers.
-Remove it, or gate it behind mock mode, once Cognito is live.
+It shows only in mock mode.
 
 ### Roles and the driver
 
@@ -79,31 +88,27 @@ One message list, keyed by `thread`:
 
 ## Store action to API endpoint
 
-Every action throws a `RuleError` with a message that is safe to show. The API
-should return that same message in its error body; the screens show it as a toast.
+Every refusal carries a message that is safe to show; the screens show it as it is.
 
-| Store action | Endpoint | Exists? |
-|---|---|---|
-| places list, detail, map (`lib/atlas.ts`) | `GET /atlas` | yes |
-| `signIn` | Cognito hosted UI or email code, then `Authorization: Bearer` | no, Stage 2 |
-| `createOffer` | `POST /offers {orgId, items, dropOffBy, phone, note?, pickupArea?}` | **no** |
-| `takePickup(offerId)` | `POST /offers/:id/pickup/take` (conditional write: only if no driver yet, same pattern as the claim) | **no** |
-| `markCollected(offerId)` | `POST /offers/:id/pickup/collected` (driver on that pickup only) | **no** |
-| pickups list (`/board`, `/me/runs`) | `GET /pickups?open=1`, `GET /pickups?mine=1` | **no** |
-| `moveOffer(id, action, reason?)` | `POST /offers/:id/{accept,decline,receive,withdraw}`; decline takes `{reason}` and the donor sees it | **no** |
-| list offers (`/me`, `/org`) | `GET /offers?mine=1`, `GET /orgs/:id/offers` | **no** |
-| `signupOrg` | `POST /orgs` | yes |
-| `claimListing` | `POST /orgs/:id/claim` | yes |
-| `reviewOrg` | `POST /orgs/:id/{approve,reject}` | yes |
-| `resubmitOrg` | `POST /orgs/:id/resubmit` | yes |
-| queue (`/admin`) | `GET /orgs/queue` | yes |
-| `sendMessage(thread, text)` | `GET/POST /threads/:thread/messages` (thread = `review:…`, `offer:…`, `run:…`) | **no** |
-| `postNeed` | `POST /needs`. One open need per item: a second post for the same item adds to it and keeps the sooner deadline | yes, needs role `org` mapped to its shelter; merge rule **not yet** |
-| `closeNeed(orgId, needId)` | `POST /needs/:id/close` (sets `open` to 0; runs already claimed still arrive) | **no** |
-| `adjustStock` | `POST /stock` | yes, same mapping for `org` |
-| `claimRun` | `POST /claims {needId, pointId, qty, idempotencyKey}` | yes (the atomic claim) |
-| `pickup` / `deliver` / `releaseRun` | `POST /claims/:id/{pickup,deliver,release}` | yes |
-| arriving and arrived runs (`/org`) | `GET /claims?shelterId=` returning `deliveryCode` to that shelter only, including today's `DELIVERED` | check |
+| Store action | Endpoint |
+|---|---|
+| places list, detail, map (`lib/atlas.ts`) | `GET /atlas` |
+| `logIn`, `register` (`lib/auth.ts`) | Cognito `InitiateAuth`, `SignUp`, then `GET /session` |
+| `createOffer` | `POST /offers {orgId, items, dropOffBy, phone, note?, pickupArea?}` |
+| `moveOffer(id, action, reason?)` | `POST /offers/:id/{accept,decline,receive,withdraw}`; decline takes `{reason}` and the donor sees it |
+| list offers (`/me`, `/org`) | `GET /offers`, `GET /orgs/:id/offers` |
+| `takePickup`, `markCollected` | `POST /offers/:id/pickup/{take,collected}` |
+| pickups list (`/board`, `/me/runs`) | `GET /pickups` (public), `GET /pickups/mine` (driver) |
+| `signupOrg`, `claimListing` | `POST /orgs`, `POST /orgs/:id/claim`; both need `lat` and `lon` |
+| `setPhoto` | `POST /orgs/:id/photo/upload-url`, a `PUT` straight to S3, then `POST /orgs/:id/photo` |
+| `reviewOrg`, `resubmitOrg` | `POST /orgs/:id/{approve,reject,resubmit}` |
+| own place (`/org`), queue (`/admin`) | `GET /orgs/:id`, `GET /orgs/queue` |
+| `loadThread`, `sendMessage` | `GET` and `POST /threads/:thread/messages` |
+| `postNeed`, `closeNeed` | `POST /needs` (a second post for the same item adds to it), `POST /needs/:id/close` |
+| `adjustStock` | `POST /stock` |
+| `claimRun` | `POST /claims {needId, pointId, qty, idempotencyKey}` (the atomic claim) |
+| `pickup`, `deliver`, `releaseRun`, `acknowledgeRun` | `POST /claims/:id/{pickup,deliver,release,ack}` |
+| runs (`/me/runs`, `/org`) | `GET /claims`, `GET /claims?shelterId=` (with door codes, for that shelter only) |
 
 Rules the API must keep (already in `@repo/domain`, tested):
 
@@ -112,18 +117,6 @@ Rules the API must keep (already in `@repo/domain`, tested):
 - Received offers add to stock; self-reported walk-ins do not (`stockFrom`).
 - Only the place and coordinators read a review thread (`canReadThread`); offer and run threads follow `canPost`.
 - A pickup has one driver. Taking it must be a conditional write so two drivers can't both take it.
-
-## Swapping one action
-
-```ts
-// lib/demo/store.ts, before: local rule check and state change
-createOffer: (input) => { ... }
-// after: a TanStack Query mutation in the screen, or keep the store as a cache:
-const offer = await apiPost<Offer>("/offers", input);
-```
-
-`lib/api.ts` already has `apiGet`, `apiPost`, `apiPatch` and `isMockMode()`.
-Mock mode stays on until `NEXT_PUBLIC_USE_MOCK=false` and `NEXT_PUBLIC_API_URL` is set.
 
 ## Location
 

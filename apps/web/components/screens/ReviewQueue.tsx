@@ -7,7 +7,11 @@ import { Empty, Field, Panel, Status } from "@/components/app/ui";
 import { Button, Textarea } from "@/components/ui/Controls";
 import Toast from "@/components/ui/Toast";
 import { orgLabel, timeWords } from "@/lib/demo/labels";
-import { errorMessage, useDemo, type DemoOrg } from "@/lib/demo/store";
+import PinMap from "@/components/places/PinMap";
+import PlacePicture from "@/components/places/PlacePicture";
+import { isMockMode } from "@/lib/api";
+import { useDemo, type DemoOrg } from "@/lib/demo/store";
+import { useAction } from "@/lib/useAction";
 
 export default function ReviewQueue() {
   const orgs = useDemo((s) => s.orgs);
@@ -19,8 +23,16 @@ export default function ReviewQueue() {
   const stats = [
     { label: "Waiting for review", value: queue.length },
     { label: "Verified places", value: orgs.filter((o) => o.status === "VERIFIED").length },
-    { label: "Runs in progress", value: runs.filter((r) => r.status === "CLAIMED" || r.status === "PICKED_UP").length },
-    { label: "Delivered", value: runs.filter((r) => r.status === "DELIVERED").reduce((t, r) => t + r.qty, 0) },
+    // The API lists runs per shelter or driver, not all of them, so the live page counts what the map shows.
+    ...(isMockMode()
+      ? [
+          { label: "Runs in progress", value: runs.filter((r) => r.status === "CLAIMED" || r.status === "PICKED_UP").length },
+          { label: "Delivered", value: runs.filter((r) => r.status === "DELIVERED").reduce((t, r) => t + r.qty, 0) },
+        ]
+      : [
+          { label: "Items still needed", value: orgs.reduce((t, o) => t + o.needs.reduce((n, x) => n + x.open, 0), 0) },
+          { label: "Items ready to go", value: orgs.reduce((t, o) => t + o.stock.reduce((n, s) => n + s.qty, 0), 0) },
+        ]),
   ];
 
   return (
@@ -69,13 +81,10 @@ function Detail({ org, onError }: { org: DemoOrg; onError: (m: string) => void }
   const review = useDemo((s) => s.reviewOrg);
   const [note, setNote] = useState("");
   const [label, tone] = orgLabel[org.status];
+  const { busy, run } = useAction(onError);
   const decide = (action: "approve" | "reject") => {
     if (action === "reject" && note.trim().length < 5) return onError("Tell them what to change before sending it back.");
-    try {
-      review(org.id, action, note.trim() || undefined);
-    } catch (e) {
-      onError(errorMessage(e));
-    }
+    void run(() => review(org.id, action, note.trim() || undefined));
   };
 
   return (
@@ -100,6 +109,10 @@ function Detail({ org, onError }: { org: DemoOrg; onError: (m: string) => void }
             </a>
           </dd>
         </dl>
+        <div className="mt-6 grid gap-4 md:grid-cols-2">
+          {org.photoUrl ? <div className="overflow-hidden rounded-xl"><PlacePicture org={org} state="frost" /></div> : <p className="grid min-h-40 place-items-center rounded-xl border border-dashed border-line px-4 text-center text-sm text-ink-muted">No photo yet. Ask for one in the chat.</p>}
+          <PinMap pin={{ lat: org.lat, lon: org.lon }} label={`Map with the pin for ${org.name}`} />
+        </div>
       </Panel>
       <Panel title="Chat" id="review-chat">
         <Thread thread={`review:${org.id}`} people={[{ name: org.name, as: "org" }, { name: "Blanket Run team", as: "coordinator" }]} placeholder="Ask for what you need to verify them." />
@@ -109,8 +122,8 @@ function Detail({ org, onError }: { org: DemoOrg; onError: (m: string) => void }
           <Textarea id="review-note" rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Please share a photo of the board at the gate." />
         </Field>
         <div className="mt-4 flex flex-wrap gap-3">
-          <Button variant="primary" onClick={() => decide("approve")}>Verify</Button>
-          <Button variant="danger" onClick={() => decide("reject")}>Send back for changes</Button>
+          <Button variant="primary" disabled={busy} onClick={() => decide("approve")}>Verify</Button>
+          <Button variant="danger" disabled={busy} onClick={() => decide("reject")}>Send back for changes</Button>
         </div>
       </Panel>
     </div>

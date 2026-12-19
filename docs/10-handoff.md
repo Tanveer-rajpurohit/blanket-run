@@ -1,6 +1,6 @@
 # 10 · Handoff: where the backend stands and how to finish it
 
-Written 2026-12-19, when the session paused. Submission deadline: Sun 2026-12-20, 11:59 PM IST.
+Written 2026-12-19, updated the same day. Submission deadline: Sun 2026-12-20, 11:59 PM IST.
 
 ## The method
 
@@ -28,21 +28,23 @@ Red, green, refactor, slice by slice:
 | `ab59efc` | 2 · place accepts, declines, receives (stock rises once) | green |
 | `c3669c1` | 3 · driver pickups (10 drivers racing, exactly 1 wins) | green |
 | `68eedf9` | 4 · chat threads (review, offer, run) | green |
-| `feat/needs-runs-cognito` branch | 5, 6, 7 · needs merge and close, shelter runs, Cognito | green |
+| PR #1 (`feat/needs-runs-cognito`), merged | 5, 6, 7 · needs merge and close, shelter runs, Cognito | green |
+| `feat/live-api-and-photos` branch | 8, 9, 10, 11 · web on the live API, team accounts, pin and photo, browser tests | green |
 
-**API suite now: 107 pass.** Not yet deployed, so a real Cognito token round trip is still to be checked by hand. Backend service tests 42/42, domain tests 60/60, `prove-atomic` passes, types and lint clean.
-
-These commits were **not pushed** when this was written. The developer wanted everything pushed together.
+**API suite now: 121 pass, browser tests 8 of 8.** Not yet deployed, so a real Cognito token round trip is still to be checked by hand. Backend service tests 42/42, domain tests 60/60, `prove-atomic` passes, types and lint clean.
 
 ## Run the tests
 
 DynamoDB Local runs in Docker. Use the dev `docker-compose.yml`; never `docker-compose.prod.yml` or any `prod:*` script.
 
 ```bash
-docker compose up -d dynamodb
+docker compose up -d dynamodb s3
 
-# API suite (the one to turn green)
-DYNAMODB_TEST_ENDPOINT=http://127.0.0.1:8000 pnpm test:api
+# API suite
+DYNAMODB_TEST_ENDPOINT=http://127.0.0.1:8000 S3_ENDPOINT=http://127.0.0.1:9090 pnpm test:api
+
+# browser tests: own web app on 3003 and API on 3004, so stop `pnpm dev` first (Next runs one dev server per app)
+pnpm test:e2e
 
 # one file
 DYNAMODB_TEST_ENDPOINT=http://127.0.0.1:8000 node --experimental-strip-types --no-warnings --test tests/api/needs.test.mjs
@@ -60,37 +62,10 @@ pnpm check-types && pnpm lint
 
 ## What's left, in order
 
-Each slice's full detail is in the plan. In short:
-
-4. **Slice 8 · web on the live API.**
-   - Store actions call the API when `isMockMode()` is false.
-   - `NEXT_PUBLIC_AUTH_MODE=demo` sends the Demo header locally; `cognito` uses plain `fetch` to Cognito, with no Amplify.
-   - Keep mock mode working.
-5. **Slice 9 · team accounts only by the team.**
-   - Remove "Blanket Run team" from `/register` (keep it on `/login`).
-   - PreSignUp allows `PreSignUp_AdminCreateUser`.
-   - Document `aws cognito-idp admin-create-user` and `admin-add-user-to-group --group-name coordinator`.
-6. **Slice 10 · place pin and photo on S3.**
-   - Signup and claim require `lat`/`lon` and a photo.
-   - The browser uploads straight to S3 with a presigned PUT from `POST /orgs/:id/photo/upload-url`, then `POST /orgs/:id/photo` attaches it.
-   - Reads use presigned GET.
-   - Locally, add an `s3` service to `docker-compose.yml` using **Adobe S3Mock** (`adobe/s3mock`, port 9090). LocalStack is out: since March 2026 it needs an auth token.
-   - New backend dependencies: `@aws-sdk/client-s3` and `@aws-sdk/s3-request-presigner`.
-   - Write `tests/api/photos.test.mjs` first, red, then make it pass.
-7. **Slice 11 · Playwright.**
-   - `@playwright/test` at the repo root, specs in `e2e/`.
-   - Run its own backend on 3004 and web on 3003 in live demo-auth mode, at phone and desktop sizes.
-   - Don't touch the dev server on 3001 or the Docker backend on 3002.
-8. **End-of-spec review**: code review, a coupling check, and a security pass on auth and access rules.
-
-If time runs short, cut Slice 8, then Slice 11's CI job. Keep Slices 5–7: they are the judged backend and AWS work.
-
-## Known fixes for the review pass
-
-- `markCollected` in `apps/backend/src/offers/service.ts` doesn't check offer status, so a driver can mark a withdrawn offer collected. Add `status = ACCEPTED` to its condition.
-- `docs/09-ui-and-api-contract.md` still says `GET /pickups?mine=1`. It is now `GET /pickups/mine`, because API Gateway can only require login per path, not per query string.
-- Git warns about CRLF to LF on several files. This is harmless; a `.gitattributes` with `* text=auto eol=lf` would quiet it.
-- No test checks that error bodies never contain a stack trace or table key. Add one in the review.
+1. **Deploy** to AWS ([08-backend.md](08-backend.md#deploy)), then build the web app with the live variables in [09](09-ui-and-api-contract.md).
+2. **Check Cognito by hand** on the deployed stack: sign up, log in, and confirm a write with no token or a forged token is refused.
+3. **Make one test account per role** for judges, with the team account made as in [08-backend.md](08-backend.md#team-accounts), and list them in the README.
+4. **End-of-spec review**: code review, a coupling check, and a security pass on auth and access rules. Add a test that error bodies never contain a stack trace or table key.
 
 ## Rules that still apply
 

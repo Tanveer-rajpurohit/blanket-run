@@ -8,8 +8,10 @@ import AppShell from "@/components/app/AppShell";
 import { Empty, Field, ItemIcon, ItemLine, Panel, Stepper, TextLink } from "@/components/app/ui";
 import { Button, Input, Select, Textarea } from "@/components/ui/Controls";
 import Toast from "@/components/ui/Toast";
-import { errorMessage, itemKey, useDemo } from "@/lib/demo/store";
+import { useHydrated } from "@/components/app/DemoProvider";
+import { itemKey, useDemo } from "@/lib/demo/store";
 import { PHONE } from "@/lib/demo/labels";
+import { useAction } from "@/lib/useAction";
 import { itemWords, untilWords } from "@/lib/words";
 
 const ITEMS: [ItemKind, ItemSize][] = [["blanket", "adult"], ["blanket", "kids"], ["jacket", "adult"], ["jacket", "kids"]];
@@ -42,10 +44,12 @@ export default function Give({ orgId }: { orgId: string }) {
   const [error, setError] = useState("");
   const [phoneError, setPhoneError] = useState("");
   const [sentId, setSentId] = useState<string | null>(null);
+  const { busy, run } = useAction(setError);
+  const hydrated = useHydrated();
 
   if (!org) {
     return (
-      <AppShell title="Place not found">
+      <AppShell title={hydrated ? "Place not found" : "Loading place"}>
         <Empty title="This place is not on Blanket Run.">
           <TextLink href="/">Back to all places</TextLink>
         </Empty>
@@ -63,13 +67,11 @@ export default function Give({ orgId }: { orgId: string }) {
     setPhoneError("");
     if (needsPickup && area.trim().length < 3) return setAreaError("Tell the driver your area or a landmark.");
     setAreaError("");
-    try {
-      const offer = createOffer({ orgId, items, dropOffBy: when, phone: phone.trim(), note: note.trim() || undefined, pickupArea: needsPickup ? area.trim() : undefined });
+    void run(async () => {
+      const offer = await createOffer({ orgId, items, dropOffBy: when, phone: phone.trim(), note: note.trim() || undefined, pickupArea: needsPickup ? area.trim() : undefined });
       setSentId(offer.id);
       hushSnow(`You offered ${total} ${total === 1 ? "item" : "items"} to ${org.name}. Someone sleeps warmer tonight.`);
-    } catch (err) {
-      setError(errorMessage(err));
-    }
+    });
   };
 
   if (sentId) {
@@ -165,7 +167,7 @@ export default function Give({ orgId }: { orgId: string }) {
             <Textarea id="note" rows={3} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Two of the jackets are size XL." />
           </Field>
           <div className="flex flex-wrap items-center gap-4">
-            <Button type="submit" variant="primary" disabled={total < 1}>
+            <Button type="submit" variant="primary" disabled={busy || total < 1}>
               {total < 1 ? "Add items to offer" : `Offer ${total} ${total === 1 ? "item" : "items"}`}
             </Button>
             {session && <span className="text-sm text-ink-muted">Offering as {session.name}</span>}

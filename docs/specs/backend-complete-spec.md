@@ -128,52 +128,52 @@ Confirmed by the developer on 2026-12-19.
 ## Slice 8: The web app runs on the live API (cut first if short on time)
 
 - [ ] With mock mode off, a user signs up and signs in with Cognito from `/login` and `/register`
-- [ ] A donor offers items, sees the place's answer and chats on the offer, with nothing kept only in the browser
-- [ ] A driver takes a pickup, marks it collected, claims a run, and delivers it with the door code
-- [ ] A shelter accepts, declines and receives offers, posts and closes needs, and reads door codes for runs on the way
-- [ ] A coordinator verifies or sends back a place from the queue and chats in its review thread
-- [ ] Every refusal shows the API's message as the toast
-- [ ] The "View the demo as" switcher shows only in mock mode
+- [x] A donor offers items, sees the place's answer and chats on the offer, with nothing kept only in the browser
+- [x] A driver takes a pickup, marks it collected, claims a run, and delivers it with the door code
+- [x] A shelter accepts, declines and receives offers, posts and closes needs, and reads door codes for runs on the way
+- [x] A coordinator verifies or sends back a place from the queue and chats in its review thread
+- [x] Every refusal shows the API's message as the toast
+- [x] The "View the demo as" switcher shows only in mock mode
 - [ ] The README lists one test account per role for judges
 
 ## Slice 9: Only the Blanket Run team makes team accounts
 
 Added by the developer on 2026-12-19.
 
-- [ ] The register page offers donor, driver and place only; "Blanket Run team" is not a choice
-- [ ] The login page still lets a team member log in
-- [ ] A team account is made by the team: locally by a seeded admin, on AWS by adding a user to the Cognito `coordinator` group; `docs/08-backend.md` shows the exact commands
-- [ ] Registering through the API with the coordinator role is refused (covered by Slice 7's sign-up check)
+- [x] The register page offers donor, driver and place only; "Blanket Run team" is not a choice
+- [x] The login page still lets a team member log in
+- [x] A team account is made by the team: locally by a seeded admin, on AWS by adding a user to the Cognito `coordinator` group; `docs/08-backend.md` shows the exact commands
+- [x] Registering through the API with the coordinator role is refused (covered by Slice 7's sign-up check)
 
 ## Slice 10: A place pins its location and uploads a photo
 
 Added by the developer on 2026-12-19.
 
-- [ ] Adding or claiming a place cannot be sent without a map pin, set by GPS or by placing it on the map
-- [ ] Adding or claiming a place cannot be sent without a photo of the place (JPEG, PNG or WebP, up to 5 MB)
-- [ ] The photo goes straight from the browser to S3 with a short-lived upload link from the API; the API never handles the file bytes
-- [ ] Only that place's member (or a coordinator) can get an upload link for it; others are refused with `FORBIDDEN`
-- [ ] An upload link for a file type or size outside the limits is refused with `INVALID`
-- [ ] Place cards, place pages and the coordinator queue show the uploaded photo; places without one keep the drawn illustration
-- [ ] Locally the same code runs against an S3-compatible container (LocalStack), started by `docker compose up`
-- [ ] The coordinator sees the pin on a map and the photo before verifying
+- [x] Adding or claiming a place cannot be sent without a map pin, set by GPS or by placing it on the map
+- [x] Adding or claiming a place cannot be sent without a photo of the place (JPEG, PNG or WebP, up to 5 MB)
+- [x] The photo goes straight from the browser to S3 with a short-lived upload link from the API; the API never handles the file bytes
+- [x] Only that place's member (or a coordinator) can get an upload link for it; others are refused with `FORBIDDEN`
+- [x] An upload link for a file type or size outside the limits is refused with `INVALID`
+- [x] Place cards, place pages and the coordinator queue show the uploaded photo; places without one keep the drawn illustration
+- [x] Locally the same code runs against an S3-compatible container (Adobe S3Mock), started by `docker compose up`
+- [x] The coordinator sees the pin on a map and the photo before verifying
 
 ## Slice 11: Browser tests for the whole product
 
 Added by the developer on 2026-12-19.
 
-- [ ] `pnpm test:e2e` runs Playwright against the web app in live mode on the local Docker backend
-- [ ] A place registers with a pin and a photo, and the team verifies it
-- [ ] A donor offers items, the place accepts, and the donor sees the place's phone
-- [ ] A donor asks for a driver; a driver takes the pickup and marks it collected; the place marks it received and stock rises
-- [ ] A shelter posts a need; a driver takes the delivery, picks it up and finishes with the door code
-- [ ] A wrong door code shows the error under the field
-- [ ] Every test runs at a phone width and a desktop width
+- [x] `pnpm test:e2e` runs Playwright against the web app in live mode on the local Docker backend
+- [x] A place registers with a pin and a photo, and the team verifies it
+- [x] A donor offers items, the place accepts, and the donor sees the place's phone
+- [x] A donor asks for a driver; a driver takes the pickup and marks it collected; the place marks it received and stock rises
+- [x] A shelter posts a need; a driver takes the delivery, picks it up and finishes with the door code
+- [x] A wrong door code shows the error under the field
+- [x] Every test runs at a phone width and a desktop width
 
 ## Cross-cutting (every slice)
 
-- [ ] Existing tests in `apps/backend/tests` and `packages/domain` keep passing
-- [ ] `apps/backend/scripts/prove-atomic.mjs` keeps passing
+- [x] Existing tests in `apps/backend/tests` and `packages/domain` keep passing
+- [x] `apps/backend/scripts/prove-atomic.mjs` keeps passing
 - [ ] The five invariants in `docs/05-data-model.md` hold; new tests cover stock raised by a received offer
 - [ ] No error response carries a stack trace, a table key or an internal id that is not already the record's id
 

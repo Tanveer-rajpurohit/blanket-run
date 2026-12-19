@@ -4,10 +4,10 @@ import { useQuery } from "@tanstack/react-query";
 import { distanceKm, donateMode } from "@repo/domain";
 import AppShell from "@/components/app/AppShell";
 import { Empty, ItemLine, Skeleton, TextLink } from "@/components/app/ui";
-import { PlaceArt } from "@/components/art/Art";
 import { fetchAtlas } from "@/lib/atlas";
 import { headline, howToGive, openNeeds, typeOf, typeWords } from "@/lib/places";
 import { km, untilWords } from "@/lib/words";
+import PlacePicture from "./PlacePicture";
 import { PlaceCard } from "./Places";
 
 const button = "inline-flex min-h-12 items-center justify-center rounded-xl px-5 font-medium transition-colors duration-150 active:scale-[0.98]";
@@ -48,11 +48,11 @@ export default function PlaceDetail({ id }: { id: string }) {
       <div className="grid items-start gap-8 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
         <div className="lg:sticky lg:top-24">
           <div className="overflow-hidden rounded-xl">
-            <PlaceArt id={org.id} kind={shelter ? "shelter" : "point"} state={!checked ? "frost" : line.tone === "ember" ? "warm" : "lit"} label={`${typeWords(org)}: ${org.name}`} />
+            <PlacePicture org={org} state={!checked ? "frost" : line.tone === "ember" ? "warm" : "lit"} />
           </div>
-          <p className="mt-4 text-xs leading-relaxed text-ink-muted">
+          {!org.photoUrl && <p className="mt-4 text-xs leading-relaxed text-ink-muted">
             {shelter ? "Lit windows mean the shelter is open tonight. A warm glow means it's short of items." : "Folded blankets show what's ready to go to a shelter."}
-          </p>
+          </p>}
         </div>
         <div className="min-w-0">
           <p className="mb-4 font-mono text-xs tracking-wide text-ink-muted">{typeWords(org).toUpperCase()} · {org.city.toUpperCase()}</p>
@@ -70,7 +70,7 @@ export default function PlaceDetail({ id }: { id: string }) {
             <section aria-labelledby="needs-h" className="my-8">
               <h2 id="needs-h" className="text-base font-medium text-ink">Needed tonight</h2>
               <ul className="divide-y divide-line">
-                {needs.map((n) => <ItemLine key={n.id} kind={n.kind} size={n.size} qty={n.open} tone="ember" aside={`needed ${untilWords(n.neededBy).replace(/^needed /, "")}`} />)}
+                {needs.map((n) => <ItemLine key={n.id} kind={n.kind} size={n.size} qty={n.open} tone="ember" aside={`needed ${untilWords(n.neededBy)}`} />)}
               </ul>
             </section>
           )}

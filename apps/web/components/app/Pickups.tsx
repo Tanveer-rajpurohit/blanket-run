@@ -4,7 +4,8 @@ import OfferChat from "@/components/app/OfferChat";
 import { hushSnow } from "@/lib/warm";
 import { Button } from "@/components/ui/Controls";
 import { countsWords, timeWords } from "@/lib/demo/labels";
-import { errorMessage, useDemo, type Offer } from "@/lib/demo/store";
+import { useDemo, type Offer } from "@/lib/demo/store";
+import { useAction } from "@/lib/useAction";
 
 /** Donors who asked for a driver, and the place already said yes. */
 export function OpenPickups({ canTake, onError }: { canTake: boolean; onError: (m: string) => void }) {
@@ -42,9 +43,7 @@ function PickupCard({ offer, canTake, onError }: { offer: Offer; canTake: boolea
   const takePickup = useDemo((s) => s.takePickup);
   const markCollected = useDemo((s) => s.markCollected);
   const isMine = offer.pickup?.driverId === session?.id;
-  const act = (fn: () => void) => {
-    try { fn(); } catch (e) { onError(errorMessage(e)); }
-  };
+  const { busy, run } = useAction(onError);
   return (
     <li className="rounded-2xl border border-line bg-white p-4 md:p-6">
       <p className="font-mono text-xs tracking-wide text-ink-muted uppercase">Pickup by {timeWords(offer.dropOffBy)}</p>
@@ -52,7 +51,7 @@ function PickupCard({ offer, canTake, onError }: { offer: Offer; canTake: boolea
       <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
         <dt className="text-ink-muted">From</dt><dd className="text-ink">{offer.donorName}, {offer.pickup!.area}</dd>
         <dt className="text-ink-muted">To</dt><dd className="text-ink">{org?.name}, {org?.address}</dd>
-        {isMine && <><dt className="text-ink-muted">Donor</dt><dd><a href={`tel:${offer.donorPhone}`} className="font-mono text-ice underline underline-offset-4">{offer.donorPhone}</a></dd></>}
+        {isMine && offer.donorPhone && <><dt className="text-ink-muted">Donor</dt><dd><a href={`tel:${offer.donorPhone}`} className="font-mono text-ice underline underline-offset-4">{offer.donorPhone}</a></dd></>}
       </dl>
       {isMine && org && offer.status === "ACCEPTED" && (
         <a href={offer.pickup!.collectedAt
@@ -65,8 +64,8 @@ function PickupCard({ offer, canTake, onError }: { offer: Offer; canTake: boolea
         </a>
       )}
       <div className="mt-4 flex flex-wrap gap-2">
-        {canTake && !offer.pickup!.driverId && <Button variant="primary" onClick={() => act(() => { takePickup(offer.id); hushSnow(`You're collecting from ${offer.donorName} for ${org?.name ?? "the shelter"}.`); })}>Take this pickup</Button>}
-        {isMine && !offer.pickup!.collectedAt && offer.status === "ACCEPTED" && <Button variant="primary" onClick={() => act(() => markCollected(offer.id))}>I&apos;ve collected it</Button>}
+        {canTake && !offer.pickup!.driverId && <Button variant="primary" disabled={busy} onClick={() => run(async () => { await takePickup(offer.id); hushSnow(`You're collecting for ${org?.name ?? "the shelter"}.`); })}>Take this pickup</Button>}
+        {isMine && !offer.pickup!.collectedAt && offer.status === "ACCEPTED" && <Button variant="primary" disabled={busy} onClick={() => run(() => markCollected(offer.id))}>I&apos;ve collected it</Button>}
         {isMine && offer.pickup!.collectedAt && offer.status === "ACCEPTED" && <p className="text-sm text-ink-muted">Collected. The place marks it received when you hand it over.</p>}
         {offer.status === "RECEIVED" && <p className="text-sm font-medium text-moss">Delivered. Thank you.</p>}
       </div>

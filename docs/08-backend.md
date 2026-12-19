@@ -13,6 +13,7 @@
 | `src/lambda.ts` | `handler` (API Gateway v2) and `sweeper` (EventBridge schedule) |
 | `src/auth/identity.ts` | Who is calling: Cognito claims verified by API Gateway (`AUTH_MODE=cognito`), or the Demo header for local runs (`demo`) |
 | `src/auth/membership.ts` | Ties an account to the one place it registered or claimed |
+| `src/photos/service.ts` | Place photos on S3: signed upload links, the check that a file arrived, signed view links |
 | `src/auth/presignup.ts` | Cognito trigger that refuses any role except donor, volunteer or org |
 | `scripts/` | `local-db`, `seed`, `prove-atomic`, DynamoDB Local runner |
 | `tests/board.test.mjs` | 19 tests incl. 20-way races, idempotency, lease expiry, need edits |
@@ -35,13 +36,13 @@ HTTP-level tests for offers, pickups, threads, needs, claims and auth. They star
 Local run, with the dev DynamoDB container (never the prod compose file):
 
 ```sh
-docker compose up -d dynamodb
-DYNAMODB_TEST_ENDPOINT=http://127.0.0.1:8000 pnpm test:api
+docker compose up -d dynamodb s3
+DYNAMODB_TEST_ENDPOINT=http://127.0.0.1:8000 S3_ENDPOINT=http://127.0.0.1:9090 pnpm test:api
 ```
 
 Without `DYNAMODB_TEST_ENDPOINT` the harness falls back to the jar in `.tools/dynamodb-local` (Java 21). Each run uses its own table and deletes it afterwards. CI runs the same command in the `api-tests` job against a `dynamodb-local` service container.
 
-Slices 1 to 7 are built, so the whole suite must stay green. A real Cognito token round trip is verified by hand after deploy.
+The whole suite must stay green. A real Cognito token round trip is verified by hand after deploy.
 
 ## API (all under `/api`)
 
@@ -57,6 +58,10 @@ Auth in demo mode: header `Authorization: Demo <role>:<id>[:<placeId>]`, for exa
 | `POST /needs` | shelter (own, verified), coordinator | post a need; a second post for the same item adds to the open one |
 | `POST /needs/:id/close` | shelter (own), coordinator | stop asking for more; claimed runs still arrive |
 | `PATCH /needs/:id` | shelter (own), coordinator | change total or deadline, or `{cancel:true}`; flags active claims `NEEDS_REVIEW` |
+| `GET /session` | signed in | who the caller is: id, name, role, and the place they run |
+| `GET /orgs/:id` | its member, coordinator | a place's full details, with contact, review note and photo |
+| `POST /orgs/:id/photo/upload-url` | its member, coordinator | `{contentType, size}` gives a short-lived S3 upload link. JPEG, PNG or WebP, up to 5 MB |
+| `POST /orgs/:id/photo` | its member, coordinator | `{key}` attaches the uploaded photo, after checking it is in the bucket |
 | `POST /claims` | volunteer | atomic claim `{needId, pointId, qty, idempotencyKey, needVer?}` |
 | `GET /claims`, `GET /claims/:id` | volunteer, shelter, coordinator | my claims; one claim with its audit events |
 | `GET /claims?shelterId=` | shelter (own), coordinator | runs on the way and delivered today (India time), with door codes |
@@ -69,6 +74,20 @@ Auth in demo mode: header `Authorization: Demo <role>:<id>[:<placeId>]`, for exa
 Errors look like `{ error: { code, message, fields? } }`. Claim conflicts use `STOCK_TOO_LOW`, `ALREADY_CLAIMED`, `NEED_CHANGED` so the UI can show the "next best match" state.
 
 The delivery code is only returned to the shelter and coordinators, never to the volunteer.
+
+## Team accounts
+
+Nobody can sign up as the Blanket Run team. On AWS, someone with account access makes the user and adds them to the `coordinator` group:
+
+```sh
+POOL=<UserPoolId from the deploy output>
+aws cognito-idp admin-create-user --user-pool-id $POOL --username <email> \
+  --user-attributes Name=email,Value=<email> Name=email_verified,Value=true Name=name,Value="<name>" --message-action SUPPRESS
+aws cognito-idp admin-set-user-password --user-pool-id $POOL --username <email> --password '<password>' --permanent
+aws cognito-idp admin-add-user-to-group --user-pool-id $POOL --username <email> --group-name coordinator
+```
+
+Locally, `Authorization: Demo coordinator:admin` is the team, and the login page's "Blanket Run team" choice uses it.
 
 ## Deploy
 

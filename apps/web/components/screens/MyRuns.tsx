@@ -8,7 +8,8 @@ import { Empty, MapPinIcon, TextLink } from "@/components/app/ui";
 import { ItemArt } from "@/components/art/Art";
 import { Button, Input } from "@/components/ui/Controls";
 import Toast from "@/components/ui/Toast";
-import { errorMessage, useDemo, type Run } from "@/lib/demo/store";
+import { useDemo, type Run } from "@/lib/demo/store";
+import { useAction } from "@/lib/useAction";
 import { hushSnow } from "@/lib/warm";
 import { itemWords, km } from "@/lib/words";
 
@@ -25,7 +26,7 @@ export default function MyRuns() {
   const session = useDemo((s) => s.session);
   const runs = useDemo((s) => s.runs);
   const mine = runs.filter((r) => r.volunteerId === session?.id);
-  const active = mine.filter((r) => r.status === "CLAIMED" || r.status === "PICKED_UP");
+  const active = mine.filter((r) => r.status === "CLAIMED" || r.status === "PICKED_UP" || r.status === "NEEDS_REVIEW");
   const done = mine.filter((r) => !active.includes(r));
   const hasPickups = useDemo((s) => s.offers.some((o) => o.pickup?.driverId === session?.id));
   const [error, setError] = useState("");
@@ -64,23 +65,22 @@ const routeUrl = (to: Spot, via?: Spot) =>
 function RunCard({ run, onError }: { run: Run; onError: (m: string) => void }) {
   const point = useDemo((s) => s.orgs.find((o) => o.id === run.pointId));
   const shelter = useDemo((s) => s.orgs.find((o) => o.id === run.shelterId));
-  const { pickup, deliver, releaseRun } = useDemo.getState();
+  const { pickup, deliver, releaseRun, acknowledgeRun } = useDemo.getState();
   const [code, setCode] = useState("");
   const [codeError, setCodeError] = useState("");
   const now = useMinuteClock();
   const minsLeft = Math.max(0, Math.round((Date.parse(run.leaseExpiresAt) - now) / 60000));
   const words = `${run.qty} ${itemWords(run.kind, run.size, run.qty)}`;
-  const step = run.status === "CLAIMED" ? 1 : run.status === "PICKED_UP" ? 2 : 3;
-  const act = (fn: () => void) => { try { fn(); } catch (e) { onError(errorMessage(e)); } };
+  const step = run.status === "PICKED_UP" ? 2 : 1;
+  const { busy, run: act } = useAction(onError);
+  const handover = useAction(setCodeError);
   const submitCode = (e: FormEvent) => {
     e.preventDefault();
-    try {
-      deliver(run.id, code.trim());
+    void handover.run(async () => {
+      await deliver(run.id, code.trim());
       setCodeError("");
       hushSnow(`${words} reached ${shelter?.name ?? "the shelter"}. Thank you.`);
-    } catch (err) {
-      setCodeError(errorMessage(err));
-    }
+    });
   };
 
   if (run.status === "DELIVERED" || run.status === "RELEASED" || run.status === "EXPIRED") {
@@ -105,7 +105,7 @@ function RunCard({ run, onError }: { run: Run; onError: (m: string) => void }) {
         <ItemArt kind={run.kind} size={run.size} className="size-16 shrink-0 rounded-xl" />
         <div>
           <p className="text-lg font-medium text-ink">{words}</p>
-          <p className="text-sm text-ink-muted">{step === 1 ? `Held for you for ${minsLeft} more min` : "Picked up. On your way."}</p>
+          <p className="text-sm text-ink-muted">{run.status === "NEEDS_REVIEW" ? "The shelter changed what it needs." : step === 1 ? `Held for you for ${minsLeft} more min` : "Picked up. On your way."}</p>
         </div>
       </div>
       <ol className="mt-5 space-y-2">
@@ -136,10 +136,19 @@ function RunCard({ run, onError }: { run: Run; onError: (m: string) => void }) {
           </p>
         </div>
       )}
+      {run.status === "NEEDS_REVIEW" && (
+        <div className="mt-4 rounded-xl bg-ember-tint p-4">
+          <p className="text-sm text-ink">{shelter?.name} now needs fewer items. Keep this delivery if you can still make it, or give it back so the items go elsewhere.</p>
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <Button variant="primary" disabled={busy} onClick={() => act(() => acknowledgeRun(run.id))}>Keep this delivery</Button>
+            <Button variant="secondary" disabled={busy} onClick={() => act(() => releaseRun(run.id))}>Give it back</Button>
+          </div>
+        </div>
+      )}
       {run.status === "CLAIMED" && (
         <div className="mt-4 flex flex-wrap items-center gap-3">
-          <Button variant="primary" className="flex-1 sm:flex-none" onClick={() => act(() => pickup(run.id))}>I&apos;ve picked it up</Button>
-          <Button className="min-h-12 px-3 text-sm text-ink-muted hover:bg-mist hover:text-ink" onClick={() => act(() => releaseRun(run.id))}>Give this delivery back</Button>
+          <Button variant="primary" className="flex-1 sm:flex-none" disabled={busy} onClick={() => act(() => pickup(run.id))}>I&apos;ve picked it up</Button>
+          <Button className="min-h-12 px-3 text-sm text-ink-muted hover:bg-mist hover:text-ink" disabled={busy} onClick={() => act(() => releaseRun(run.id))}>Give this delivery back</Button>
         </div>
       )}
       {run.status === "PICKED_UP" && (
@@ -148,7 +157,7 @@ function RunCard({ run, onError }: { run: Run; onError: (m: string) => void }) {
           <div className="mt-2 flex flex-wrap items-center gap-3">
             <Input id={`code-${run.id}`} inputMode="numeric" autoComplete="one-time-code" maxLength={4} value={code} aria-invalid={Boolean(codeError)} aria-describedby={codeError ? `code-${run.id}-e` : undefined}
               onChange={(e) => { setCode(e.target.value.replace(/\D/g, "")); setCodeError(""); }} placeholder="0000" className="w-40 text-center font-mono text-2xl tracking-[0.4em]" />
-            <Button type="submit" variant="primary" disabled={code.length !== 4}>Finish delivery</Button>
+            <Button type="submit" variant="primary" disabled={handover.busy || code.length !== 4}>Finish delivery</Button>
           </div>
           {codeError && <p id={`code-${run.id}-e`} className="mt-2 text-sm font-medium text-rust">{codeError}</p>}
         </form>
