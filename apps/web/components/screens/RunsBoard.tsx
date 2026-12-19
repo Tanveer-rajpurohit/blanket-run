@@ -37,7 +37,7 @@ export default function RunsBoard() {
     >
       {session?.role !== "volunteer" && (
         <p className="mb-6 rounded-xl bg-ice-tint px-4 py-3 text-sm text-ink">
-          <Link href="/login?next=/board" className="font-semibold text-ice underline underline-offset-4">Sign in as a volunteer</Link> to claim a run.
+          <Link href="/login?next=/board" className="font-medium text-ice underline underline-offset-4">Sign in as a volunteer</Link> to claim a run.
         </p>
       )}
       {needs.length === 0 ? (
@@ -85,10 +85,10 @@ function NeedCard({ need, orgs, canClaim, onError }: { need: Need; orgs: DemoOrg
       <div className="flex items-start gap-3">
         <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-ember-tint text-ember"><ItemIcon kind={need.kind} size={24} /></span>
         <div className="min-w-0 flex-1">
-          <p className="text-lg font-bold text-ink"><span className="tabular-nums text-ember">{need.open}</span> {words}</p>
+          <p className="text-lg font-medium text-ink"><span className="tabular-nums text-ember">{need.open}</span> {words}</p>
           <p className="text-ink-muted">{need.shelter.name}, {need.shelter.district}</p>
         </div>
-        <span className="shrink-0 text-sm font-semibold text-ink-muted">{untilWords(need.neededBy)}</span>
+        <span className="shrink-0 text-sm font-medium text-ink-muted">{untilWords(need.neededBy)}</span>
       </div>
       <div className="mt-4 h-2 overflow-hidden rounded bg-mist" role="img" aria-label={`${filled} of ${need.total} covered`}>
         <div className="h-full bg-ice" style={{ width: `${(filled / need.total) * 100}%` }} />
@@ -96,14 +96,14 @@ function NeedCard({ need, orgs, canClaim, onError }: { need: Need; orgs: DemoOrg
       <p className="mt-1 text-sm text-ink-muted">{filled} of {need.total} covered</p>
       <div className="mt-auto pt-4">
         {claimed ? (
-          <p className="rounded-xl bg-moss-tint px-4 py-3 text-sm font-semibold text-moss">
+          <p className="rounded-xl bg-moss-tint px-4 py-3 text-sm font-medium text-moss">
             Claimed. <Link href="/me/runs" className="underline underline-offset-4">Go to my runs</Link>
           </p>
         ) : sources.length === 0 ? (
           <p className="rounded-xl bg-mist px-4 py-3 text-sm text-ink-muted">No drop point has {words} in stock yet.</p>
         ) : canClaim ? (
           <div className="space-y-3">
-            <label htmlFor={`from-${need.id}`} className="block text-sm font-semibold text-ink">Pick up from</label>
+            <label htmlFor={`from-${need.id}`} className="block text-sm font-medium text-ink">Pick up from</label>
             <Select id={`from-${need.id}`} value={source!.org.id} onChange={(e) => setPointId(e.target.value)}>
               {sources.map((s) => <option key={s.org.id} value={s.org.id}>{`${s.org.name}, ${s.qty} in stock, ${km(s.km)} away`}</option>)}
             </Select>

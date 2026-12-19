@@ -3,75 +3,107 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import BrandMark from "@/components/ui/BrandMark";
+import Icon from "@/components/ui/Icon";
+import Snowfall from "./Snowfall";
 import { useDemo, type Role } from "@/lib/demo/store";
 import { useHydrated } from "./DemoProvider";
 import { Skeleton, TextLink } from "./ui";
 
+const PUBLIC = [{ href: "/", label: "Places" }, { href: "/map", label: "Map" }];
 const homeFor: Record<Role, { href: string; label: string }[]> = {
-  donor: [{ href: "/", label: "Map" }, { href: "/me", label: "My offers" }],
-  volunteer: [{ href: "/board", label: "Runs" }, { href: "/me/runs", label: "My runs" }, { href: "/", label: "Map" }],
-  org: [{ href: "/org", label: "My place" }, { href: "/", label: "Map" }],
-  coordinator: [{ href: "/admin", label: "Review" }, { href: "/board", label: "Runs" }, { href: "/", label: "Map" }],
+  donor: [...PUBLIC, { href: "/me", label: "My offers" }],
+  volunteer: [{ href: "/board", label: "Deliveries" }, { href: "/me/runs", label: "My deliveries" }, ...PUBLIC],
+  org: [{ href: "/org", label: "My place" }, ...PUBLIC],
+  coordinator: [{ href: "/admin", label: "Review" }, { href: "/board", label: "Deliveries" }, ...PUBLIC],
 };
+
+const ctaFor: Record<Role, { href: string; label: string }> = {
+  donor: { href: "/#places", label: "Give blankets" },
+  volunteer: { href: "/board", label: "Find a delivery" },
+  org: { href: "/org#needs", label: "Post a need" },
+  coordinator: { href: "/admin", label: "Review places" },
+};
+
+const initials = (name: string) =>
+  name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "?";
 
 const roleName: Record<Role, string> = { donor: "Donor", volunteer: "Volunteer", org: "Organisation", coordinator: "Coordinator" };
 
 /** Header and frame for every signed-in page. `roles` gates the page; others see a sign-in prompt. */
-export default function AppShell({ title, lead, roles, children, wide = false }: { title: string; lead?: ReactNode; roles?: Role[]; children: ReactNode; wide?: boolean }) {
+export default function AppShell({ title, lead, roles, children, wide = false, action, hideTitle = false }: { title: string; lead?: ReactNode; roles?: Role[]; children: ReactNode; wide?: boolean; action?: ReactNode; hideTitle?: boolean }) {
   const hydrated = useHydrated();
   const session = useDemo((s) => s.session);
   const signOut = useDemo((s) => s.signOut);
   const path = usePathname();
   const router = useRouter();
   const allowed = !roles || (session && roles.includes(session.role));
-  const nav = session ? homeFor[session.role] : [{ href: "/", label: "Map" }];
+  const nav = hydrated && session ? homeFor[session.role] : PUBLIC;
+  const cta = (hydrated && session ? ctaFor[session.role] : null) ?? { href: "/#places", label: "Give blankets" };
 
   return (
     <div className="min-h-dvh bg-white">
       <a className="skip-link" href="#content">Skip to content</a>
-      <header className="sticky top-0 z-30 border-b border-line bg-white">
-        <div className={`mx-auto flex h-16 items-center gap-4 px-4 md:px-8 ${wide ? "max-w-6xl" : "max-w-3xl"}`}>
-          <Link href="/" className="flex items-center gap-2 text-lg font-extrabold tracking-tight text-ink">
-            <BrandMark size={26} />
-            <span className="hidden sm:inline">Blanket Run</span>
-          </Link>
-          <nav aria-label="Main" className="flex flex-1 items-center gap-1 overflow-x-auto">
-            {nav.map((n) => (
-              <Link key={n.href} href={n.href} aria-current={path === n.href ? "page" : undefined}
-                className={`inline-flex min-h-11 shrink-0 items-center rounded-lg px-3 text-sm font-semibold transition-colors duration-150 ${path === n.href ? "bg-ice-tint text-ice" : "text-ink-muted hover:bg-mist hover:text-ink"}`}>
+      <header className="sticky top-0 z-30 flex min-h-20 flex-wrap items-center gap-4 border-b border-line bg-white px-5 py-4 lg:flex-nowrap lg:gap-10 lg:px-[4vw] lg:py-5">
+        <Link href="/" className="flex items-center gap-2 text-2xl tracking-tight text-ice" aria-label="Blanket Run, all places">
+          <BrandMark size={26} />
+          blanket run
+        </Link>
+        <nav aria-label="Main" className="order-3 flex w-full gap-6 overflow-x-auto text-sm lg:order-none lg:mr-auto lg:w-auto lg:gap-8">
+          {nav.map((n) => {
+            const current = n.href === "/" ? path === "/" || path.startsWith("/places") : path.startsWith(n.href);
+            return (
+              <Link key={n.href} href={n.href} aria-current={current ? "page" : undefined}
+                className={`shrink-0 py-2 transition-colors duration-150 ${current ? "text-ink" : "text-ink-muted hover:text-ink"}`}>
                 {n.label}
               </Link>
-            ))}
-          </nav>
+            );
+          })}
+        </nav>
+        <div className="ml-auto flex items-center gap-3 lg:ml-0 lg:gap-5">
+          <Link href={cta.href} className="inline-flex min-h-11 items-center gap-3 rounded-lg bg-ice px-4 py-2 text-sm text-white transition-transform duration-200 hover:bg-ice-press motion-safe:hover:scale-[1.02] motion-reduce:transition-none">
+            <span>{cta.label}</span>
+            <Icon name="arrow" size={16} />
+          </Link>
           {hydrated && session ? (
-            <div className="flex shrink-0 items-center gap-2">
-              <span className="hidden text-right text-sm leading-tight md:block">
-                <span className="block font-semibold text-ink">{session.name}</span>
-                <span className="block text-ink-muted">{roleName[session.role]}</span>
-              </span>
-              <button type="button" onClick={() => { signOut(); router.push("/"); }}
-                className="min-h-11 rounded-lg px-3 text-sm font-semibold text-ink-muted hover:bg-mist hover:text-ink">
-                Sign out
-              </button>
-            </div>
+            <details className="group relative">
+              <summary aria-label={`${session.name}, account`} className="grid size-10 cursor-pointer list-none place-items-center rounded-full bg-ice-tint text-sm text-ice hover:bg-ice hover:text-white [&::-webkit-details-marker]:hidden">
+                {initials(session.name)}
+              </summary>
+              <div className="absolute right-0 z-40 mt-2 w-56 rounded-xl border border-line bg-white p-2 shadow-sheet">
+                <p className="px-3 pt-2 text-sm text-ink">{session.name}</p>
+                <p className="px-3 pb-2 text-xs text-ink-muted">{roleName[session.role]}</p>
+                <Link href="/login" className="flex min-h-11 items-center rounded-lg px-3 text-sm text-ink hover:bg-mist">Switch role</Link>
+                <button type="button" onClick={() => { signOut(); router.push("/"); }} className="flex min-h-11 w-full items-center rounded-lg px-3 text-left text-sm text-ink hover:bg-mist">
+                  Sign out
+                </button>
+              </div>
+            </details>
           ) : (
-            <Link href={`/login?next=${encodeURIComponent(path)}`} className="inline-flex min-h-11 shrink-0 items-center rounded-xl border border-ice-soft px-4 text-sm font-semibold text-ice hover:border-ice hover:bg-ice-tint">
+            <Link href={`/login?next=${encodeURIComponent(path)}`} className="inline-flex min-h-11 items-center px-2 text-sm text-ice hover:underline">
               Sign in
             </Link>
           )}
         </div>
       </header>
-      <main id="content" className={`mx-auto px-4 pt-8 pb-24 md:px-8 md:pt-12 ${wide ? "max-w-6xl" : "max-w-3xl"}`}>
-        <h1 className="text-[32px] font-extrabold leading-[1.1] tracking-[-0.02em] text-ink md:text-[40px]">{title}</h1>
-        {lead && <div className="mt-2 max-w-[60ch] text-lg text-ink-muted">{lead}</div>}
-        <div className="mt-8">
+      <Snowfall />
+      <main id="content" className={`relative z-10 pt-12 pb-24 lg:pt-16 ${wide ? "px-5 lg:px-[4vw]" : "mx-auto max-w-3xl px-5"}`}>
+        {!hideTitle && (
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="min-w-0">
+              <h1 className="text-balance text-4xl leading-[1.08] font-normal tracking-tight text-ink lg:text-5xl">{title}</h1>
+              {lead && <div className="mt-3 max-w-[60ch] text-lg text-ink-muted">{lead}</div>}
+            </div>
+            {action}
+          </div>
+        )}
+        <div className={hideTitle ? "" : "mt-8"}>
           {!hydrated ? (
             <Skeleton />
           ) : allowed ? (
             children
           ) : (
             <div className="rounded-2xl border border-line bg-mist p-6">
-              <p className="font-semibold text-ink">
+              <p className="font-medium text-ink">
                 {session ? `This page is for ${roles!.map((r) => roleName[r].toLowerCase()).join(" or ")} accounts.` : "Sign in to continue."}
               </p>
               <p className="mt-2 text-ink-muted">

@@ -71,15 +71,15 @@ export default function Give({ orgId }: { orgId: string }) {
           <ol className="space-y-4">
             {["Offer sent", "Place accepts", "You drop it off", "Place confirms it arrived"].map((step, i) => (
               <li key={step} className="flex items-center gap-3">
-                <span className={`grid size-8 place-items-center rounded-full text-sm font-bold ${i === 0 ? "bg-ice text-white" : "bg-mist text-ink-muted"}`}>{i + 1}</span>
-                <span className={i === 0 ? "font-semibold text-ink" : "text-ink-muted"}>{step}</span>
+                <span className={`grid size-8 place-items-center rounded-full text-sm font-medium ${i === 0 ? "bg-ice text-white" : "bg-mist text-ink-muted"}`}>{i + 1}</span>
+                <span className={i === 0 ? "font-medium text-ink" : "text-ink-muted"}>{step}</span>
               </li>
             ))}
           </ol>
         </Panel>
         <div className="mt-6 flex flex-wrap gap-3">
-          <Link href="/me" className="inline-flex min-h-12 items-center rounded-xl bg-ice px-5 font-semibold text-white hover:bg-ice-press active:scale-[0.98]">See my offers</Link>
-          <Link href="/" className="inline-flex min-h-12 items-center rounded-xl border border-ice-soft px-5 font-semibold text-ice hover:border-ice hover:bg-ice-tint active:scale-[0.98]">Back to the map</Link>
+          <Link href="/me" className="inline-flex min-h-12 items-center rounded-xl bg-ice px-5 font-medium text-white hover:bg-ice-press active:scale-[0.98]">See my offers</Link>
+          <Link href="/" className="inline-flex min-h-12 items-center rounded-xl border border-ice-soft px-5 font-medium text-ice hover:border-ice hover:bg-ice-tint active:scale-[0.98]">Back to the map</Link>
         </div>
       </AppShell>
     );
@@ -89,13 +89,13 @@ export default function Give({ orgId }: { orgId: string }) {
     <AppShell title={`Give to ${org.name}`} lead={`${org.address}. ${org.district}, ${org.city}.`} roles={mode === "request" ? ["donor"] : undefined}>
       {mode !== "request" ? (
         <Panel>
-          <p className="font-semibold text-ink">{mode === "walk-in" ? "Walk in to donate here." : "This place does not take donations."}</p>
+          <p className="font-medium text-ink">{mode === "walk-in" ? "Walk in to donate here." : "This place does not take donations."}</p>
           <p className="mt-1 text-ink-muted">
             {mode === "walk-in" ? "It isn't verified on Blanket Run yet, so it can't accept offers online. Take items there in person." : "Try a drop point near it on the map."}
           </p>
           <div className="mt-4 flex flex-wrap gap-3">
             {mode === "walk-in" && (
-              <a href={`https://www.openstreetmap.org/?mlat=${org.lat}&mlon=${org.lon}#map=17/${org.lat}/${org.lon}`} target="_blank" rel="noreferrer" className="inline-flex min-h-12 items-center rounded-xl bg-ice px-5 font-semibold text-white hover:bg-ice-press active:scale-[0.98]">Open in maps</a>
+              <a href={`https://www.openstreetmap.org/?mlat=${org.lat}&mlon=${org.lon}#map=17/${org.lat}/${org.lon}`} target="_blank" rel="noreferrer" className="inline-flex min-h-12 items-center rounded-xl bg-ice px-5 font-medium text-white hover:bg-ice-press active:scale-[0.98]">Open in maps</a>
             )}
             <TextLink href="/">Back to the map</TextLink>
           </div>
@@ -118,7 +118,7 @@ export default function Give({ orgId }: { orgId: string }) {
                   <li key={key} className="flex flex-wrap items-center justify-between gap-3 py-3">
                     <span className="flex items-center gap-3">
                       <span className="grid size-10 place-items-center rounded-xl bg-mist text-ice"><ItemIcon kind={kind} /></span>
-                      <span className="font-semibold text-ink first-letter:uppercase">{label}</span>
+                      <span className="font-medium text-ink first-letter:uppercase">{label}</span>
                     </span>
                     <Stepper label={label} value={items[key] ?? 0} onChange={(n) => setItems({ ...items, [key]: n })} max={200} />
                   </li>

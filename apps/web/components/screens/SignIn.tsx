@@ -30,9 +30,9 @@ export default function SignIn({ next }: { next: string | null }) {
               onClick={() => go({ ...r.session, role: r.role }, r.home)}
               className="group h-full w-full rounded-2xl border border-line p-5 text-left transition-colors duration-150 hover:border-ice hover:bg-ice-tint active:scale-[0.99]"
             >
-              <span className="block text-lg font-bold text-ink group-hover:text-ice">{r.title}</span>
+              <span className="block text-lg font-medium text-ink group-hover:text-ice">{r.title}</span>
               <span className="mt-1 block text-ink-muted">{r.body}</span>
-              <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-ice">
+              <span className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-ice">
                 Continue <span aria-hidden="true">→</span>
               </span>
             </button>
@@ -41,7 +41,7 @@ export default function SignIn({ next }: { next: string | null }) {
       </ul>
       <p className="mt-8 text-ink-muted">
         Run a place that isn&apos;t on the map?{" "}
-        <button type="button" onClick={() => go({ id: `org-${crypto.randomUUID().slice(0, 6)}`, name: "New organisation", role: "org" }, "/orgs/new")} className="min-h-11 font-semibold text-ice underline decoration-ice-soft underline-offset-4 hover:decoration-ice">
+        <button type="button" onClick={() => go({ id: `org-${crypto.randomUUID().slice(0, 6)}`, name: "New organisation", role: "org" }, "/orgs/new")} className="min-h-11 font-medium text-ice underline decoration-ice-soft underline-offset-4 hover:decoration-ice">
           Add it here
         </button>
       </p>

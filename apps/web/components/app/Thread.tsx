@@ -37,7 +37,7 @@ export default function Thread({ orgId, me }: { orgId: string; me: "coordinator"
           return (
             <li key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
               <div className={`max-w-[85%] rounded-2xl px-4 py-3 ${mine ? "bg-ice text-white" : "bg-mist text-ink"}`}>
-                <p className={`text-xs font-semibold ${mine ? "text-ice-tint" : "text-ink-muted"}`}>{m.author} · {timeWords(m.at)}</p>
+                <p className={`text-xs font-medium ${mine ? "text-ice-tint" : "text-ink-muted"}`}>{m.author} · {timeWords(m.at)}</p>
                 <p className="mt-1 whitespace-pre-wrap break-words">{m.text}</p>
               </div>
             </li>

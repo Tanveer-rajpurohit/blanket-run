@@ -52,7 +52,7 @@ function Review({ org, act }: { org: DemoOrg; act: (fn: () => void) => void }) {
     <div className="grid gap-6 lg:grid-cols-[1fr_1.2fr]">
       <Panel>
         <Status tone={tone}>{label}</Status>
-        <p className="mt-3 text-lg font-bold text-ink">
+        <p className="mt-3 text-lg font-medium text-ink">
           {org.status === "REJECTED" ? "The reviewer asked for changes." : "A coordinator is checking your details."}
         </p>
         <p className="mt-1 text-ink-muted">
@@ -100,11 +100,11 @@ function Verified({ org, session, act }: { org: DemoOrg; session: Session; act: 
               {arriving.map((r) => (
                 <li key={r.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                   <div>
-                    <p className="font-semibold text-ink">{r.qty} {itemWords(r.kind, r.size, r.qty)}</p>
+                    <p className="font-medium text-ink">{r.qty} {itemWords(r.kind, r.size, r.qty)}</p>
                     <p className="text-sm text-ink-muted">{r.volunteerName}, from {orgs.find((o) => o.id === r.pointId)?.name}. {r.status === "PICKED_UP" ? "On the way." : "Not picked up yet."}</p>
                   </div>
                   <div className="text-right">
-                    <p className="text-xs font-semibold text-ink-muted">Read this code at the door</p>
+                    <p className="text-xs font-medium text-ink-muted">Read this code at the door</p>
                     <p className="font-mono text-2xl font-medium tracking-[0.3em] text-ice">{r.deliveryCode}</p>
                   </div>
                 </li>
@@ -126,7 +126,7 @@ function Verified({ org, session, act }: { org: DemoOrg; session: Session; act: 
                   <li key={o.id} className="py-3">
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
-                        <p className="font-semibold text-ink">{countsWords(o.items)}</p>
+                        <p className="font-medium text-ink">{countsWords(o.items)}</p>
                         <p className="text-sm text-ink-muted">{o.donorName}, by {timeWords(o.dropOffBy)}</p>
                       </div>
                       <Status tone={tone}>{label}</Status>

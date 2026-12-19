@@ -33,7 +33,7 @@ export default function MyOffers() {
               <li key={offer.id} className="rounded-2xl border border-line p-4 md:p-6">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
-                    <p className="text-lg font-bold text-ink">{org?.name ?? "A place"}</p>
+                    <p className="text-lg font-medium text-ink">{org?.name ?? "A place"}</p>
                     <p className="text-ink-muted">{countsWords(offer.items)}</p>
                   </div>
                   <Status tone={tone}>{label}</Status>
@@ -41,7 +41,7 @@ export default function MyOffers() {
                 <p className="mt-3 text-sm text-ink-muted">Drop off by {timeWords(offer.dropOffBy)}</p>
                 {showContact && org && (
                   <div className="mt-4 rounded-xl bg-mist p-4">
-                    <p className="text-sm font-semibold text-ink">{org.address}</p>
+                    <p className="text-sm font-medium text-ink">{org.address}</p>
                     <p className="mt-1 text-sm text-ink-muted">
                       {org.contactName ?? "Contact"}: <a className="font-mono text-ice underline underline-offset-4" href={`tel:${org.phone ?? ""}`}>{org.phone ?? "shared at handover"}</a>
                     </p>

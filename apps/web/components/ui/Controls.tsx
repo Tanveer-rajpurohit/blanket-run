@@ -12,11 +12,11 @@ const field = `w-full min-w-0 rounded-xl border border-ink-faint bg-white px-4 p
 const variants = {
   plain: "",
   primary:
-    "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-ice px-5 py-3 text-base font-semibold text-white hover:bg-ice-press disabled:bg-line disabled:text-ink-faint",
+    "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-ice px-5 py-3 text-base font-medium text-white hover:bg-ice-press disabled:bg-line disabled:text-ink-faint",
   secondary:
-    "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-ice-soft bg-white px-5 py-3 text-base font-semibold text-ice hover:border-ice hover:bg-ice-tint disabled:text-ink-faint",
+    "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-ice-soft bg-white px-5 py-3 text-base font-medium text-ice hover:border-ice hover:bg-ice-tint disabled:text-ink-faint",
   danger:
-    "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-rust bg-white px-5 py-3 text-base font-semibold text-rust hover:bg-rust-tint",
+    "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-rust bg-white px-5 py-3 text-base font-medium text-rust hover:bg-rust-tint",
 };
 export function Input({
   className = "",

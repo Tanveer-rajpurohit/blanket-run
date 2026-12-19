@@ -38,7 +38,7 @@ export default function MyRuns() {
           )}
           {done.length > 0 && (
             <section aria-labelledby="done">
-              <h2 id="done" className="text-lg font-bold text-ink">Finished</h2>
+              <h2 id="done" className="text-lg font-medium text-ink">Finished</h2>
               <ul className="mt-3 space-y-3">{done.map((r) => <RunCard key={r.id} run={r} onError={setError} />)}</ul>
             </section>
           )}
@@ -65,19 +65,19 @@ function RunCard({ run, onError }: { run: Run; onError: (m: string) => void }) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <p className="flex items-center gap-3">
           <span className="grid size-10 place-items-center rounded-xl bg-mist text-ice"><ItemIcon kind={run.kind} /></span>
-          <span className="text-lg font-bold text-ink"><span className="tabular-nums">{run.qty}</span> {itemWords(run.kind, run.size, run.qty)}</span>
+          <span className="text-lg font-medium text-ink"><span className="tabular-nums">{run.qty}</span> {itemWords(run.kind, run.size, run.qty)}</span>
         </p>
         <Status tone={tone}>{label}</Status>
       </div>
       <ol className="mt-4 grid gap-3 sm:grid-cols-2">
         <li className={`rounded-xl p-3 ${run.status === "CLAIMED" ? "bg-ice-tint" : "bg-mist"}`}>
-          <p className="text-sm font-semibold text-ink-muted">Pick up from</p>
-          <p className="font-semibold text-ink">{point?.name}</p>
+          <p className="text-sm font-medium text-ink-muted">Pick up from</p>
+          <p className="font-medium text-ink">{point?.name}</p>
           <p className="text-sm text-ink-muted">{point?.address}</p>
         </li>
         <li className={`rounded-xl p-3 ${run.status === "PICKED_UP" ? "bg-ice-tint" : "bg-mist"}`}>
-          <p className="text-sm font-semibold text-ink-muted">Deliver to</p>
-          <p className="font-semibold text-ink">{shelter?.name}</p>
+          <p className="text-sm font-medium text-ink-muted">Deliver to</p>
+          <p className="font-medium text-ink">{shelter?.name}</p>
           <p className="text-sm text-ink-muted">{shelter?.address}</p>
         </li>
       </ol>
@@ -91,7 +91,7 @@ function RunCard({ run, onError }: { run: Run; onError: (m: string) => void }) {
       {run.status === "PICKED_UP" && (
         <form onSubmit={submitCode} className="mt-4 flex flex-wrap items-end gap-3">
           <div className="space-y-1.5">
-            <label htmlFor={`code-${run.id}`} className="block text-sm font-semibold text-ink">Shelter's 4-digit code</label>
+            <label htmlFor={`code-${run.id}`} className="block text-sm font-medium text-ink">Shelter's 4-digit code</label>
             <Input id={`code-${run.id}`} inputMode="numeric" autoComplete="one-time-code" maxLength={4} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} className="w-32 font-mono text-lg tracking-[0.3em]" />
           </div>
           <Button type="submit" variant="primary" disabled={code.length !== 4}>Mark delivered</Button>

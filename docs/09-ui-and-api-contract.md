@@ -16,7 +16,7 @@ Sign in from the top right. Each role is one tap:
 
 | Pick | You are | Lands on |
 |---|---|---|
-| I want to give | donor "Asha Verma" | `/` map, then `/me` |
+| I want to give | donor "Asha Verma" | `/` places, then `/me` |
 | I can deliver | volunteer "Ravi Kumar" | `/board` |
 | I run a shelter or drop point | Seva Night Shelter (verified, takes donations and shelters people) | `/org` |
 | I'm on the Blanket Run team | coordinator | `/admin` |
@@ -29,7 +29,9 @@ DevTools (Application tab), or call `useDemo.getState().reset()`.
 
 | Route | File | Who | What it does |
 |---|---|---|---|
-| `/` | `components/atlas/WinterMap.tsx` | anyone | Map of shelters and drop points, map key, most-needed list, place card |
+| `/` | `components/places/Places.tsx` | anyone | **Main screen.** Item tiles (what's needed tonight), search, filter drawer, grid of place cards with illustrations |
+| `/places/[id]` | `components/places/PlaceDetail.tsx` | anyone | One place: what it's short of, what's ready, how to give, directions, nearby places |
+| `/map` | `components/atlas/WinterMap.tsx` | anyone | Optional map view behind the "Map view" button. `?place=id` opens one place |
 | `/login` | `components/screens/SignIn.tsx` | anyone | Pick a role (becomes Cognito email code later) |
 | `/give/[id]` | `components/screens/Give.tsx` | donor | Offer items to a checked place; walk-in card for unchecked places |
 | `/me` | `components/screens/MyOffers.tsx` | donor | My offers, status, place phone after it says yes, withdraw |
@@ -40,7 +42,12 @@ DevTools (Application tab), or call `useDemo.getState().reset()`.
 | `/orgs/claim/[id]` | same | org | Take over a place listed from public data |
 | `/admin` | `components/screens/ReviewQueue.tsx` | coordinator | Waiting places, chat, verify or send back |
 
-Shared pieces: `components/app/AppShell.tsx` (header, nav, role gate),
+The list is the main way in; the map is optional and reads the same data.
+Both use `GET /atlas` through one TanStack Query key (`["atlas"]`), so they never disagree.
+
+Shared pieces: `components/app/AppShell.tsx` (header, nav, role gate, snowfall),
+`components/art/Art.tsx` (place and item illustrations, drawn in code and seeded by id),
+`components/places/FilterPanel.tsx` (filter drawer), `lib/places.ts` (filter, sort, card wording),
 `components/app/ui.tsx` (item icons, stepper, status chip, panels),
 `components/app/Thread.tsx` (review chat), `lib/demo/labels.ts` (status words).
 
@@ -51,7 +58,7 @@ should return that same message in its error body; the screens show it as a toas
 
 | Store action | Endpoint | Exists? |
 |---|---|---|
-| fetch map (`lib/atlas.ts`) | `GET /atlas` | yes |
+| places list, detail, map (`lib/atlas.ts`) | `GET /atlas` | yes |
 | `signIn` | Cognito hosted UI or email code, then `Authorization: Bearer` | no, Stage 2 |
 | `createOffer` | `POST /offers {orgId, items, dropOffBy, phone, note?}` | **no** |
 | `moveOffer(id, action)` | `POST /offers/:id/{accept,decline,receive,withdraw}` | **no** |
@@ -93,3 +100,18 @@ Local runs use OpenFreeMap (no key). Production sets
 `NEXT_PUBLIC_MAP_STYLE_URL` to an Amazon Location Service style:
 `https://maps.geo.ap-south-1.amazonaws.com/v2/styles/Monochrome/descriptor?key=KEY&color-scheme=Light`.
 `lib/frost-style.ts` repaints any style in the ice palette.
+
+## Look and feel
+
+- White page, one ice blue (`--ice`) for actions and links, orange (`--ember`) only for what's short tonight.
+- Type: Geist and Geist Mono (SIL Open Font License), loaded with `next/font`. Light weights; large headings at normal weight.
+- Snowfall: `components/app/Snowfall.tsx`, a canvas behind content. Off under `prefers-reduced-motion`, paused when the tab is hidden.
+- Illustrations: no stock photos. Each place gets a shelter or drop-point scene; lit windows mean open, a warm glow means short tonight, pale means not checked yet.
+
+## Credits
+
+| What | Licence |
+|---|---|
+| Geist, Geist Mono | SIL Open Font License 1.1 |
+| MapLibre GL JS | BSD-3-Clause |
+| OpenFreeMap tiles, OpenMapTiles schema | © OpenMapTiles, data © OpenStreetMap contributors (ODbL) |

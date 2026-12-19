@@ -16,13 +16,13 @@ colors:
   rust: "#8A2B1E"         # conflict, expired, errors
   snowOnInk: "#AFC0CB"    # secondary text on ink
 typography:
-  display: { fontFamily: "IM Fell English", fontSize: "40px-88px", fontWeight: 400, lineHeight: 1.02, letterSpacing: "-0.01em" }
-  mapLabel: { fontFamily: "IM Fell English SC", fontSize: "12px-20px", fontWeight: 400, letterSpacing: "0.12em" }
-  heading: { fontFamily: "Schibsted Grotesk", fontSize: "20px-28px", fontWeight: 700, lineHeight: 1.2, letterSpacing: "-0.015em" }
-  body: { fontFamily: "Schibsted Grotesk", fontSize: "16px", fontWeight: 400, lineHeight: 1.55 }
-  small: { fontFamily: "Schibsted Grotesk", fontSize: "14px", fontWeight: 500, lineHeight: 1.45 }
-  figure: { fontFamily: "Schibsted Grotesk", fontSize: "32px-64px", fontWeight: 800, lineHeight: 1, fontFeature: "tnum" }
-  code: { fontFamily: "IBM Plex Mono", fontSize: "20px", fontWeight: 500, letterSpacing: "0.2em" }
+  display: { fontFamily: "Geist", fontSize: "36px-60px", fontWeight: 400, lineHeight: 1.08, letterSpacing: "-0.025em" }
+  mapLabel: { fontFamily: "Geist", fontSize: "13px-14px", fontWeight: 500 }
+  heading: { fontFamily: "Geist", fontSize: "20px-28px", fontWeight: 400, lineHeight: 1.2, letterSpacing: "-0.015em" }
+  body: { fontFamily: "Geist", fontSize: "16px", fontWeight: 400, lineHeight: 1.55 }
+  small: { fontFamily: "Geist", fontSize: "14px", fontWeight: 400, lineHeight: 1.45 }
+  figure: { fontFamily: "Geist", fontSize: "24px-40px", fontWeight: 500, lineHeight: 1, fontFeature: "tnum" }
+  code: { fontFamily: "Geist Mono", fontSize: "20px", fontWeight: 500, letterSpacing: "0.2em" }
 spacing: { base: 4, scale: [4, 8, 12, 16, 24, 32, 48, 64, 96, 128, 192] }
 rounded: { sm: "4px", md: "12px", lg: "20px", full: "9999px" }
 components:
@@ -80,9 +80,8 @@ Rules: ember means "a person is needed here" or "the main action". Glacier means
 
 | Face | Licence | Job |
 |---|---|---|
-| IM Fell English (Igino Marini) | SIL OFL 1.1, Google Fonts | Display statements 40px and up, map place names (SC cut) |
-| Schibsted Grotesk (Schibsted) | SIL OFL 1.1, Google Fonts | All UI text, buttons, figures (tabular, weight 800 for numbers) |
-| IBM Plex Mono | SIL OFL 1.1 | Delivery codes only |
+| Geist (Vercel) | SIL OFL 1.1, Google Fonts | All text. Weight 400 for headings, 500 for emphasis and numbers |
+| Geist Mono (Vercel) | SIL OFL 1.1 | Small labels and delivery codes |
 
 Loaded with `next/font/google` (built into Next, no new package). Rules: IM Fell never below 40px except map labels in the SC cut; no italics; sentence case; no em dashes; at most four sizes per view; figures use `tabular-nums`. Inter and Space Grotesk from the scaffold are removed.
 
@@ -149,3 +148,7 @@ Short, plain, warm. "Claim bundle", "Bring kids' jackets". Numbers are real or f
 
 - Real district outlines (needs a licensed GeoJSON) vs marker-only districts (current spec).
 - Whether run mode switches automatically after sunset or only during an active claim (current: active claim only).
+
+## Decision log
+
+- 2026-12-19: Moved from the Frost Atlas map-first look to a list-first catalogue: white ground, ice blue, Geist at light weights, illustrated cards. The map stays as an optional view. Reason: judges and first-time users read a clean list faster than a map.

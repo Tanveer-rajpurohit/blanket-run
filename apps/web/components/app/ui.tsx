@@ -26,7 +26,7 @@ export function ItemLine({ kind, size, qty, tone = "ice", aside }: { kind: ItemK
         <ItemIcon kind={kind} />
       </span>
       <span className="min-w-0 flex-1">
-        <span className={`text-2xl font-extrabold tabular-nums ${color}`}>{qty}</span>{" "}
+        <span className={`text-2xl font-medium tabular-nums ${color}`}>{qty}</span>{" "}
         <span className="text-ink">{itemWords(kind, size, qty)}</span>
       </span>
       {aside && <span className="shrink-0 text-sm text-ink-muted">{aside}</span>}
@@ -47,7 +47,7 @@ export function Stepper({ label, value, onChange, min = 0, max = 500 }: { label:
         min={min}
         max={max}
         onChange={(e) => onChange(Math.min(max, Math.max(min, Number(e.target.value) || 0)))}
-        className="h-11 w-16 rounded-xl border border-line text-center text-lg font-bold tabular-nums text-ink outline-none focus:border-ice focus:ring-2 focus:ring-ice-tint [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+        className="h-11 w-16 rounded-xl border border-line text-center text-lg font-medium tabular-nums text-ink outline-none focus:border-ice focus:ring-2 focus:ring-ice-tint [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
       />
       <button type="button" className={btn} onClick={() => onChange(Math.min(max, value + 1))} disabled={value >= max} aria-label={`One more ${label}`}>+</button>
     </div>
@@ -63,7 +63,7 @@ const tones = {
 } as const;
 
 export function Status({ tone, children }: { tone: keyof typeof tones; children: ReactNode }) {
-  return <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-sm font-semibold ${tones[tone]}`}>{children}</span>;
+  return <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-sm font-medium ${tones[tone]}`}>{children}</span>;
 }
 
 export function Panel({ title, children, action, id }: { title?: string; children: ReactNode; action?: ReactNode; id?: string }) {
@@ -71,7 +71,7 @@ export function Panel({ title, children, action, id }: { title?: string; childre
     <section aria-labelledby={title ? id : undefined} className="rounded-2xl border border-line bg-white p-4 md:p-6">
       {title && (
         <div className="mb-3 flex items-center justify-between gap-4">
-          <h2 id={id} className="text-lg font-bold text-ink">{title}</h2>
+          <h2 id={id} className="text-lg font-medium text-ink">{title}</h2>
           {action}
         </div>
       )}
@@ -83,7 +83,7 @@ export function Panel({ title, children, action, id }: { title?: string; childre
 export function Empty({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <div className="rounded-2xl border border-dashed border-ice-soft bg-mist px-4 py-8 text-center">
-      <p className="font-semibold text-ink">{title}</p>
+      <p className="font-medium text-ink">{title}</p>
       {children && <div className="mt-1 text-sm text-ink-muted">{children}</div>}
     </div>
   );
@@ -92,7 +92,7 @@ export function Empty({ title, children }: { title: string; children?: ReactNode
 export function Field({ label, hint, error, children, htmlFor }: { label: string; hint?: string; error?: string; children: ReactNode; htmlFor: string }) {
   return (
     <div className="space-y-1.5">
-      <label htmlFor={htmlFor} className="block text-sm font-semibold text-ink">{label}</label>
+      <label htmlFor={htmlFor} className="block text-sm font-medium text-ink">{label}</label>
       {children}
       {hint && !error && <p className="text-sm text-ink-muted">{hint}</p>}
       {error && <p className="text-sm font-medium text-rust" role="alert">{error}</p>}
@@ -101,7 +101,7 @@ export function Field({ label, hint, error, children, htmlFor }: { label: string
 }
 
 export function TextLink({ href, children }: { href: string; children: ReactNode }) {
-  return <Link href={href} className="font-semibold text-ice underline decoration-ice-soft underline-offset-4 hover:decoration-ice">{children}</Link>;
+  return <Link href={href} className="font-medium text-ice underline decoration-ice-soft underline-offset-4 hover:decoration-ice">{children}</Link>;
 }
 
 export function Skeleton({ lines = 3 }: { lines?: number }) {

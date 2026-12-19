@@ -10,7 +10,7 @@ html {
 body {
   margin: 0;
   min-height: 100dvh;
-  font-family: var(--font-schibsted), system-ui, sans-serif;
+  font-family: var(--font-geist), system-ui, sans-serif;
   color: var(--ink);
   background: var(--frost);
   -webkit-font-smoothing: antialiased;
@@ -67,7 +67,7 @@ p {
 }
 
 .ice-map .maplibregl-ctrl-attrib {
-  font-family: var(--font-schibsted), sans-serif;
+  font-family: var(--font-geist), sans-serif;
   font-size: 11px;
   background: rgb(248 250 251 / 0.9);
 }
@@ -123,9 +123,9 @@ p {
 
 .ice-mark-label {
   max-width: 168px;
-  font-family: var(--font-schibsted), sans-serif;
+  font-family: var(--font-geist), sans-serif;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.15;
   text-align: center;
   color: var(--ink);
@@ -137,9 +137,9 @@ p {
 .ice-mark-tag {
   padding: 2px 6px;
   border-radius: 6px;
-  font-family: var(--font-schibsted), sans-serif;
+  font-family: var(--font-geist), sans-serif;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -170,16 +170,16 @@ p {
     0 0 0 5px rgb(248 250 251 / 0.9),
     0 0 0 6px var(--glacier-tint),
     0 6px 16px rgb(20 33 43 / 0.18);
-  font-family: var(--font-schibsted), sans-serif;
+  font-family: var(--font-geist), sans-serif;
   font-size: 17px;
-  font-weight: 800;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--ink);
 }
 .ice-mark.is-cluster .ice-mark-label {
   margin-top: 4px;
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 500;
 }
 .ice-mark.is-cluster.is-warm .ice-mark-glyph {
   box-shadow:

@@ -33,7 +33,7 @@ const mapsUrl = (o: AtlasOrg) => `https://www.google.com/maps/search/?api=1&quer
 
 function StatusLine({ org }: { org: AtlasOrg }) {
   if (org.status === "VERIFIED")
-    return <span className="font-semibold text-moss">Checked by our team</span>;
+    return <span className="font-medium text-moss">Checked by our team</span>;
   if (org.status === "PENDING") return <span className="text-ink-muted">Being checked by our team</span>;
   if (org.status === "REJECTED") return <span className="text-ink-muted">Not checked</span>;
   return <span className="text-ink-muted">Not checked yet. You can still walk in.</span>;
@@ -47,30 +47,30 @@ function PlaceCard({ org, origin, originLabel, route, onClear, onFocus }: {
   const open = org.needs.filter((n) => n.open > 0);
   return (
     <article aria-labelledby="place-name" className="space-y-6">
-      <button type="button" onClick={onClear} className="min-h-11 text-sm font-semibold text-ink-muted underline decoration-line underline-offset-4 hover:text-ink">
+      <button type="button" onClick={onClear} className="min-h-11 text-sm font-medium text-ink-muted underline decoration-line underline-offset-4 hover:text-ink">
         Back to nearby places
       </button>
       <header>
         <p className="text-sm text-ink-muted">{org.district}, {org.city}</p>
-        <h2 id="place-name" className="mt-1 text-2xl font-bold tracking-tight text-ink">{org.name}</h2>
+        <h2 id="place-name" className="mt-1 text-2xl font-medium tracking-tight text-ink">{org.name}</h2>
         <p className="mt-2 text-sm"><StatusLine org={org} /></p>
         <p className="mt-1 text-sm text-ink-muted tabular-nums">{km(away)} from {originLabel}</p>
       </header>
 
       {org.status === "VERIFIED" && open.length > 0 && (
         <section aria-labelledby="needs-h">
-          <h3 id="needs-h" className="text-sm font-semibold text-ink-muted">Short of tonight</h3>
+          <h3 id="needs-h" className="text-sm font-medium text-ink-muted">Short of tonight</h3>
           <ul className="mt-2 divide-y divide-line border-y border-line">
             {open.map((n) => (
               <li key={n.id} className="flex items-baseline justify-between gap-4 py-3">
-                <span><span className="text-2xl font-extrabold text-ember tabular-nums">{n.open}</span> <span className="text-ink">{itemWords(n.kind, n.size, n.open)}</span></span>
+                <span><span className="text-2xl font-medium text-ember tabular-nums">{n.open}</span> <span className="text-ink">{itemWords(n.kind, n.size, n.open)}</span></span>
                 <span className="text-sm text-ink-muted">{untilWords(n.neededBy)}</span>
               </li>
             ))}
           </ul>
           {route && (
             <p className="mt-3 text-sm text-ink-muted">
-              Nearest stock: <button type="button" onClick={() => onFocus(route.from.id)} className="font-semibold text-ink underline decoration-line underline-offset-4 hover:decoration-ink">{route.from.name}</button>, {km(distanceKm(route.from, route.to))} away. The dotted line on the map shows the trip.
+              Nearest stock: <button type="button" onClick={() => onFocus(route.from.id)} className="font-medium text-ink underline decoration-line underline-offset-4 hover:decoration-ink">{route.from.name}</button>, {km(distanceKm(route.from, route.to))} away. The dotted line on the map shows the trip.
             </p>
           )}
         </section>
@@ -78,11 +78,11 @@ function PlaceCard({ org, origin, originLabel, route, onClear, onFocus }: {
 
       {org.stock.length > 0 && (
         <section aria-labelledby="stock-h">
-          <h3 id="stock-h" className="text-sm font-semibold text-ink-muted">Ready to collect here</h3>
+          <h3 id="stock-h" className="text-sm font-medium text-ink-muted">Ready to collect here</h3>
           <ul className="mt-2 divide-y divide-line border-y border-line">
             {org.stock.map((s) => (
               <li key={`${s.kind}${s.size}`} className="flex items-baseline gap-2 py-3">
-                <span className="text-2xl font-extrabold text-ice tabular-nums">{s.qty}</span>
+                <span className="text-2xl font-medium text-ice tabular-nums">{s.qty}</span>
                 <span className="text-ink">{itemWords(s.kind, s.size, s.qty)}</span>
               </li>
             ))}
@@ -92,7 +92,7 @@ function PlaceCard({ org, origin, originLabel, route, onClear, onFocus }: {
 
       {mode === "request" && (
         <div className="space-y-3">
-          <Link href={`/give/${org.id}`} className="flex min-h-13 w-full items-center justify-center rounded-xl bg-ice px-5 font-semibold text-white transition-colors duration-150 hover:bg-ice-press active:scale-[0.98]">
+          <Link href={`/give/${org.id}`} className="flex min-h-13 w-full items-center justify-center rounded-xl bg-ice px-5 font-medium text-white transition-colors duration-150 hover:bg-ice-press active:scale-[0.98]">
             Offer blankets or jackets
           </Link>
           <p className="text-sm text-ink-muted">Tell them what you have. Once they say yes, you'll get their phone number to arrange the drop-off.</p>
@@ -100,21 +100,21 @@ function PlaceCard({ org, origin, originLabel, route, onClear, onFocus }: {
       )}
       {mode === "walk-in" && (
         <div className="rounded-2xl border border-line bg-frost-raised p-4">
-          <p className="font-semibold text-ink">Donate in person</p>
+          <p className="font-medium text-ink">Donate in person</p>
           <p className="mt-1 text-sm text-ink-muted">Our team hasn't checked this place yet, so you can't arrange a drop-off through the app. You can still take items there yourself.</p>
           <p className="mt-3 text-sm text-ink">{org.address}</p>
-          <a href={mapsUrl(org)} target="_blank" rel="noreferrer" className="mt-3 inline-flex min-h-11 items-center rounded-xl border border-ice-soft px-4 text-sm font-semibold text-ice hover:border-ice hover:bg-ice-tint active:scale-[0.98]">
+          <a href={mapsUrl(org)} target="_blank" rel="noreferrer" className="mt-3 inline-flex min-h-11 items-center rounded-xl border border-ice-soft px-4 text-sm font-medium text-ice hover:border-ice hover:bg-ice-tint active:scale-[0.98]">
             Open in maps
           </a>
           {org.status === "UNCLAIMED" && (
             <p className="mt-4 border-t border-line pt-3 text-sm text-ink-muted">
-              Run this place? <Link href={`/orgs/claim/${org.id}`} className="font-semibold text-ink underline underline-offset-4">Add your details</Link>
+              Run this place? <Link href={`/orgs/claim/${org.id}`} className="font-medium text-ink underline underline-offset-4">Add your details</Link>
             </p>
           )}
         </div>
       )}
       {org.housesPeople && org.status === "VERIFIED" && open.length > 0 && (
-        <Link href="/board" className="flex min-h-12 w-full items-center justify-center rounded-xl border border-ice-soft px-5 font-semibold text-ice hover:border-ice hover:bg-ice-tint active:scale-[0.98]">
+        <Link href="/board" className="flex min-h-12 w-full items-center justify-center rounded-xl border border-ice-soft px-5 font-medium text-ice hover:border-ice hover:bg-ice-tint active:scale-[0.98]">
           I can deliver items here
         </Link>
       )}
@@ -140,16 +140,16 @@ export default function AtlasSheet(props: Props) {
         <PlaceCard org={selected} origin={origin} originLabel={originLabel} route={route} onClear={onClear} onFocus={onFocus} />
       ) : (
         <div className="space-y-8">
-          <h1 className="text-[32px] font-extrabold leading-[1.05] tracking-[-0.02em] text-ink lg:text-[40px]">Every blanket. The right shelter. Tonight.</h1>
+          <h1 className="text-[32px] font-medium leading-[1.05] tracking-[-0.02em] text-ink lg:text-[40px]">Every blanket. The right shelter. Tonight.</h1>
 
           <section aria-labelledby="needed-h">
             <div className="flex items-baseline justify-between gap-4">
-              <h2 id="needed-h" className="text-lg font-bold text-ink">Most needed near {originLabel}</h2>
+              <h2 id="needed-h" className="text-lg font-medium text-ink">Most needed near {originLabel}</h2>
             </div>
             <div role="radiogroup" aria-label="Distance" className="mt-3 flex gap-2">
               {RADII.map((r) => (
                 <button key={r} type="button" role="radio" aria-checked={radiusKm === r} onClick={() => onRadius(r)}
-                  className={`min-h-11 flex-1 rounded-xl border text-sm font-semibold tabular-nums transition-colors duration-150 active:scale-[0.98] ${radiusKm === r ? "border-ice bg-ice text-white" : "border-line bg-frost-raised text-ink hover:border-ice-soft hover:bg-mist"}`}>
+                  className={`min-h-11 flex-1 rounded-xl border text-sm font-medium tabular-nums transition-colors duration-150 active:scale-[0.98] ${radiusKm === r ? "border-ice bg-ice text-white" : "border-line bg-frost-raised text-ink hover:border-ice-soft hover:bg-mist"}`}>
                   {r} km
                 </button>
               ))}
@@ -158,7 +158,7 @@ export default function AtlasSheet(props: Props) {
               <ul className="mt-4 divide-y divide-line border-y border-line">
                 {needed.map((n) => (
                   <li key={`${n.kind}${n.size}`} className="flex items-baseline justify-between gap-4 py-3">
-                    <span><span className="text-3xl font-extrabold text-ember tabular-nums">{n.short}</span> <span className="text-ink">{itemWords(n.kind, n.size, n.short)}</span></span>
+                    <span><span className="text-3xl font-medium text-ember tabular-nums">{n.short}</span> <span className="text-ink">{itemWords(n.kind, n.size, n.short)}</span></span>
                     <span className="text-sm text-ink-muted">{n.shelters === 1 ? "1 shelter" : `${n.shelters} shelters`}</span>
                   </li>
                 ))}
@@ -169,7 +169,7 @@ export default function AtlasSheet(props: Props) {
           </section>
 
           <section aria-labelledby="drop-h">
-            <h2 id="drop-h" className="text-lg font-bold text-ink">Drop points within {radiusKm} km</h2>
+            <h2 id="drop-h" className="text-lg font-medium text-ink">Drop points within {radiusKm} km</h2>
             {near.length ? (
               <ul className="mt-3 divide-y divide-line border-y border-line">
                 {near.map((p) => {
@@ -178,10 +178,10 @@ export default function AtlasSheet(props: Props) {
                     <li key={p.id}>
                       <button type="button" onClick={() => onFocus(p.id)} className="flex min-h-16 w-full items-center justify-between gap-4 py-3 text-left hover:bg-mist">
                         <span>
-                          <span className="block font-semibold text-ink">{p.name}</span>
+                          <span className="block font-medium text-ink">{p.name}</span>
                           <span className="block text-sm text-ink-muted">{org?.status === "VERIFIED" ? "Arrange a drop-off" : "Walk in only"}, {p.area}</span>
                         </span>
-                        <span className="shrink-0 text-sm font-semibold text-ink tabular-nums">{km(p.distanceKm)}</span>
+                        <span className="shrink-0 text-sm font-medium text-ink tabular-nums">{km(p.distanceKm)}</span>
                       </button>
                     </li>
                   );
@@ -193,7 +193,7 @@ export default function AtlasSheet(props: Props) {
           </section>
 
           <p className="text-sm text-ink-muted">
-            Run a shelter or drop point? <Link href="/orgs/new" className="font-semibold text-ink underline underline-offset-4">Add your organisation</Link>
+            Run a shelter or drop point? <Link href="/orgs/new" className="font-medium text-ink underline underline-offset-4">Add your organisation</Link>
           </p>
         </div>
       )}

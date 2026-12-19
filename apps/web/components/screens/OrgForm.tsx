@@ -98,7 +98,7 @@ export default function OrgForm({ claimId }: { claimId?: string }) {
       <form onSubmit={submit} noValidate className="space-y-8">
         {listing ? (
           <Panel>
-            <p className="font-bold text-ink">{listing.name}</p>
+            <p className="font-medium text-ink">{listing.name}</p>
             <p className="text-ink-muted">{listing.address}. {listing.district}, {listing.city}.</p>
           </Panel>
         ) : (
@@ -107,12 +107,12 @@ export default function OrgForm({ claimId }: { claimId?: string }) {
               <Input id="name" value={form.name} onChange={set("name")} maxLength={80} placeholder="Yamuna Pushta Night Shelter" aria-invalid={Boolean(errors.name)} />
             </Field>
             <fieldset>
-              <legend className="text-sm font-semibold text-ink">What kind of place is it?</legend>
+              <legend className="text-sm font-medium text-ink">What kind of place is it?</legend>
               <div className="mt-3 grid gap-3 sm:grid-cols-3">
                 {kinds.map((k) => (
                   <label key={k.value} className={`cursor-pointer rounded-2xl border p-4 transition-colors duration-150 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ice ${form.kind === k.value ? "border-ice bg-ice-tint" : "border-line hover:border-ice-soft hover:bg-mist"}`}>
                     <input type="radio" name="kind" value={k.value} checked={form.kind === k.value} onChange={() => setForm({ ...form, kind: k.value })} className="sr-only" />
-                    <span className={`block font-bold ${form.kind === k.value ? "text-ice" : "text-ink"}`}>{k.title}</span>
+                    <span className={`block font-medium ${form.kind === k.value ? "text-ice" : "text-ink"}`}>{k.title}</span>
                     <span className="mt-1 block text-sm text-ink-muted">{k.body}</span>
                   </label>
                 ))}

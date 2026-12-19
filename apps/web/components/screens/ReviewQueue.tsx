@@ -29,7 +29,7 @@ export default function ReviewQueue() {
         {stats.map((s) => (
           <div key={s.label} className="rounded-2xl bg-mist p-4">
             <dt className="text-sm text-ink-muted">{s.label}</dt>
-            <dd className="mt-1 text-3xl font-extrabold tabular-nums text-ink">{s.value}</dd>
+            <dd className="mt-1 text-3xl font-medium tabular-nums text-ink">{s.value}</dd>
           </div>
         ))}
       </dl>
@@ -47,7 +47,7 @@ export default function ReviewQueue() {
                     aria-current={o.id === current.id ? "true" : undefined}
                     className={`w-full rounded-2xl border p-4 text-left transition-colors duration-150 ${o.id === current.id ? "border-ice bg-ice-tint" : "border-line hover:border-ice-soft hover:bg-mist"}`}
                   >
-                    <span className="block font-bold text-ink">{o.name}</span>
+                    <span className="block font-medium text-ink">{o.name}</span>
                     <span className="block text-sm text-ink-muted">{o.district}, {o.city}</span>
                     <span className="mt-1 block text-xs text-ink-muted">
                       {o.source === "public-data" ? "Claimed listing" : "New sign-up"}{o.submittedAt ? `, ${timeWords(o.submittedAt)}` : ""}
@@ -83,7 +83,7 @@ function Detail({ org, onError }: { org: DemoOrg; onError: (m: string) => void }
       <Panel>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-xl font-bold text-ink">{org.name}</p>
+            <p className="text-xl font-medium text-ink">{org.name}</p>
             <p className="text-ink-muted">{org.address}. {org.district}, {org.city}.</p>
           </div>
           <Status tone={tone}>{label}</Status>

@@ -44,11 +44,11 @@ function suggestedRoute(org: AtlasOrg, orgs: readonly AtlasOrg[]) {
   return from ? { from, to: org } : null;
 }
 
-export default function WinterMap() {
+export default function WinterMap({ initialPlaceId = null }: { initialPlaceId?: string | null }) {
   const { data, isPending, isError, refetch } = useQuery({ queryKey: ["atlas"], queryFn: fetchAtlas, refetchInterval: 15_000 });
   const [camera, setCamera] = useState<Camera>({ zoom: zoomForLevel.city, center: { lat: 28.6139, lon: 77.209 } });
   const [command, setCommand] = useState<CameraCommand | null>(null);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(initialPlaceId);
   const [you, setYou] = useState<LatLon | null>(null);
   const [locating, setLocating] = useState<"idle" | "busy" | "denied">("idle");
   const [mapFailed, setMapFailed] = useState(false);
@@ -73,6 +73,8 @@ export default function WinterMap() {
   useEffect(() => {
     if (!cities.length || framed.current) return;
     framed.current = true;
+    const opened = orgs.find((o) => o.id === initialPlaceId);
+    if (opened) return send({ kind: "fly", to: opened, zoom: 14 });
     const frameCity = (from?: LatLon) => {
       const city = defaultView(cities, from, FALLBACK).city ?? FALLBACK.fallbackCity;
       send({ kind: "fit", points: placesIn(city), minZoom: zoomForLevel.city, maxZoom: 12 });
@@ -87,7 +89,7 @@ export default function WinterMap() {
         frameCity(pos);
       })
       .catch(() => frameCity());
-  }, [cities, placesIn, send]);
+  }, [cities, placesIn, send, orgs, initialPlaceId]);
 
   const locate = useCallback(async () => {
     setLocating("busy");
@@ -180,7 +182,7 @@ export default function WinterMap() {
 
         <header className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-4 p-4 md:p-8">
           <div className="pointer-events-auto rounded-2xl border border-line bg-frost-raised px-4 pt-3 pb-1 shadow-sheet">
-            <Link href="/" className="flex items-center gap-2 text-xl font-extrabold leading-none tracking-tight text-ink">
+            <Link href="/" className="flex items-center gap-2 text-xl font-medium leading-none tracking-tight text-ink">
               <BrandMark size={28} />
               Blanket Run
             </Link>
@@ -190,7 +192,7 @@ export default function WinterMap() {
                   <li key={c.label} className="flex items-center gap-2">
                     {i > 0 && <span aria-hidden="true">/</span>}
                     {i === crumbs.length - 1 ? (
-                      <span aria-current="location" className="inline-flex min-h-11 items-center font-semibold text-ink">{c.label}</span>
+                      <span aria-current="location" className="inline-flex min-h-11 items-center font-medium text-ink">{c.label}</span>
                     ) : (
                       <button type="button" onClick={() => goTo(c.target)} className="min-h-11 underline decoration-line underline-offset-4 hover:text-ink hover:decoration-ink">
                         {c.label}
@@ -201,7 +203,13 @@ export default function WinterMap() {
               </ol>
             </nav>
           </div>
-          <AccountLink />
+          <div className="pointer-events-auto flex gap-2">
+            <Link href="/" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-frost-raised px-4 text-sm font-medium text-ink shadow-sheet transition-colors duration-150 hover:border-ice hover:bg-ice-tint hover:text-ice active:scale-[0.98]">
+              <svg viewBox="0 0 20 20" width={16} height={16} fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" aria-hidden="true"><path d="M4 5h12M4 10h12M4 15h12" /></svg>
+              List view
+            </Link>
+            <AccountLink />
+          </div>
         </header>
 
         {(isPending || isError || mapFailed) && (
@@ -210,9 +218,9 @@ export default function WinterMap() {
               <p className="text-ink-muted">Laying down the ice…</p>
             ) : (
               <div>
-                <p className="font-semibold text-ink">{mapFailed ? "The map tiles didn't load." : "The map didn't load."}</p>
+                <p className="font-medium text-ink">{mapFailed ? "The map tiles didn't load." : "The map didn't load."}</p>
                 <p className="mt-1 text-ink-muted">{mapFailed ? "The list beside it still works. Try again in a moment." : "Check your connection, then try again."}</p>
-                <button type="button" onClick={() => { setMapFailed(false); refetch(); }} className="mt-4 min-h-11 rounded-xl bg-ice px-5 font-semibold text-white hover:bg-ice-press active:scale-[0.98]">Try again</button>
+                <button type="button" onClick={() => { setMapFailed(false); refetch(); }} className="mt-4 min-h-11 rounded-xl bg-ice px-5 font-medium text-white hover:bg-ice-press active:scale-[0.98]">Try again</button>
               </div>
             )}
           </div>
