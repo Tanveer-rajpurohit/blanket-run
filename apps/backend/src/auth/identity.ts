@@ -2,14 +2,14 @@ import { z } from "zod";
 import { AppError } from "../shared/errors.ts";
 import { config } from "../config.ts";
 
-export const roles = ["volunteer", "shelter", "point", "coordinator"] as const;
+export const roles = ["volunteer", "shelter", "point", "coordinator", "donor", "org"] as const;
 export type Role = (typeof roles)[number];
 
 export interface Actor {
   id: string;
   name: string;
   role: Role;
-  /** Shelter or collection point this user acts for. */
+  /** Shelter, collection point or organisation this user acts for. */
   placeId?: string;
 }
 

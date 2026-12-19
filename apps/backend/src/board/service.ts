@@ -36,14 +36,14 @@ const ACTIVE: ClaimStatus[] = ["CLAIMED", "PICKED_UP", "NEEDS_REVIEW"];
 const isTerminal = (s: ClaimStatus) => terminalClaimStatuses.includes(s);
 const MAX_ATTEMPTS = 6;
 
-async function get(key: Record<string, string>): Promise<Item | undefined> {
+export async function get(key: Record<string, string>): Promise<Item | undefined> {
   const out = await doc().send(
     new GetCommand({ TableName: table(), Key: key, ConsistentRead: true }),
   );
   return out.Item;
 }
 
-async function queryAll(
+export async function queryAll(
   params: Omit<ConstructorParameters<typeof QueryCommand>[0], "TableName">,
 ): Promise<Item[]> {
   const items: Item[] = [];
@@ -167,27 +167,31 @@ const CLAIM_INDEX_SET =
 
 // ---------- places, stock, needs ----------
 
+/** The stored shape of a collection point or shelter. */
+export function placeItem(input: { type: "POINT" | "SHELTER" } & Place): Item {
+  return {
+    PK: `${input.type}#${input.id}`,
+    SK: "META",
+    type: input.type,
+    id: input.id,
+    name: input.name,
+    area: input.area,
+    lat: input.lat,
+    lon: input.lon,
+    GSI4PK: "PLACE#ALL",
+    GSI4SK: `${input.type}#${input.id}`,
+  };
+}
+
 export async function createPlace(
   actor: Actor,
   input: { type: "POINT" | "SHELTER" } & Place,
 ) {
   rule(actor.role === "coordinator", "Only coordinators can add places.", 403);
-  const prefix = input.type;
   await doc().send(
     new PutCommand({
       TableName: table(),
-      Item: {
-        PK: `${prefix}#${input.id}`,
-        SK: "META",
-        type: input.type,
-        id: input.id,
-        name: input.name,
-        area: input.area,
-        lat: input.lat,
-        lon: input.lon,
-        GSI4PK: "PLACE#ALL",
-        GSI4SK: `${prefix}#${input.id}`,
-      },
+      Item: placeItem(input),
       ConditionExpression: "attribute_not_exists(PK)",
     }),
   ).catch((e: { name?: string }) => {

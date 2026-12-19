@@ -18,6 +18,7 @@ import {
   sweepExpired,
   updateNeed,
 } from "../board/service.ts";
+import * as orgs from "../orgs/service.ts";
 
 const slug = z.string().regex(/^[\w-]{1,40}$/);
 const uuid = z.uuid();
@@ -57,6 +58,25 @@ const claimInput = z.object({
   idempotencyKey: z.string().min(8).max(80),
   needVer: z.number().int().positive().optional(),
 });
+
+const listingInput = z.object({
+  id: slug,
+  name: z.string().trim().min(2).max(80),
+  city: z.string().trim().min(2).max(60),
+  district: z.string().trim().min(2).max(60),
+  address: z.string().trim().min(4).max(160),
+  lat: z.number().min(-90).max(90),
+  lon: z.number().min(-180).max(180),
+  takesDonations: z.boolean(),
+  housesPeople: z.boolean(),
+}).refine((v) => v.takesDonations || v.housesPeople, { message: "Choose at least one: takes donations or houses people.", path: ["takesDonations"] });
+const contactInput = z.object({
+  contactName: z.string().trim().min(2).max(80),
+  phone: z.string().trim().regex(/^\+?[\d\s-]{8,20}$/, "Enter a phone number with 8 to 20 digits."),
+  note: z.string().trim().max(500).optional(),
+});
+const signupInput = listingInput.and(contactInput);
+const reviewNote = z.object({ note: z.string().trim().min(4).max(500) });
 
 function parse<T>(schema: z.ZodType<T>, value: unknown): T {
   const out = schema.safeParse(value);
@@ -108,6 +128,7 @@ export async function handle(request: Request, path: string[]): Promise<Response
     if (a === "needs" && b && c === "suggestions" && m === "GET")
       return reply(request, { suggestions: await suggestions(parse(uuid, b)) });
     if (a === "session" && m === "GET") return reply(request, { user: identity(request) });
+    if (a === "atlas" && !b && m === "GET") return reply(request, await orgs.atlas());
 
     const actor = requireActor(request);
 
@@ -132,6 +153,19 @@ export async function handle(request: Request, path: string[]): Promise<Response
       if (c === "deliver") {
         const body = parse(z.object({ code: z.string().regex(/^\d{4}$/) }), await json(request));
         return reply(request, { claim: await deliver(actor, id, body.code) });
+      }
+    }
+    if (a === "orgs") {
+      if (!b && m === "POST") return reply(request, { org: await orgs.signup(actor, parse(signupInput, await json(request))) }, 201);
+      if (b === "listings" && !c && m === "POST")
+        return reply(request, { org: await orgs.addListing(actor, parse(listingInput, await json(request))) }, 201);
+      if (b === "queue" && !c && m === "GET") return reply(request, { orgs: await orgs.queue(actor) });
+      if (b && c && m === "POST") {
+        const id = parse(slug, b);
+        if (c === "claim") return reply(request, { org: await orgs.claimListing(actor, id, parse(contactInput, await json(request))) });
+        if (c === "approve") return reply(request, { org: await orgs.approve(actor, id) });
+        if (c === "reject") return reply(request, { org: await orgs.reject(actor, id, parse(reviewNote, await json(request)).note) });
+        if (c === "resubmit") return reply(request, { org: await orgs.resubmit(actor, id) });
       }
     }
     if (a === "admin" && b === "sweep" && m === "POST") {
