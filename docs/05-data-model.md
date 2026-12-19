@@ -9,7 +9,7 @@ One table, `BlanketRunTable`, on-demand billing, Streams `NEW_AND_OLD_IMAGES`, T
 | Collection point | `POINT#<id>` | `META` | name, area, lat, lon. `GSI4PK=PLACE#ALL`, `GSI4SK=POINT#<id>` |
 | Shelter | `SHELTER#<id>` | `META` | name, area, lat, lon. `GSI4PK=PLACE#ALL`, `GSI4SK=SHELTER#<id>` |
 | Stock line | `POINT#<id>` | `STOCK#<kind>#<size>` | `qty` (available now), `reserved` (held by active claims). `GSI4PK=STOCK#ALL` |
-| Need | `NEED#<id>` | `META` | shelterId, kind, size, `total`, `open`, `claimed`, `delivered`, neededBy, `status` (`OPEN`/`CANCELLED`), `ver` (bumped only when the shelter edits), `nrev` (bumped on every write, used for optimistic concurrency). `GSI1PK=NEED#OPEN` while open |
+| Need | `NEED#<id>` | `META` | shelterId, kind, size, `total`, `open`, `claimed`, `delivered`, neededBy, `status` (`OPEN`/`CANCELLED`), `closedAt` (set when the shelter stops asking; the need stays `OPEN` so its runs still arrive), `ver` (bumped only when the shelter edits), `nrev` (bumped on every write, used for optimistic concurrency). `GSI1PK=NEED#OPEN` while open |
 | Claim | `CLAIM#<id>` | `META` | needId, shelterId, pointId, volunteerId, kind, size, qty, status, `prevStatus`, `leaseExpiresAt`, `deliveryCode` |
 | Claim event (audit) | `CLAIM#<id>` | `EVT#<iso>#<rand>` | action, actorId, from, to |
 | Idempotency | `IDEMP#<userId>#<key>` | `META` | stored result, `ttl` (24 h) |
@@ -20,7 +20,7 @@ One table, `BlanketRunTable`, on-demand billing, Streams `NEW_AND_OLD_IMAGES`, T
 | Claim (added keys) | `CLAIM#<id>` | `META` | `GSI1` `SHELTERCLAIM#<shelterId>` / `<createdAt>#<id>` (claims at a shelter) |
 | Later (Stage 2-3) | `CONN#<id>`, `RL#...` | | WebSocket connections, rate limits |
 
-Need invariant: `open = max(0, total - claimed - delivered)`. `claim` only needs the cheap condition `open >= n`; release, deliver and shelter edits recompute `open` from a read and write it back with `nrev = :seen`, retrying on conflict.
+Need invariant: `open = max(0, total - claimed - delivered)`. A closed need also keeps `total = claimed + delivered`, so a run given back never reopens it. `claim` only needs the cheap condition `open >= n`; release, deliver and shelter edits recompute `open` from a read and write it back with `nrev = :seen`, retrying on conflict.
 
 ## GSIs (as built)
 

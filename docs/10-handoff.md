@@ -28,8 +28,9 @@ Red, green, refactor, slice by slice:
 | `ab59efc` | 2 · place accepts, declines, receives (stock rises once) | green |
 | `c3669c1` | 3 · driver pickups (10 drivers racing, exactly 1 wins) | green |
 | `68eedf9` | 4 · chat threads (review, offer, run) | green |
+| `feat/needs-runs-cognito` branch | 5, 6, 7 · needs merge and close, shelter runs, Cognito | green |
 
-**API suite now: 65 pass, 42 fail.** Every failure belongs to Slices 5, 6 and 7, which aren't built yet. Backend service tests 38/38, domain tests 60/60, `prove-atomic` passes, types and lint clean.
+**API suite now: 107 pass.** Not yet deployed, so a real Cognito token round trip is still to be checked by hand. Backend service tests 42/42, domain tests 60/60, `prove-atomic` passes, types and lint clean.
 
 These commits were **not pushed** when this was written. The developer wanted everything pushed together.
 
@@ -61,20 +62,6 @@ pnpm check-types && pnpm lint
 
 Each slice's full detail is in the plan. In short:
 
-1. **Slice 5 · needs merge, close, org stock** (`tests/api/needs.test.mjs`). This is the riskiest one, because it touches `board/service.ts` next to the atomic claim.
-   - Replace every `role === "shelter"` / `"point"` access check with `actsFor` from `auth/places.ts`, so `org` accounts work.
-   - Posting the same item again merges into the open need, using an `OPENNEED#shelterId#kind#size` lock item inside the same transaction.
-   - Add `POST /needs/:id/close`.
-   - Don't reorder the `claim()` transaction items (0 stock, 1 need, 2 claim, 3 event, 4 idempotency). Re-run `prove-atomic` afterwards.
-2. **Slice 6 · shelter runs with door codes** (`tests/api/claims.test.mjs`).
-   - `GET /claims?shelterId=` lists runs on the way plus today's deliveries (India time, fixed +05:30), using new GSI1 keys `SHELTERCLAIM#shelterId` set on the claim Put.
-   - A wrong door code becomes `WRONG_CODE` (400).
-   - Delivering before pickup becomes `BAD_STATE`. `rule()` in `shared/errors.ts` gets an optional `code` argument for this.
-3. **Slice 7 · Cognito** (`tests/api/auth.test.mjs`).
-   - A new `infra/lib/auth-stack.ts` holds the user pool, client, `coordinator` group and a PreSignUp Lambda (`apps/backend/src/auth/presignup.ts`).
-   - `ApiStack` uses `HttpUserPoolAuthorizer` with public GET routes and `AUTH_MODE=cognito`.
-   - The tests already pin these names: `AuthStack` exposes `userPool` and `userPoolClient`; outputs are `UserPoolId` and `UserPoolClientId`; `ApiStack` takes `{table, userPool, userPoolClient}`.
-   - The web sends the ID token. `cognito:groups` arrives as a string like `"[coordinator]"`.
 4. **Slice 8 · web on the live API.**
    - Store actions call the API when `isMockMode()` is false.
    - `NEXT_PUBLIC_AUTH_MODE=demo` sends the Demo header locally; `cognito` uses plain `fetch` to Cognito, with no Amplify.
