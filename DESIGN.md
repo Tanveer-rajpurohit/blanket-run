@@ -9,8 +9,8 @@ colors:
   inkMuted: "#4A5A66"     # secondary text
   inkFaint: "#7D8E99"     # hairlines, disabled, large text only
   line: "#C9D3D9"         # 1px rules
-  ember: "#B23E12"        # the one accent: needs, primary actions, focus, selection
-  emberSoft: "#F0B37E"    # ember on ink (run mode)
+  ember: "#8F5A12"        # honey amber: only "short tonight" counts and badges (was #B23E12, read as an error)
+  emberSoft: "#E8C58F"    # ember on ink (run mode)
   glacier: "#2B6584"      # stock / supply (cool), never for actions
   moss: "#2E6B4F"         # delivered, verified
   rust: "#8A2B1E"         # conflict, expired, errors
@@ -153,4 +153,5 @@ Short, plain, warm. "Claim bundle", "Bring kids' jackets". Numbers are real or f
 ## Decision log
 
 - 2026-12-19: Moved from the Frost Atlas map-first look to a list-first catalogue: white ground, ice blue, Geist at light weights, illustrated cards. The map stays as an optional view. Reason: judges and first-time users read a clean list faster than a map.
+- 2026-12-19: Ember moved from #B23E12 to honey amber #8F5A12 (5.8:1 on white). Reason: the red read as an error, not as warmth.
 - 2026-12-19: Type moved to Figtree (text) and Funnel Display (headings), Geist Mono kept for codes. Login and register became a two-step split screen with a CC0 photo column. Reason: the owner wanted the cleaner pairing and auth layout from a previous project.
