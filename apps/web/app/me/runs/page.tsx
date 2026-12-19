@@ -1,0 +1,8 @@
+import type { Metadata } from "next";
+import MyRuns from "@/components/screens/MyRuns";
+
+export const metadata: Metadata = { title: "My runs" };
+
+export default function MyRunsPage() {
+  return <MyRuns />;
+}

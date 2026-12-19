@@ -8,7 +8,7 @@ export interface IceMark extends MapCluster {
 const fmt = (n: number) => n.toLocaleString("en-IN");
 
 /** Static artwork only. User text never goes through innerHTML. */
-const LANTERN = `<svg viewBox="0 0 32 40" width="32" height="40" aria-hidden="true">
+export const LANTERN = `<svg viewBox="0 0 32 40" width="32" height="40" aria-hidden="true">
 <path class="l-handle" d="M11 8a5 5 0 0 1 10 0"/>
 <rect class="l-cap" x="8.5" y="8" width="15" height="4" rx="1.6"/>
 <path class="l-glass" d="M8 12h16l-1.6 18H9.6Z"/>
@@ -16,7 +16,7 @@ const LANTERN = `<svg viewBox="0 0 32 40" width="32" height="40" aria-hidden="tr
 <rect class="l-cap" x="9" y="30" width="14" height="3.6" rx="1.6"/>
 </svg>`;
 
-const CRYSTAL = `<svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true">
+export const CRYSTAL = `<svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="true">
 <path class="c-hex" d="M18 2.5 31.4 10.25v15.5L18 33.5 4.6 25.75v-15.5Z"/>
 <path class="c-flake" d="M18 8.5v19M9.8 13.25l16.4 9.5M26.2 13.25l-16.4 9.5M18 8.5l-2.6 2.6M18 8.5l2.6 2.6M18 27.5l-2.6-2.6M18 27.5l2.6-2.6"/>
 </svg>`;
@@ -24,17 +24,17 @@ const CRYSTAL = `<svg viewBox="0 0 36 36" width="34" height="34" aria-hidden="tr
 export function describeMark(mark: IceMark): string {
   const parts = [mark.label];
   if (mark.place) parts.push(mark.place.status === "VERIFIED" ? "verified" : "not verified yet");
-  if (mark.short) parts.push(`${fmt(mark.short)} items short tonight`);
-  if (mark.waiting) parts.push(`${fmt(mark.waiting)} items waiting`);
+  if (mark.short) parts.push(`needs ${fmt(mark.short)} items tonight`);
+  if (mark.waiting) parts.push(`${fmt(mark.waiting)} items ready to collect`);
   if (!mark.place) parts.push(mark.placeIds.length === 1 ? "1 place" : `${mark.placeIds.length} places`);
   parts.push(mark.place ? "show details" : "zoom in");
   return parts.join(", ");
 }
 
 function tagFor(mark: IceMark): { text: string; tone: "warm" | "cool" | "plain" } | null {
-  if (mark.short) return { text: `${fmt(mark.short)} short`, tone: "warm" };
-  if (mark.place) return mark.waiting ? { text: `${fmt(mark.waiting)} waiting`, tone: "cool" } : null;
-  if (mark.waiting) return { text: `${fmt(mark.waiting)} waiting`, tone: "cool" };
+  if (mark.short) return { text: `Needs ${fmt(mark.short)}`, tone: "warm" };
+  if (mark.place) return mark.waiting ? { text: `${fmt(mark.waiting)} ready`, tone: "cool" } : null;
+  if (mark.waiting) return { text: `${fmt(mark.waiting)} ready`, tone: "cool" };
   return { text: mark.placeIds.length === 1 ? "1 place" : `${mark.placeIds.length} places`, tone: "plain" };
 }
 

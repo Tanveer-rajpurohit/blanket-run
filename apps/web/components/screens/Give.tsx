@@ -1,0 +1,154 @@
+"use client";
+import Link from "next/link";
+import { useMemo, useState, type FormEvent } from "react";
+import { donateMode, type ItemCounts, type ItemKind, type ItemSize } from "@repo/domain";
+import AppShell from "@/components/app/AppShell";
+import { Empty, Field, ItemIcon, ItemLine, Panel, Stepper, TextLink } from "@/components/app/ui";
+import { Button, Input, Select, Textarea } from "@/components/ui/Controls";
+import Toast from "@/components/ui/Toast";
+import { errorMessage, itemKey, useDemo } from "@/lib/demo/store";
+import { PHONE } from "@/lib/demo/labels";
+import { itemWords, untilWords } from "@/lib/words";
+
+const ITEMS: [ItemKind, ItemSize][] = [["blanket", "adult"], ["blanket", "kids"], ["jacket", "adult"], ["jacket", "kids"]];
+
+
+/** Drop-off windows from now: tonight, tomorrow morning, tomorrow evening. */
+function windows(now = new Date()) {
+  const at = (dayOffset: number, hour: number) => {
+    const d = new Date(now);
+    d.setDate(d.getDate() + dayOffset);
+    d.setHours(hour, 0, 0, 0);
+    return d.toISOString();
+  };
+  const tonight = now.getHours() < 21 ? [{ value: at(0, 21), label: "Tonight, before 9 pm" }] : [];
+  return [...tonight, { value: at(1, 11), label: "Tomorrow, before 11 am" }, { value: at(1, 19), label: "Tomorrow, before 7 pm" }];
+}
+
+export default function Give({ orgId }: { orgId: string }) {
+  const org = useDemo((s) => s.orgs.find((o) => o.id === orgId));
+  const session = useDemo((s) => s.session);
+  const createOffer = useDemo((s) => s.createOffer);
+  const slots = useMemo(() => windows(), []);
+  const [items, setItems] = useState<ItemCounts>({});
+  const [when, setWhen] = useState(slots[0]!.value);
+  const [phone, setPhone] = useState("");
+  const [note, setNote] = useState("");
+  const [error, setError] = useState("");
+  const [phoneError, setPhoneError] = useState("");
+  const [sentId, setSentId] = useState<string | null>(null);
+
+  if (!org) {
+    return (
+      <AppShell title="Place not found">
+        <Empty title="This place is not on Blanket Run.">
+          <TextLink href="/">Back to the map</TextLink>
+        </Empty>
+      </AppShell>
+    );
+  }
+
+  const mode = donateMode(org);
+  const total = Object.values(items).reduce((t, n) => t + (n ?? 0), 0);
+  const needs = org.needs.filter((n) => n.open > 0);
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!PHONE.test(phone.trim())) return setPhoneError("Enter a phone number the place can call, like +91 98100 12345.");
+    setPhoneError("");
+    try {
+      const offer = createOffer({ orgId, items, dropOffBy: when, phone: phone.trim(), note: note.trim() || undefined });
+      setSentId(offer.id);
+    } catch (err) {
+      setError(errorMessage(err));
+    }
+  };
+
+  if (sentId) {
+    return (
+      <AppShell title="Offer sent" lead={`${org.name} will accept or decline it. Once they accept, you'll both see each other's phone number.`}>
+        <Panel>
+          <ol className="space-y-4">
+            {["Offer sent", "Place accepts", "You drop it off", "Place confirms it arrived"].map((step, i) => (
+              <li key={step} className="flex items-center gap-3">
+                <span className={`grid size-8 place-items-center rounded-full text-sm font-bold ${i === 0 ? "bg-ice text-white" : "bg-mist text-ink-muted"}`}>{i + 1}</span>
+                <span className={i === 0 ? "font-semibold text-ink" : "text-ink-muted"}>{step}</span>
+              </li>
+            ))}
+          </ol>
+        </Panel>
+        <div className="mt-6 flex flex-wrap gap-3">
+          <Link href="/me" className="inline-flex min-h-12 items-center rounded-xl bg-ice px-5 font-semibold text-white hover:bg-ice-press active:scale-[0.98]">See my offers</Link>
+          <Link href="/" className="inline-flex min-h-12 items-center rounded-xl border border-ice-soft px-5 font-semibold text-ice hover:border-ice hover:bg-ice-tint active:scale-[0.98]">Back to the map</Link>
+        </div>
+      </AppShell>
+    );
+  }
+
+  return (
+    <AppShell title={`Give to ${org.name}`} lead={`${org.address}. ${org.district}, ${org.city}.`} roles={mode === "request" ? ["donor"] : undefined}>
+      {mode !== "request" ? (
+        <Panel>
+          <p className="font-semibold text-ink">{mode === "walk-in" ? "Walk in to donate here." : "This place does not take donations."}</p>
+          <p className="mt-1 text-ink-muted">
+            {mode === "walk-in" ? "It isn't verified on Blanket Run yet, so it can't accept offers online. Take items there in person." : "Try a drop point near it on the map."}
+          </p>
+          <div className="mt-4 flex flex-wrap gap-3">
+            {mode === "walk-in" && (
+              <a href={`https://www.openstreetmap.org/?mlat=${org.lat}&mlon=${org.lon}#map=17/${org.lat}/${org.lon}`} target="_blank" rel="noreferrer" className="inline-flex min-h-12 items-center rounded-xl bg-ice px-5 font-semibold text-white hover:bg-ice-press active:scale-[0.98]">Open in maps</a>
+            )}
+            <TextLink href="/">Back to the map</TextLink>
+          </div>
+        </Panel>
+      ) : (
+        <form onSubmit={submit} className="space-y-8" noValidate>
+          {needs.length > 0 && (
+            <Panel title="Short tonight" id="short">
+              <ul className="divide-y divide-line">
+                {needs.map((n) => <ItemLine key={n.id} kind={n.kind} size={n.size} qty={n.open} tone="ember" aside={untilWords(n.neededBy)} />)}
+              </ul>
+            </Panel>
+          )}
+          <Panel title="What can you bring?" id="items">
+            <ul className="divide-y divide-line">
+              {ITEMS.map(([kind, size]) => {
+                const key = itemKey(kind, size);
+                const label = itemWords(kind, size);
+                return (
+                  <li key={key} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                    <span className="flex items-center gap-3">
+                      <span className="grid size-10 place-items-center rounded-xl bg-mist text-ice"><ItemIcon kind={kind} /></span>
+                      <span className="font-semibold text-ink first-letter:uppercase">{label}</span>
+                    </span>
+                    <Stepper label={label} value={items[key] ?? 0} onChange={(n) => setItems({ ...items, [key]: n })} max={200} />
+                  </li>
+                );
+              })}
+            </ul>
+            <p className="mt-3 text-sm text-ink-muted">Clean and dry, please. Shelters can't use wet or torn items.</p>
+          </Panel>
+          <div className="grid gap-6 sm:grid-cols-2">
+            <Field label="I can drop it off" htmlFor="when">
+              <Select id="when" value={when} onChange={(e) => setWhen(e.target.value)}>
+                {slots.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+              </Select>
+            </Field>
+            <Field label="Phone" htmlFor="phone" hint="Shared with the place only after it accepts." error={phoneError}>
+              <Input id="phone" type="tel" autoComplete="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+91 98100 12345" aria-invalid={Boolean(phoneError)} />
+            </Field>
+          </div>
+          <Field label="Note for the place (optional)" htmlFor="note">
+            <Textarea id="note" rows={3} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Two of the jackets are size XL." />
+          </Field>
+          <div className="flex flex-wrap items-center gap-4">
+            <Button type="submit" variant="primary" disabled={total < 1}>
+              {total < 1 ? "Add items to offer" : `Offer ${total} ${total === 1 ? "item" : "items"}`}
+            </Button>
+            {session && <span className="text-sm text-ink-muted">Offering as {session.name}</span>}
+          </div>
+        </form>
+      )}
+      <Toast message={error} tone="error" onDismiss={() => setError("")} />
+    </AppShell>
+  );
+}

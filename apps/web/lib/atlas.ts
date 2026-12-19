@@ -1,9 +1,15 @@
 import type { CollectionPoint, MapPlace, Need } from "@repo/domain";
-import { demoAtlas, type AtlasData, type AtlasOrg } from "./atlas-data";
+import { demoCities } from "@repo/domain";
+import type { AtlasData, AtlasOrg } from "./atlas-data";
+import { useDemo } from "./demo/store";
 import { apiGet, isMockMode } from "./api";
 
 export async function fetchAtlas(): Promise<AtlasData> {
-  if (isMockMode()) return demoAtlas();
+  if (isMockMode()) {
+    // Mock mode reads the same store every other screen writes, so a verified place or a new need shows up here.
+    if (!useDemo.persist.hasHydrated()) await useDemo.persist.rehydrate();
+    return { cities: demoCities, orgs: useDemo.getState().orgs, isDemo: true };
+  }
   const data = await apiGet<Omit<AtlasData, "isDemo">>("/atlas");
   return { ...data, isDemo: false };
 }
