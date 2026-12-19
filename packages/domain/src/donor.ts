@@ -1,5 +1,4 @@
-/* eslint-disable @typescript-eslint/no-unused-vars -- red-phase stubs; delete with the first real implementation */
-import type { LatLon, WithDistance } from "./geo.ts";
+import { distanceKm, nearest, type LatLon, type WithDistance } from "./geo.ts";
 import type { CollectionPoint, ItemKind, ItemSize, Need } from "./index.ts";
 
 export interface NeededItem {
@@ -13,18 +12,37 @@ export interface NeededItem {
 
 /** What shelters near the donor are short of, most short first. */
 export function mostNeededNear(
-  _from: LatLon,
-  _needs: readonly Need[],
-  _withinKm: number,
+  from: LatLon,
+  needs: readonly Need[],
+  withinKm: number,
 ): NeededItem[] {
-  throw new Error("not implemented");
+  const byItem = new Map<string, NeededItem & { shelterIds: Set<string> }>();
+  for (const need of needs) {
+    if (need.status !== "OPEN" || need.open <= 0) continue;
+    if (distanceKm(from, need.shelter) > withinKm) continue;
+    const key = `${need.kind}:${need.size}`;
+    const item = byItem.get(key) ?? {
+      kind: need.kind,
+      size: need.size,
+      short: 0,
+      shelters: 0,
+      shelterIds: new Set<string>(),
+    };
+    item.short += need.open;
+    item.shelterIds.add(need.shelter.id);
+    item.shelters = item.shelterIds.size;
+    byItem.set(key, item);
+  }
+  return [...byItem.values()]
+    .map(({ kind, size, short, shelters }) => ({ kind, size, short, shelters }))
+    .sort((a, b) => b.short - a.short);
 }
 
 /** Collection points near the donor, closest first. */
 export function dropPointsNear(
-  _from: LatLon,
-  _points: readonly CollectionPoint[],
-  _withinKm: number,
+  from: LatLon,
+  points: readonly CollectionPoint[],
+  withinKm: number,
 ): WithDistance<CollectionPoint>[] {
-  throw new Error("not implemented");
+  return nearest(from, points, { withinKm });
 }

@@ -35,37 +35,37 @@ Every marker shows the same four numbers: drop points, shelters, items waiting (
 
 ## Slice 1: Distance core (shared, `packages/domain`)
 
-- [ ] Distance between two coordinates is returned in kilometres, rounded to 0.1 km
-- [ ] Distance from a place to itself is 0
-- [ ] Distance is the same in both directions
-- [ ] Nearest places are listed closest first, each with its distance
-- [ ] A radius filter drops places farther than the radius
-- [ ] A place exactly on the radius is kept
-- [ ] A result limit returns only the N closest
-- [ ] An empty place list returns an empty result
+- [x] Distance between two coordinates is returned in kilometres, rounded to 0.1 km
+- [x] Distance from a place to itself is 0
+- [x] Distance is the same in both directions
+- [x] Nearest places are listed closest first, each with its distance
+- [x] A radius filter drops places farther than the radius
+- [x] A place exactly on the radius is kept
+- [x] A result limit returns only the N closest
+- [x] An empty place list returns an empty result
 
 ## Slice 2: Zoom model and clusters (shared, `packages/domain`)
 
-- [ ] Zooming in goes region → city → district and stops at district
-- [ ] Zooming out goes district → city → region and stops at region
-- [ ] The first view is the city nearest the visitor's location
-- [ ] The first view falls back to the default city when location is unknown
-- [ ] The first view falls back to the default city when the visitor is far from every known city
-- [ ] At region level there is one marker per city
-- [ ] At city level there is one marker per district of the focused city only
-- [ ] At district level there is one marker per place in the focused district only
-- [ ] A marker counts its drop points and shelters
-- [ ] A marker sums items waiting and items short of the places inside it
-- [ ] A marker sits at the average position of the places inside it
-- [ ] Markers are ordered by items short, most short first
+- [x] Zooming in goes region → city → district and stops at district
+- [x] Zooming out goes district → city → region and stops at region
+- [x] The first view is the city nearest the visitor's location
+- [x] The first view falls back to the default city when location is unknown
+- [x] The first view falls back to the default city when the visitor is far from every known city
+- [x] At region level there is one marker per city
+- [x] At city level there is one marker per district of the focused city only
+- [x] At district level there is one marker per place in the focused district only
+- [x] A marker counts its drop points and shelters
+- [x] A marker sums items waiting and items short of the places inside it
+- [x] A marker sits at the average position of the places inside it
+- [x] Markers are ordered by items short, most short first
 
 ## Slice 3: Donor guidance (shared, `packages/domain`)
 
-- [ ] "Most needed near you" lists item types short at shelters within the radius, most short first
-- [ ] "Most needed near you" ignores cancelled needs and needs with nothing open
-- [ ] "Most needed near you" ignores shelters outside the radius
-- [ ] "Most needed near you" counts how many shelters are short of each item type
-- [ ] Drop points near the donor are listed closest first within the radius
+- [x] "Most needed near you" lists item types short at shelters within the radius, most short first
+- [x] "Most needed near you" ignores cancelled needs and needs with nothing open
+- [x] "Most needed near you" ignores shelters outside the radius
+- [x] "Most needed near you" counts how many shelters are short of each item type
+- [x] Drop points near the donor are listed closest first within the radius
 
 ## Slice 4: Places carry city and district (backend, later)
 
