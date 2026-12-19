@@ -4,7 +4,6 @@ import { usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import BrandMark from "@/components/ui/BrandMark";
 import Icon from "@/components/ui/Icon";
-import Snowfall from "./Snowfall";
 import { useDemo, type Role } from "@/lib/demo/store";
 import { useHydrated } from "./DemoProvider";
 import { Skeleton, TextLink } from "./ui";
@@ -85,7 +84,6 @@ export default function AppShell({ title, lead, roles, children, wide = false, a
           )}
         </div>
       </header>
-      <Snowfall />
       <main id="content" className={`relative z-10 pt-12 pb-24 lg:pt-16 ${wide ? "px-5 lg:px-[4vw]" : "mx-auto max-w-3xl px-5"}`}>
         {!hideTitle && (
           <div className="flex flex-wrap items-end justify-between gap-4">
