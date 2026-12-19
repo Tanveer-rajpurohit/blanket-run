@@ -1,18 +1,17 @@
 import { PutCommand } from "@aws-sdk/lib-dynamodb";
 import {
-  RuleError,
   demoCities,
   nextOrgStatus,
   type Atlas,
   type AtlasOrg,
   type OrgAction,
   type Organisation,
-  type Viewer,
 } from "@repo/domain";
 import { doc, table } from "../db/client.ts";
 import { TxCancelled, transact } from "../db/transact.ts";
 import type { Actor } from "../auth/identity.ts";
 import { AppError, notFound } from "../shared/errors.ts";
+import { asAppError, asViewer } from "../auth/places.ts";
 import { get, getBoard, placeItem, queryAll } from "../board/service.ts";
 
 type Item = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -43,20 +42,6 @@ export interface OrgReview extends Organisation, ContactInput {
 
 const orgKey = (id: string) => ({ PK: `ORG#${id}`, SK: "META" });
 const PENDING_INDEX = "ORG#PENDING";
-
-/** Shelter and point accounts from the board act for their place, like an org member. */
-function viewer(actor: Actor): Viewer {
-  const role = actor.role === "shelter" || actor.role === "point" ? "org" : actor.role;
-  return { id: actor.id, role, orgId: actor.placeId };
-}
-
-const ruleStatus: Record<string, number> = { FORBIDDEN: 403, NOT_FOUND: 404 };
-
-/** Domain rule failures become API errors with a message safe to show. */
-function asAppError(error: unknown): never {
-  if (error instanceof RuleError) throw new AppError(ruleStatus[error.code] ?? 409, error.code, error.message);
-  throw error;
-}
 
 function publicOrg(i: Item): Omit<AtlasOrg, "stock" | "needs"> {
   return {
@@ -113,7 +98,7 @@ export async function addListing(actor: Actor, input: ListingInput) {
 
 /** A new organisation registers itself and waits for review. */
 export async function signup(actor: Actor, input: ListingInput & ContactInput) {
-  const v = viewer(actor);
+  const v = asViewer(actor);
   if (v.role !== "org") throw new AppError(403, "FORBIDDEN", "Sign in with an organisation account to register.");
   if (v.orgId !== input.id)
     throw new AppError(403, "FORBIDDEN", "You can only register the organisation your account belongs to.");
@@ -147,7 +132,7 @@ interface Changes {
  * re-read and get the rule error for the state they actually found.
  */
 async function move(actor: Actor, orgId: string, action: OrgAction, changes: Changes, alsoPut: Item[] = []) {
-  const v = viewer(actor);
+  const v = asViewer(actor);
   const org = await load(orgId);
   let to: string;
   try {

@@ -19,6 +19,7 @@ import {
   updateNeed,
 } from "../board/service.ts";
 import * as orgs from "../orgs/service.ts";
+import { createOffer, myOffers } from "../offers/service.ts";
 
 const slug = z.string().regex(/^[\w-]{1,40}$/);
 const uuid = z.uuid();
@@ -76,6 +77,14 @@ const contactInput = z.object({
   note: z.string().trim().max(500).optional(),
 });
 const signupInput = listingInput.and(contactInput);
+const offerInput = z.object({
+  orgId: slug,
+  items: z.record(z.string().regex(/^(blanket|jacket):(adult|kids)$/), qty),
+  dropOffBy: when,
+  phone: contactInput.shape.phone,
+  note: z.string().trim().max(500).optional(),
+  pickupArea: z.string().trim().min(1).max(120).optional(),
+});
 const reviewNote = z.object({ note: z.string().trim().min(4).max(500) });
 
 function parse<T>(schema: z.ZodType<T>, value: unknown): T {
@@ -167,6 +176,10 @@ export async function handle(request: Request, path: string[]): Promise<Response
         if (c === "reject") return reply(request, { org: await orgs.reject(actor, id, parse(reviewNote, await json(request)).note) });
         if (c === "resubmit") return reply(request, { org: await orgs.resubmit(actor, id) });
       }
+    }
+    if (a === "offers" && !b) {
+      if (m === "POST") return reply(request, { offer: await createOffer(actor, parse(offerInput, await json(request))) }, 201);
+      if (m === "GET") return reply(request, { offers: await myOffers(actor) });
     }
     if (a === "admin" && b === "sweep" && m === "POST") {
       if (actor.role !== "coordinator") throw new AppError(403, "FORBIDDEN", "Coordinators only.");

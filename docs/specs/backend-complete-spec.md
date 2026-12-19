@@ -31,17 +31,17 @@ Confirmed by the developer on 2026-12-19.
 
 ## Slice 1: A donor offers items to a place (walking skeleton and test harness)
 
-- [ ] `pnpm test:api` at the repo root starts DynamoDB Local and the API, runs every test in `tests/api/`, and stops both afterwards
-- [ ] CI runs `pnpm test:api` on every push, using a DynamoDB Local service container
-- [ ] A donor offers items to a verified place that takes donations, and gets back the offer as `OFFERED` with its items, drop-off time, note and phone
-- [ ] A donor who asks for a driver gets the offer back with the pickup area and no driver yet
-- [ ] A donor sees their own offers, newest first, and none of another donor's
-- [ ] Offering to a place that is not verified is refused with `WALK_IN_ONLY`: "This place is not verified on Blanket Run yet. Please walk in and donate in person."
-- [ ] Offering to a place that does not take donations is refused with `FORBIDDEN`: "This place does not take donations."
-- [ ] Offering as anyone but a donor is refused with `FORBIDDEN`: "Sign in as a donor to offer items."
-- [ ] An offer with no items is refused with `INVALID`: "Add at least one item."
-- [ ] Offering to an unknown place is refused with `NOT_FOUND`: "This place is not on Blanket Run."
-- [ ] Any write without a signed-in user is refused with `UNAUTHENTICATED`: "Sign in to continue."
+- [x] `pnpm test:api` at the repo root starts DynamoDB Local and the API, runs every test in `tests/api/`, and stops both afterwards
+- [x] CI runs `pnpm test:api` on every push, using a DynamoDB Local service container
+- [x] A donor offers items to a verified place that takes donations, and gets back the offer as `OFFERED` with its items, drop-off time, note and phone
+- [x] A donor who asks for a driver gets the offer back with the pickup area and no driver yet
+- [x] A donor sees their own offers, newest first, and none of another donor's
+- [x] Offering to a place that is not verified is refused with `WALK_IN_ONLY`: "This place is not verified on Blanket Run yet. Please walk in and donate in person."
+- [x] Offering to a place that does not take donations is refused with `FORBIDDEN`: "This place does not take donations."
+- [x] Offering as anyone but a donor is refused with `FORBIDDEN`: "Sign in as a donor to offer items."
+- [x] An offer with no items is refused with `INVALID`: "Add at least one item."
+- [x] Offering to an unknown place is refused with `NOT_FOUND`: "This place is not on Blanket Run."
+- [x] Any write without a signed-in user is refused with `UNAUTHENTICATED`: "Sign in to continue."
 
 ## Slice 2: The place answers an offer
 
