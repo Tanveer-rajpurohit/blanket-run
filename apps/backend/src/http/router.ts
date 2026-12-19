@@ -30,6 +30,7 @@ import {
   placeOffers,
   takePickup,
 } from "../offers/service.ts";
+import { postMessage, readThread } from "../threads/service.ts";
 
 const slug = z.string().regex(/^[\w-]{1,40}$/);
 const uuid = z.uuid();
@@ -96,6 +97,8 @@ const offerInput = z.object({
   pickupArea: z.string().trim().min(1).max(120).optional(),
 });
 const declineReason = z.object({ reason: z.string().trim().min(1).max(120) });
+const threadId = z.string().regex(/^(review|offer|run):[\w-]{1,64}$/);
+const messageInput = z.object({ text: z.string().default("") });
 const reviewNote = z.object({ note: z.string().trim().min(4).max(500) });
 
 const offerActions: readonly string[] = ["accept", "decline", "receive", "withdraw"];
@@ -206,6 +209,17 @@ export async function handle(request: Request, path: string[]): Promise<Response
     if (a === "offers" && b && c === "pickup" && m === "POST") {
       if (d === "take") return reply(request, { offer: await takePickup(actor, b) });
       if (d === "collected") return reply(request, { offer: await markCollected(actor, b) });
+    }
+    if (a === "threads" && b && c === "messages") {
+      const thread = parse(threadId, decodeURIComponent(b));
+      if (m === "GET") return reply(request, { messages: await readThread(actor, thread) });
+      if (m === "POST") {
+        const text = parse(messageInput, await json(request)).text.trim();
+        // The chat shows this message as is, so it can't be zod's generic field error.
+        if (!text) throw new AppError(400, "INVALID", "Write a message first.");
+        if (text.length > 1000) throw new AppError(400, "INVALID", "Keep it under 1,000 characters.");
+        return reply(request, { message: await postMessage(actor, thread, text) }, 201);
+      }
     }
     if (a === "admin" && b === "sweep" && m === "POST") {
       if (actor.role !== "coordinator") throw new AppError(403, "FORBIDDEN", "Coordinators only.");

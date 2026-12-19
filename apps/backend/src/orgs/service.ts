@@ -13,6 +13,7 @@ import type { Actor } from "../auth/identity.ts";
 import { AppError, notFound } from "../shared/errors.ts";
 import { asAppError, asViewer } from "../auth/places.ts";
 import { get, getBoard, placeItem, queryAll } from "../board/service.ts";
+import { postMessage } from "../threads/service.ts";
 
 type Item = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 
@@ -199,8 +200,11 @@ export async function approve(actor: Actor, orgId: string) {
   return move(actor, orgId, "approve", { set: { reviewedBy: actor.id }, remove: ["GSI1PK", "GSI1SK"] }, places);
 }
 
-export function reject(actor: Actor, orgId: string, note: string) {
-  return move(actor, orgId, "reject", { set: { reviewedBy: actor.id, reviewNote: note }, remove: ["GSI1PK", "GSI1SK"] });
+/** Sending a place back also posts the coordinator's note in its review thread. */
+export async function reject(actor: Actor, orgId: string, note: string) {
+  const org = await move(actor, orgId, "reject", { set: { reviewedBy: actor.id, reviewNote: note }, remove: ["GSI1PK", "GSI1SK"] });
+  await postMessage(actor, `review:${orgId}`, note);
+  return org;
 }
 
 export function resubmit(actor: Actor, orgId: string) {

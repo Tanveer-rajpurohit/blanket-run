@@ -74,17 +74,17 @@ Confirmed by the developer on 2026-12-19.
 
 ## Slice 4: Chat threads
 
-- [ ] A person in a thread reads its messages oldest first
-- [ ] A person in a thread posts a message, which comes back with the speaker (`coordinator`, `org`, `donor` or `driver`), the author name and the time
-- [ ] The author shows as the place's name for a place member and "Blanket Run team" for a coordinator
-- [ ] A review thread is open only to that place's members and coordinators
-- [ ] An offer thread is open to the donor, the place, the driver once they take the pickup, and coordinators
-- [ ] A run thread is open to its driver, the drop point's members, the shelter's members and coordinators
-- [ ] Anyone else reading or writing a thread is refused with `FORBIDDEN`: "Only the people in this conversation can write here."
-- [ ] Writing on an offer thread before the place accepts the offer is refused with `BAD_STATE`
-- [ ] An empty or blank message is refused with `INVALID`: "Write a message first."
-- [ ] A message over 1,000 characters is refused with `INVALID`
-- [ ] Sending a place back posts the coordinator's note in that place's review thread
+- [x] A person in a thread reads its messages oldest first
+- [x] A person in a thread posts a message, which comes back with the speaker (`coordinator`, `org`, `donor` or `driver`), the author name and the time
+- [x] The author shows as the place's name for a place member and "Blanket Run team" for a coordinator
+- [x] A review thread is open only to that place's members and coordinators
+- [x] An offer thread is open to the donor, the place, the driver once they take the pickup, and coordinators
+- [x] A run thread is open to its driver, the drop point's members, the shelter's members and coordinators
+- [x] Anyone else reading or writing a thread is refused with `FORBIDDEN`: "Only the people in this conversation can write here."
+- [x] Writing on an offer thread before the place accepts the offer is refused with `BAD_STATE`
+- [x] An empty or blank message is refused with `INVALID`: "Write a message first."
+- [x] A message over 1,000 characters is refused with `INVALID`
+- [x] Sending a place back posts the coordinator's note in that place's review thread
 
 ## Slice 5: A place posts needs and keeps its stock
 
