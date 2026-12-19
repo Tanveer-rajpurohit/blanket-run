@@ -49,12 +49,14 @@ Process tier: full · Risk: HIGH · High-risk surface: authorization (every slic
   - Keep `AuthenticationResult.IdToken` and send it as `Authorization: Bearer <IdToken>`.
   - No Amplify or new dependency.
 
-**Tier distribution.** 3 best · 6 excellent · 0 fast (Slices 0–4 and 6 excellent; Slices 5, 7 and 8 best). Every slice after Slice 0 that changes access rules is floored at ≥ excellent.
+**Tier distribution.** 4 best · 8 excellent · 0 fast (Slices 0–4, 6, 9 and 11 excellent; Slices 5, 7, 8 and 10 best). Every slice after Slice 0 that changes access rules is floored at ≥ excellent.
 
-**Commit and push cadence (developer's instruction).**
-1. Slice 0 is the red commit, pushed.
-2. Each green slice is one commit, pushed.
-3. Refactor commits, pushed.
+**Commit cadence (developer's instruction, updated 2026-12-19).**
+1. Slice 0 is the red commit.
+2. Each green slice is one commit.
+3. Refactor commits.
+
+**Do not push.** All commits are pushed together at the end so the team tests everything at once.
 
 Conventional commits, the developer as author, trailer `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 
@@ -88,7 +90,7 @@ Conventional commits, the developer as author, trailer `Co-Authored-By: Claude O
   - Every spec AC in Slices 1–7 maps to at least one named test.
   - No test reads or writes table keys directly.
   - The existing `apps/backend` tests, the domain tests and `prove-atomic.mjs` still pass (nothing under `apps/` or `packages/` changed except CI and turbo config).
-  - Commit is `test(api): failing suite for offers, pickups, threads, needs, claims, auth`, pushed.
+  - Commit is `test(api): failing suite for offers, pickups, threads, needs, claims, auth` (committed locally as fab3c70).
 
 ## Slice 1: A donor offers items (floored ≥ excellent: authorization)
 
@@ -283,6 +285,87 @@ Conventional commits, the developer as author, trailer `Co-Authored-By: Claude O
   - Mock mode still works with no env set.
   - No token in localStorage other than the ID token, cleared on sign out.
   - Every toast shows the API message.
+
+## Slice 8 addendum: local live mode without Cognito
+
+Live mode must also run locally with no Cognito, for the Slice 11 browser tests. Add `NEXT_PUBLIC_AUTH_MODE` with two values:
+- `demo`: the login form sends `Authorization: Demo role:id[:placeId]`. The id is derived from the email; `placeId` comes from the place the account registered or claimed, which the API returns.
+- `cognito`: the `cognito.ts` flow.
+
+## Slice 9: Team accounts only by the team (floored ≥ excellent: auth)
+
+- **ACs.** Spec Slice 9.
+- **Structure.**
+  - `apps/web/components/auth/AuthForms.tsx`: `RegisterForm` passes the role list without `coordinator`; `LoginForm` keeps all four.
+  - `auth/presignup.ts`: when `event.triggerSource === "PreSignUp_AdminCreateUser"`, allow a missing `custom:role`. The team creates admins with `aws cognito-idp admin-create-user` and then `admin-add-user-to-group --group-name coordinator`, and the role comes from the group.
+  - `docs/08-backend.md`: both commands, plus the local way (the Demo header `coordinator:<id>`).
+- **Test strategy.**
+  - Add to `tests/api/auth.test.mjs` a presignup case: an AdminCreateUser event with no role is allowed, and a self sign-up with no role is refused.
+  - The web change is verified in Slice 11's browser test (no team option on `/register`).
+- **Build tier.** excellent (floored).
+- **Quality checks.** No register path offers or accepts coordinator. Login still lists the team.
+
+## Slice 10: Place pin and photo on S3 (floored ≥ excellent: authorization)
+
+- **ACs.** Spec Slice 10.
+- **Decisions.**
+  - Local S3 is **Adobe S3Mock** (`adobe/s3mock`, Apache-2.0, port 9090, path-style; it accepts presigned URLs but does not check their signatures). LocalStack is out: since March 2026 it needs an auth token. Pin the image tag to the latest 4.x.
+  - The bucket is created at start with env `COM_ADOBE_TESTING_S3MOCK_STORE_INITIAL_BUCKETS=blanket-run-photos`. Confirm this variable name against the image's README when you add the service.
+  - Browser upload CORS is an environment fact. If S3Mock does not return CORS headers for `PUT` from `http://localhost:3001`, add a Next.js rewrite `/s3/:path*` → `http://localhost:9090/:path*` in local live mode and have the API sign URLs against that public base (`S3_PUBLIC_ENDPOINT`).
+  - Real S3: the existing photo bucket in `infra/lib/data-stack.ts` gets a CORS rule (`PUT`, `GET` from the web origin) and stays private. Reads use presigned GET URLs that last 1 hour, generated when the atlas, place and queue responses are built.
+- **New dependencies (the developer asked for S3).** `@aws-sdk/client-s3` and `@aws-sdk/s3-request-presigner` in `apps/backend`, the same AWS SDK v3 family already used.
+- **Structure.**
+  - `apps/backend/src/photos/service.ts`:
+    - `uploadUrl(actor, orgId, input: { contentType: "image/jpeg"|"image/png"|"image/webp"; size: number }): Promise<{ url: string; key: string; expiresIn: number }>`, using `PutObjectCommand` with ContentType and ContentLength signed, 300 s expiry, key `orgs/<orgId>/<uuid>.<ext>`.
+    - `attachPhoto(actor, orgId, key): Promise<void>`: checks the key prefix matches the org and that the object exists (HeadObject), then sets `photoKey` on `ORG#id`.
+    - `photoUrl(key): Promise<string>`: presigned GET.
+  - Config: `PHOTO_BUCKET`, `S3_ENDPOINT` (local only), `S3_PUBLIC_ENDPOINT` (optional).
+  - Router: `POST orgs/:id/photo/upload-url` and `POST orgs/:id/photo` (both need a login; `actsFor(orgId)` or coordinator, else FORBIDDEN). Type or size outside the limits (5 MB) → `INVALID`.
+  - Org signup and claim schemas: `lat` and `lon` become required (a place cannot submit without a pin).
+  - `orgs/service.ts` atlas, place and queue responses include `photoUrl` when `photoKey` is set.
+  - `docker-compose.yml`: service `s3` (S3Mock); backend env `PHOTO_BUCKET`, `S3_ENDPOINT=http://s3:9090`.
+  - `apps/web`:
+    - `OrgForm.tsx` gets a pin step: a small MapLibre map with a draggable marker. It is centred by GPS or by the existing `AreaSearch` combobox, and the submit is blocked until the pin is set.
+    - A photo step: a file input (accept jpeg, png, webp, max 5 MB, with a preview), upload by `fetch(url, { method: "PUT" })` and then attach.
+    - `PlaceCard`, `PlaceDetail` and `ReviewQueue` render `photoUrl` with `next/image` (`unoptimized` for presigned URLs) and fall back to `PlaceArt`.
+    - In mock mode, keep the photo as an object URL in the demo store so the screens look the same.
+- **Test strategy.**
+  - New `tests/api/photos.test.mjs` with the harness starting S3Mock through `S3_ENDPOINT` (`docker compose up -d s3`):
+    - an upload URL for an own place
+    - FORBIDDEN for another place
+    - INVALID type and size
+    - attach after a real PUT to the URL
+    - the atlas then shows `photoUrl`
+    - signup without lat and lon gives INVALID
+  - Write the tests first and commit them red, in their own commit, then green.
+- **Build tier.** best (floored; new dependency, infra, web).
+- **Quality checks.**
+  - The API never receives file bytes.
+  - The bucket stays private.
+  - Keys are scoped to the org prefix.
+  - Mock mode still works.
+  - `docker compose up` brings up `s3`.
+
+## Slice 11: Playwright end-to-end
+
+- **ACs.** Spec Slice 11.
+- **Decisions.**
+  - `@playwright/test` as a root dev dependency (the developer asked for it), Chromium only.
+  - `e2e/` at the repo root, `playwright.config.ts` at the root.
+  - Two `webServer` entries:
+    - the backend via `node --experimental-strip-types apps/backend/src/local.ts` on port 3004, with `AUTH_MODE=demo`, `DYNAMODB_ENDPOINT=http://127.0.0.1:8000`, a fresh `TABLE_NAME=e2e-<timestamp>` created and seeded on start, and `S3_ENDPOINT=http://127.0.0.1:9090`
+    - the web via `pnpm --filter web exec next dev -p 3003`, with `NEXT_PUBLIC_USE_MOCK=false`, `NEXT_PUBLIC_API_URL=http://127.0.0.1:3004/api` and `NEXT_PUBLIC_AUTH_MODE=demo`
+  - Do not touch the dev server on 3001 or the Docker backend on 3002.
+  - Projects: `phone` (390×844) and `desktop` (1440×900).
+  - Root script `test:e2e`.
+  - CI: add a job after `api-tests` if it fits in the time; otherwise local only, noted in docs.
+- **Structure.** `e2e/fixtures.ts`: `loginAs(page, role, email)`, `registerPlace(page, { pin, photoPath })`, one fixture photo under `e2e/fixtures/` (reuse a CC0 image from `apps/web/public/images/auth/`). Specs: `place-onboarding.spec.ts`, `donor-offer.spec.ts`, `driver-pickup.spec.ts`, `driver-delivery.spec.ts`.
+- **Test strategy.** Locate by role and accessible name; no CSS selectors. One flow per spec.
+- **Build tier.** excellent.
+- **Quality checks.**
+  - `pnpm test:e2e` is green on both projects.
+  - No reliance on demo-store state.
+  - Each spec seeds through the UI or API, not shared state.
 
 ## End-of-spec review
 

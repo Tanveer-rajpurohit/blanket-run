@@ -17,7 +17,7 @@ Confirmed by the developer on 2026-12-19.
 | 1 | Where the tests live | New repo-root `tests/api/`: HTTP tests against the local API on DynamoDB Local, run by `pnpm test:api`. Existing service tests stay in `apps/backend/tests/` |
 | 2 | Wire the web app to the API now? | Yes, as the last slice (Slice 8), after the backend is green. Cut it first if time runs out |
 | 3 | Cognito | Real user pool in `infra/`, tokens checked by API Gateway's built-in JWT authorizer. The `Demo` identity header stays for local tests only and is refused by the deployed API |
-| 4 | Commit order | Red commit with all of `tests/api/` (CI fails on purpose), pushed. Then one green commit per slice, then refactor commits, pushed as they land (developer asked for this) |
+| 4 | Commit order | Red commit with all of `tests/api/` (CI fails on purpose), pushed. Then one green commit per slice, then refactor commits. Commits stay local and are pushed together at the end so the team tests everything at once (developer, 2026-12-19) |
 
 ## Findings from the code (doc 09 is stale here)
 
@@ -136,6 +136,40 @@ Confirmed by the developer on 2026-12-19.
 - [ ] The "View the demo as" switcher shows only in mock mode
 - [ ] The README lists one test account per role for judges
 
+## Slice 9: Only the Blanket Run team makes team accounts
+
+Added by the developer on 2026-12-19.
+
+- [ ] The register page offers donor, driver and place only; "Blanket Run team" is not a choice
+- [ ] The login page still lets a team member log in
+- [ ] A team account is made by the team: locally by a seeded admin, on AWS by adding a user to the Cognito `coordinator` group; `docs/08-backend.md` shows the exact commands
+- [ ] Registering through the API with the coordinator role is refused (covered by Slice 7's sign-up check)
+
+## Slice 10: A place pins its location and uploads a photo
+
+Added by the developer on 2026-12-19.
+
+- [ ] Adding or claiming a place cannot be sent without a map pin, set by GPS or by placing it on the map
+- [ ] Adding or claiming a place cannot be sent without a photo of the place (JPEG, PNG or WebP, up to 5 MB)
+- [ ] The photo goes straight from the browser to S3 with a short-lived upload link from the API; the API never handles the file bytes
+- [ ] Only that place's member (or a coordinator) can get an upload link for it; others are refused with `FORBIDDEN`
+- [ ] An upload link for a file type or size outside the limits is refused with `INVALID`
+- [ ] Place cards, place pages and the coordinator queue show the uploaded photo; places without one keep the drawn illustration
+- [ ] Locally the same code runs against an S3-compatible container (LocalStack), started by `docker compose up`
+- [ ] The coordinator sees the pin on a map and the photo before verifying
+
+## Slice 11: Browser tests for the whole product
+
+Added by the developer on 2026-12-19.
+
+- [ ] `pnpm test:e2e` runs Playwright against the web app in live mode on the local Docker backend
+- [ ] A place registers with a pin and a photo, and the team verifies it
+- [ ] A donor offers items, the place accepts, and the donor sees the place's phone
+- [ ] A donor asks for a driver; a driver takes the pickup and marks it collected; the place marks it received and stock rises
+- [ ] A shelter posts a need; a driver takes the delivery, picks it up and finishes with the door code
+- [ ] A wrong door code shows the error under the field
+- [ ] Every test runs at a phone width and a desktop width
+
 ## Cross-cutting (every slice)
 
 - [ ] Existing tests in `apps/backend/tests` and `packages/domain` keep passing
@@ -189,6 +223,7 @@ Commit messages follow conventional commits, the developer as author with the Cl
 - Payments, any inventory beyond blankets and jackets, custom auth (non-goals in `docs/01-problem-and-rules.md`)
 - Rate limiting, and a lockout after repeated wrong door codes (a known risk: a 4-digit code can be guessed; follow-up)
 - Photo stock counting with Bedrock (`POST /stock/analyze`)
+- Fetching photos for public-data places: they are a hand-written list with no image source, so they keep the drawn illustration
 - WebSocket or push updates; screens refetch
 - Read receipts, editing or deleting chat messages
 - Paging on any list (tonight's volumes are small)
