@@ -3,7 +3,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useRef, useState } from "react";
 import type { GeoJSONSource, Map as MapLibreMap, Marker } from "maplibre-gl";
 import type { LatLon, ZoomLevel } from "@repo/domain";
-import { frostify, ice, mapStyleUrl } from "@/lib/frost-style";
+import { fetchStreets, frostify, groundStyle, ice } from "@/lib/frost-style";
 import { paintMark, type IceMark } from "./marks";
 
 /** Map zoom where the view changes from cities, to districts, to single places. */
@@ -28,6 +28,8 @@ interface Props {
   selectedPlaceId: string | null;
   route: { from: LatLon; to: LatLon } | null;
   you: LatLon | null;
+  /** How far around the visitor the list looks, drawn as a circle. */
+  reachKm: number | null;
   command: CameraCommand | null;
   /** Space the header and controls cover, so fits keep places visible. */
   padding: { top: number; bottom: number; left: number; right: number };
@@ -38,6 +40,14 @@ interface Props {
 
 const DELHI: [number, number] = [77.209, 28.6139];
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** A circle on the ground, as a ring of points. */
+const ring = (c: LatLon, km: number): [number, number][] =>
+  Array.from({ length: 73 }, (_, i) => {
+    const a = (i / 72) * 2 * Math.PI;
+    const dLat = km / 111.2;
+    return [c.lon + (dLat * Math.cos(a)) / Math.cos((c.lat * Math.PI) / 180), c.lat + dLat * Math.sin(a)];
+  });
 
 /** A gentle arc between two places, like a hand-drawn run. */
 function arc(a: LatLon, b: LatLon, steps = 48): [number, number][] {
@@ -60,14 +70,23 @@ const line = (coords: [number, number][]) => ({
   geometry: { type: "LineString" as const, coordinates: coords },
 });
 
-export default function IceMap({ marks, warmth, selectedPlaceId, route, you, command, padding, onCamera, onActivate, onError }: Props) {
+export default function IceMap({ marks, warmth, selectedPlaceId, route, you, reachKm, command, padding, onCamera, onActivate, onError }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const markerLib = useRef<typeof import("maplibre-gl") | null>(null);
   const markers = useRef(new Map<string, { marker: Marker; el: HTMLButtonElement }>());
+  const doneCommand = useRef(0);
   const youMarker = useRef<Marker | null>(null);
   const latest = useRef({ marks, onActivate, onCamera, onError });
-  const [ready, setReady] = useState(false);
+  // Counts styles loaded: 0 is not ready, and each new style needs its own layers and data again.
+  const [ready, setReady] = useState(0);
+  const [streetsFailed, setStreetsFailed] = useState(false);
+  const loadStreets = useRef(() => {
+    setStreetsFailed(false);
+    fetchStreets()
+      .then((style) => mapRef.current?.setStyle(style, { diff: false }))
+      .catch(() => setStreetsFailed(true));
+  });
   const [zoom, setZoom] = useState(zoomForLevel.city);
 
   useEffect(() => {
@@ -83,10 +102,10 @@ export default function IceMap({ marks, warmth, selectedPlaceId, route, you, com
       markerLib.current = lib;
       map = new lib.Map({
         container: box.current,
-        style: mapStyleUrl(),
+        style: groundStyle(),
         center: DELHI,
         zoom: zoomForLevel.city,
-        minZoom: 7,
+        minZoom: 4,
         maxZoom: 17,
         attributionControl: { compact: true },
         dragRotate: false,
@@ -125,6 +144,9 @@ export default function IceMap({ marks, warmth, selectedPlaceId, route, you, com
           },
           firstLabel,
         );
+        m.addSource("reach", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+        m.addLayer({ id: "reach-fill", type: "fill", source: "reach", paint: { "fill-color": "#1f5f8b", "fill-opacity": 0.07 } }, firstLabel);
+        m.addLayer({ id: "reach-edge", type: "line", source: "reach", paint: { "line-color": "#1f5f8b", "line-width": 1.5, "line-opacity": 0.6 } }, firstLabel);
         m.addSource("route", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
         m.addLayer({
           id: "route",
@@ -133,15 +155,15 @@ export default function IceMap({ marks, warmth, selectedPlaceId, route, you, com
           layout: { "line-cap": "round", "line-join": "round" },
           paint: { "line-color": ice.ink, "line-width": 3, "line-dasharray": [0.1, 2.2] },
         });
-        setReady(true);
+        setReady((n) => n + 1);
         report();
       });
       map.on("moveend", report);
       map.on("error", (e) => {
-        // Tile hiccups are retried by MapLibre; only a style that never loads is fatal.
-        if (!map!.isStyleLoaded() && !map!.loaded()) latest.current.onError();
+        // A missing tile leaves a gap in the streets; the pins still stand.
         console.warn("Map:", e.error?.message);
       });
+      loadStreets.current();
     }).catch(() => latest.current.onError());
     const store = markers.current;
     return () => {
@@ -230,17 +252,31 @@ export default function IceMap({ marks, warmth, selectedPlaceId, route, you, com
     youMarker.current?.remove();
     youMarker.current = null;
     if (!you) return;
+    // MapLibre positions the wrapper; the dot and its label sit inside.
     const el = document.createElement("div");
-    el.className = "ice-you";
     el.setAttribute("role", "img");
     el.setAttribute("aria-label", "You are here");
+    el.style.zIndex = "25";
+    const dot = document.createElement("span");
+    dot.className = "ice-you";
+    dot.textContent = "You";
+    el.append(dot);
     youMarker.current = new lib.Marker({ element: el }).setLngLat([you.lon, you.lat]).addTo(map);
   }, [you, ready]);
 
-  // Camera commands from the controller.
+  useEffect(() => {
+    const src = ready ? (mapRef.current?.getSource("reach") as GeoJSONSource | undefined) : undefined;
+    src?.setData({
+      type: "FeatureCollection",
+      features: you && reachKm ? [{ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [ring(you, reachKm)] } }] : [],
+    });
+  }, [you, reachKm, ready]);
+
+  // Camera commands from the controller. Each runs once.
   useEffect(() => {
     const map = mapRef.current;
-    if (!ready || !map || !command) return;
+    if (!ready || !map || !command || doneCommand.current === command.id) return;
+    doneCommand.current = command.id;
     const animate = !reducedMotion();
     if (command.kind === "zoomBy") {
       map.easeTo({ zoom: map.getZoom() + command.delta, duration: animate ? 400 : 0 });
@@ -270,6 +306,12 @@ export default function IceMap({ marks, warmth, selectedPlaceId, route, you, com
   return (
     <div className="ice-map absolute inset-0" role="region" aria-label="Winter map of Delhi NCR">
       <div ref={box} className="h-full w-full" />
+      {streetsFailed && (
+        <p role="status" className="absolute inset-x-0 bottom-28 z-10 mx-auto flex w-fit items-center gap-2 rounded-xl border border-line bg-white px-4 text-sm text-ink shadow-sheet">
+          The streets didn&apos;t load. The pins are still right.
+          <button type="button" onClick={() => loadStreets.current()} className="min-h-11 px-2 font-medium text-ice hover:underline">Try again</button>
+        </p>
+      )}
     </div>
   );
 }

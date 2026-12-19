@@ -1,21 +1,24 @@
 "use client";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { distanceKm, donateMode } from "@repo/domain";
+import { distanceKm, donateMode, nearest } from "@repo/domain";
 import AppShell from "@/components/app/AppShell";
 import { Empty, ItemLine, Skeleton, TextLink } from "@/components/app/ui";
 import { fetchAtlas } from "@/lib/atlas";
-import { headline, howToGive, openNeeds, typeOf, typeWords } from "@/lib/places";
-import { km, untilWords } from "@/lib/words";
+import { areaOf, isListed, openNeeds, typeOf, typeWords } from "@/lib/places";
+import { kmWords, useWhere } from "@/lib/where";
+import { itemWords, km, untilWords } from "@/lib/words";
+import { Pin } from "./NearYou";
+import PlaceCard from "./PlaceCard";
 import PlacePicture from "./PlacePicture";
-import { PlaceCard } from "./Places";
 
 const button = "inline-flex min-h-12 items-center justify-center rounded-xl px-5 font-medium transition-colors duration-150 active:scale-[0.98]";
-const primary = `${button} bg-ice text-white hover:bg-ice-press`;
-const secondary = `${button} border border-ice-soft text-ice hover:border-ice hover:bg-ice-tint`;
+const primary = `${button} bg-lamp text-lamp-ink hover:bg-white`;
+const secondary = `${button} border border-white/30 text-white hover:border-white hover:bg-white/10`;
 
 export default function PlaceDetail({ id }: { id: string }) {
   const { data, isPending } = useQuery({ queryKey: ["atlas"], queryFn: fetchAtlas });
+  const where = useWhere((s) => s.where);
   const org = data?.orgs.find((o) => o.id === id);
 
   if (isPending) return <AppShell wide title="Loading place" hideTitle><Skeleton lines={4} /></AppShell>;
@@ -27,103 +30,77 @@ export default function PlaceDetail({ id }: { id: string }) {
     );
 
   const mode = donateMode(org);
-  const shelter = typeOf(org) === "shelter";
-  const checked = org.status === "VERIFIED";
-  const needs = openNeeds(org);
-  const ready = org.stock.filter((s) => s.qty > 0);
-  const line = headline(org);
-  const nearby = data!.orgs
-    .filter((o) => o.id !== org.id)
-    .map((o) => ({ o, d: distanceKm(org, o) }))
-    .sort((a, b) => a.d - b.d)
-    .slice(0, 3);
-  const giveAt = data!.orgs
-    .filter((o) => donateMode(o) === "request")
-    .sort((a, b) => distanceKm(org, a) - distanceKm(org, b))[0];
+  const isShelter = typeOf(org) === "shelter";
+  const isChecked = org.status === "VERIFIED";
+  const [first, ...alsoNeeded] = openNeeds(org);
+  const held = org.stock.filter((s) => s.qty > 0);
+  const others = data!.orgs.filter((o) => o.id !== org.id && isListed(o));
+  const nearby = nearest(org, others, { limit: 4 });
+  const giveAt = nearest(org, others.filter((o) => donateMode(o) === "request"), { limit: 1 })[0];
   const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${org.lat},${org.lon}`;
 
   return (
-    <AppShell wide title={org.name} hideTitle>
-      <Link href="/places" className="mb-8 inline-flex min-h-10 items-center text-sm text-ink-muted hover:text-ice">← All places</Link>
-      <div className="grid items-start gap-8 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
-        <div className="lg:sticky lg:top-24">
-          <div className="overflow-hidden rounded-xl">
-            <PlacePicture org={org} state={!checked ? "frost" : line.tone === "ember" ? "warm" : "lit"} />
-          </div>
-          {!org.photoUrl && <p className="mt-4 text-xs leading-relaxed text-ink-muted">
-            {shelter ? "Lit windows mean the shelter is open tonight. A warm glow means it's short of items." : "Folded blankets show what's ready to go to a shelter."}
-          </p>}
-        </div>
-        <div className="min-w-0">
-          <p className="mb-4 font-mono text-xs tracking-wide text-ink-muted">{typeWords(org).toUpperCase()} · {org.city.toUpperCase()}</p>
-          <h1 className="mb-4 text-4xl font-normal tracking-tight text-ink lg:text-[44px]">{org.name}</h1>
-          <p className={`mb-6 text-2xl ${line.tone === "ember" ? "text-ember" : line.tone === "ice" ? "text-ice" : "text-ink-muted"}`}>{line.text}</p>
+    <AppShell night bleed title={org.name} hideTitle>
+      <div className="bg-night px-5 pt-6 pb-14 text-white lg:px-[4vw] lg:pt-8 lg:pb-20">
+        <Link href="/places" className="mb-4 inline-flex min-h-11 items-center text-sm text-snow-on-ink hover:text-white">← All places</Link>
+        <div className="grid items-center gap-8 lg:grid-cols-[1.15fr_1fr] lg:gap-16">
+          <figure>
+            <div className="relative aspect-[4/3] overflow-hidden rounded-2xl"><PlacePicture org={org} eager sizes="(min-width: 1024px) 50vw, 100vw" /></div>
+            {!org.photoUrl && <figcaption className="mt-3 text-sm text-snow-on-ink">A stock photo. {org.name} hasn&apos;t added its own yet.</figcaption>}
+          </figure>
+          <div className="min-w-0">
+            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-lg font-medium"><span className="text-lamp"><Pin size={22} /></span>{areaOf(org)}{where && <span className="font-normal text-snow-on-ink">{kmWords(distanceKm(where, org))}</span>}</p>
+            <h1 className="mt-3 text-4xl leading-[1.05] font-medium tracking-[-0.03em] lg:text-[3.4rem]">{org.name}</h1>
+            <p className="mt-3 text-snow-on-ink">{typeWords(org)}. {isChecked ? "Verified by our team." : org.status === "PENDING" ? "Our team is checking it." : "Not checked by our team yet."}</p>
 
-          <dl className="my-6 text-sm [&>div]:flex [&>div]:justify-between [&>div]:gap-6 [&>div]:border-b [&>div]:border-line [&>div]:py-3 [&_dd]:text-right [&_dt]:text-ink-muted">
-            <div><dt>Area</dt><dd className="text-ink">{org.district}, {org.city}</dd></div>
-            <div><dt>Address</dt><dd className="text-ink">{org.address}</dd></div>
-            <div><dt>How to give</dt><dd className="text-ink">{howToGive(org)}</dd></div>
-            <div><dt>Verified by our team</dt><dd className={checked ? "font-medium text-moss" : "text-ink-muted"}>{checked ? "Yes" : org.status === "PENDING" ? "Being verified" : "Not yet"}</dd></div>
-          </dl>
+            {first && (
+              <section aria-labelledby="needs-h">
+                <h2 id="needs-h" className="sr-only">Needed tonight</h2>
+                <p className="run-note font-story">
+                  <span className="run-note-count tabular-nums">{first.open}</span>
+                  <span className="run-note-what">{itemWords(first.kind, first.size, first.open)}, {untilWords(first.neededBy)}</span>
+                </p>
+                {alsoNeeded.length > 0 && <p className="mt-8 text-lg text-lamp">Also {alsoNeeded.map((n) => `${n.open} ${itemWords(n.kind, n.size, n.open)} ${untilWords(n.neededBy)}`).join(", ")}.</p>}
+              </section>
+            )}
 
-          {needs.length > 0 && (
-            <section aria-labelledby="needs-h" className="my-8">
-              <h2 id="needs-h" className="text-base font-medium text-ink">Needed tonight</h2>
-              <ul className="divide-y divide-line">
-                {needs.map((n) => <ItemLine key={n.id} kind={n.kind} size={n.size} qty={n.open} tone="ember" aside={`needed ${untilWords(n.neededBy)}`} />)}
-              </ul>
-            </section>
-          )}
-          {ready.length > 0 && (
-            <section aria-labelledby="ready-h" className="my-8">
-              <h2 id="ready-h" className="text-base font-medium text-ink">Ready to deliver from here</h2>
-              <ul className="divide-y divide-line">
-                {ready.map((s) => <ItemLine key={`${s.kind}:${s.size}`} kind={s.kind} size={s.size} qty={s.qty} />)}
-              </ul>
-            </section>
-          )}
+            {mode === "none" && isShelter && <p className="mt-9 max-w-[46ch] text-[#d3dde8]">This shelter can&apos;t take blankets at the gate. Give at a drop point, and a driver brings them here.</p>}
+            {mode === "request" && <p className="mt-9 max-w-[46ch] text-[#d3dde8]">Tell them what you can bring. When they say yes, you get their phone number to plan the drop-off.</p>}
+            {mode === "walk-in" && <p className="mt-9 max-w-[46ch] text-[#d3dde8]">You can&apos;t plan a drop-off here through the app until our team has checked it, but you can walk in with what you have.</p>}
 
-          {mode === "request" && (
-            <div className="grid gap-3 border-t border-line pt-6">
-              <p className="text-sm leading-7 text-ink-muted">Tell them what you can bring. Once they say yes, you&apos;ll get their phone number to plan the drop-off.</p>
-              <Link href={`/give/${org.id}`} className={primary}>Give blankets or jackets</Link>
+            <div className="mt-5 flex flex-wrap gap-3">
+              {mode === "request" && <Link href={`/give/${org.id}`} className={primary}>Give blankets or jackets</Link>}
+              {mode === "none" && isShelter && giveAt && <Link href={`/give/${giveAt.id}`} className={primary}>Give at {giveAt.name}, {km(giveAt.distanceKm)} away</Link>}
+              {mode === "walk-in" && <a href={mapsUrl} target="_blank" rel="noreferrer" className={primary}>Get directions</a>}
+              {isChecked && isShelter && first && <Link href="/board" className={secondary}>I can drive them here</Link>}
+              <Link href={`/map?place=${org.id}`} className={secondary}>See on map</Link>
             </div>
-          )}
-          {mode === "walk-in" && (
-            <div className="rounded-xl bg-mist p-5 text-sm leading-relaxed">
-              <h2 className="mb-2 text-base font-medium text-ink">Walk in to give</h2>
-              <p className="text-ink-muted">Our team hasn&apos;t checked this place yet, so you can&apos;t arrange a drop-off here. You can still take items there yourself.</p>
-              <a href={mapsUrl} target="_blank" rel="noreferrer" className={`${secondary} mt-4 bg-white`}>Get directions</a>
-              {org.status === "UNCLAIMED" && (
-                <p className="mt-4 border-t border-line pt-4 text-ink-muted">Do you run this place? <TextLink href={`/orgs/claim/${org.id}`}>Add your details</TextLink></p>
-              )}
-            </div>
-          )}
-          {mode === "none" && shelter && (
-            <div className="rounded-xl bg-mist p-5 text-sm leading-relaxed">
-              <h2 className="mb-2 text-base font-medium text-ink">How to help here</h2>
-              <p className="text-ink-muted">This shelter doesn&apos;t take drop-offs at the gate. Give to a drop point nearby, and a driver brings the items here.</p>
-              {giveAt && (
-                <Link href={`/places/${giveAt.id}`} className={`${primary} mt-4`}>
-                  Give at {giveAt.name}, {km(distanceKm(org, giveAt))} away
-                </Link>
-              )}
-            </div>
-          )}
-          <div className="mt-6 flex flex-wrap gap-3">
-            {checked && shelter && needs.length > 0 && <Link href="/board" className={secondary}>I can deliver here</Link>}
-            <Link href={`/map?place=${org.id}`} className={secondary}>See on map</Link>
-            {mode === "request" && <a href={mapsUrl} target="_blank" rel="noreferrer" className={secondary}>Get directions</a>}
           </div>
         </div>
       </div>
 
-      <div className="mt-20 mb-6 flex items-start justify-between gap-6">
-        <h2 className="text-2xl font-normal text-ink lg:text-[28px]">Nearby places. <span className="block text-ink-muted lg:inline">Within {km(nearby.at(-1)?.d ?? 0)}.</span></h2>
+      <div className="bg-wool px-5 py-14 lg:px-[4vw] lg:py-20">
+        <div className="grid gap-10 lg:grid-cols-2 lg:gap-16">
+          {held.length > 0 && (
+            <section aria-labelledby="ready-h">
+              <h2 id="ready-h" className="text-2xl font-medium text-ink">Waiting here for a driver</h2>
+              <ul className="mt-3 divide-y divide-wool-line border-y border-wool-line">
+                {held.map((s) => <ItemLine key={`${s.kind}:${s.size}`} kind={s.kind} size={s.size} qty={s.qty} />)}
+              </ul>
+            </section>
+          )}
+          <section aria-labelledby="find-h">
+            <h2 id="find-h" className="text-2xl font-medium text-ink">Finding it</h2>
+            <p className="mt-3 text-lg text-ink">{org.address}</p>
+            {mode !== "walk-in" && <p className="mt-2"><a href={mapsUrl} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center font-medium text-ice underline decoration-ice-soft underline-offset-4 hover:decoration-ice">Get directions</a></p>}
+            {org.status === "UNCLAIMED" && <p className="mt-2 text-ink-muted">Do you run this place? <TextLink href={`/orgs/claim/${org.id}`}>Add your details</TextLink></p>}
+          </section>
+        </div>
+        <h2 className="mt-16 mb-6 text-2xl font-medium text-ink lg:text-3xl">Close to {org.name}</h2>
+        <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {nearby.map((o) => <li key={o.id} className="flex"><PlaceCard org={o} km={where ? distanceKm(where, o) : undefined} /></li>)}
+        </ul>
       </div>
-      <ul className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
-        {nearby.map(({ o }) => <li key={o.id} className="flex"><PlaceCard org={o} /></li>)}
-      </ul>
     </AppShell>
   );
 }

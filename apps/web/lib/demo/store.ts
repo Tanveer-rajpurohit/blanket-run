@@ -409,8 +409,8 @@ export const useDemo = create<DemoState>()(
     {
       // Separate keys, so switching modes never shows demo data as live.
       name: isMockMode() ? "blanket-run-demo" : "blanket-run-live",
-      version: 3,
-      // Older demo state (v1 review messages by orgId, v2 without the seeded pickup) is simply reseeded.
+      version: 4,
+      // Older demo state (v1 review messages by orgId, v2 without the seeded pickup, v3 with more places) is simply reseeded.
       migrate: () => (isMockMode() ? { session: null, ...seedState() } : { session: null }),
       storage: createJSONStorage(() => localStorage),
       // Rehydrated after mount (DemoProvider) so the first client render matches the server.

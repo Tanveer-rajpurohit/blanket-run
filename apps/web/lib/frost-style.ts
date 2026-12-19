@@ -1,4 +1,4 @@
-import type { Map as MapLibreMap } from "maplibre-gl";
+import type { Map as MapLibreMap, StyleSpecification } from "maplibre-gl";
 
 /**
  * Base map. OpenFreeMap needs no key, for local and Docker runs. On AWS set
@@ -59,6 +59,25 @@ function iceTile(size = 96): ImageData {
     g.stroke();
   }
   return g.getImageData(0, 0, size, size);
+}
+
+/** Bare ground, so pins can show before the streets arrive. */
+export const groundStyle = (): StyleSpecification => ({
+  version: 8,
+  sources: {},
+  layers: [{ id: "background", type: "background", paint: { "background-color": ice.land } }],
+});
+
+/** The street style. The map server sometimes leaves a request hanging, so each try is cut short and repeated. */
+export async function fetchStreets(tries = 3): Promise<StyleSpecification> {
+  try {
+    const res = await fetch(mapStyleUrl(), { signal: AbortSignal.timeout(5000) });
+    if (!res.ok) throw new Error(`Map style: ${res.status}`);
+    return (await res.json()) as StyleSpecification;
+  } catch (e) {
+    if (tries <= 1) throw e;
+    return fetchStreets(tries - 1);
+  }
 }
 
 type Paint = Record<string, unknown>;

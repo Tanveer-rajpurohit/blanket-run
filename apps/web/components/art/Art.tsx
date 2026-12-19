@@ -12,11 +12,6 @@ const COS = 0.866;
 const iso = (x: number, y: number, z: number, cx = 200, cy = 212): P => [cx + (x - y) * COS, cy + (x + y) * 0.5 - z];
 const pts = (ps: P[]) => ps.map(([a, b]) => `${a.toFixed(1)},${b.toFixed(1)}`).join(" ");
 
-function hash(s: string) {
-  let h = 2166136261;
-  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
-  return h >>> 0;
-}
 const pick = <T,>(list: readonly T[], seed: number, salt: number) => list[(seed >>> salt) % list.length]!;
 
 /** A box's three visible faces: top, left (y = y + d), right (x = x + w). */
@@ -31,21 +26,14 @@ function Box({ x, y, z, w, d, h, top, left, right, stroke }: { x: number; y: num
   );
 }
 
-const flakes = (seed: number, n: number) =>
-  Array.from({ length: n }, (_, i) => {
-    const r = hash(`${seed}:${i}`);
-    return <circle key={i} cx={20 + (r % 360)} cy={14 + ((r >>> 9) % 120)} r={1.2 + ((r >>> 17) % 3) * 0.6} fill="#fff" opacity={0.9} />;
-  });
-
 const WALLS = [
   ["#E4D3BC", "#CDB89C"],
   ["#D3DEE6", "#B5C6D2"],
   ["#E8D2C4", "#D0B4A2"],
   ["#D7E2D8", "#B9CBBC"],
 ] as const;
-const GROUNDS = ["#E6F0F7", "#EEF3F6", "#E9EFF4", "#E8F1F0"] as const;
 
-export type PlaceArtState = "warm" | "lit" | "frost";
+type PlaceArtState = "warm" | "lit" | "frost";
 
 /** A night shelter: snowed roof, windows lit warm when it's short of items tonight. */
 function Shelter({ seed, state, glowId }: { seed: number; state: PlaceArtState; glowId: string }) {
@@ -86,59 +74,11 @@ function Shelter({ seed, state, glowId }: { seed: number; state: PlaceArtState; 
   );
 }
 
-const BLANKETS = ["#9FC6DC", "#F0B37E", "#A9CBB7", "#E7B7A8", "#5F7F98", "#F4E3B5"] as const;
 const shade = (hex: string, f: number) => {
   const n = parseInt(hex.slice(1), 16);
   const c = (v: number) => Math.max(0, Math.min(255, Math.round(v * f)));
   return `rgb(${c(n >> 16)} ${c((n >> 8) & 255)} ${c(n & 255)})`;
 };
-
-/** A drop point: a wooden crate with folded blankets stacked on it. */
-function DropPoint({ seed, state }: { seed: number; state: PlaceArtState }) {
-  const layers = 3 + (seed % 3);
-  return (
-    <g opacity={state === "frost" ? 0.7 : 1}>
-      <Box x={-62} y={-44} z={0} w={124} d={88} h={56} top="#D9B98F" left="#C9A273" right="#B38B5E" />
-      {[12, 28, 44].map((z) => (
-        <polyline key={z} points={pts([iso(-62, 44.5, z), iso(62, 44.5, z)])} stroke="#A57F55" strokeWidth={1.4} />
-      ))}
-      {Array.from({ length: layers }, (_, i) => {
-        const col = pick(BLANKETS, seed, i * 4 + 1);
-        const off = ((seed >>> (i * 3)) % 9) - 4;
-        return (
-          <g key={i}>
-            <Box x={-52 + off} y={-36} z={56 + i * 15} w={104} d={72} h={15} top={shade(col, 1.06)} left={col} right={shade(col, 0.85)} />
-            <polyline points={pts([iso(-52 + off, 36.5, 56 + i * 15 + 7.5), iso(52 + off, 36.5, 56 + i * 15 + 7.5)])} stroke={shade(col, 0.78)} strokeWidth={1} strokeDasharray="3 4" />
-          </g>
-        );
-      })}
-      <ellipse cx={iso(-70, 50, 0)[0]} cy={iso(-70, 50, 0)[1]} rx={28} ry={7} fill="#fff" />
-    </g>
-  );
-}
-
-export function PlaceArt({ id, kind, state, label }: { id: string; kind: "shelter" | "point"; state: PlaceArtState; label: string }) {
-  const seed = hash(id);
-  const ground = pick(GROUNDS, seed, 7);
-  // One gradient per card: ids must be unique in the page.
-  const glowId = `glow-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
-  return (
-    <div className="aspect-[4/3] w-full overflow-hidden" style={{ background: ground }}>
-      <svg viewBox="0 0 400 300" role="img" aria-label={label} className="size-full transition-transform duration-300 motion-safe:group-hover:scale-[1.03] motion-reduce:transition-none">
-        <defs>
-          <radialGradient id={glowId}>
-            <stop offset="0" stopColor="#F0B37E" stopOpacity={0.55} />
-            <stop offset="1" stopColor="#F0B37E" stopOpacity={0} />
-          </radialGradient>
-        </defs>
-        <ellipse cx={200} cy={250} rx={150} ry={26} fill="#fff" opacity={0.85} />
-        {kind === "shelter" ? <Shelter seed={seed} state={state} glowId={glowId} /> : <DropPoint seed={seed} state={state} />}
-        {flakes(seed, 14)}
-        {state === "frost" && <rect width={400} height={300} fill="#F2F7FA" opacity={0.35} />}
-      </svg>
-    </div>
-  );
-}
 
 const ITEM_GROUND: Record<string, string> = {
   "blanket:adult": "#E6F0F7",

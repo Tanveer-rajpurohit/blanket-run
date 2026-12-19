@@ -1,10 +1,11 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { areaLabel, nearestArea, useWhere } from "@/lib/where";
-import { useRouter } from "next/navigation";
+import { RADII, currentPosition, useWhere } from "@/lib/where";
+import { useHydrated } from "@/components/app/DemoProvider";
+import { useLocate } from "@/components/places/NearYou";
 import { useQuery } from "@tanstack/react-query";
-import { defaultView, distanceKm, nearest, screenClusters, type LatLon, type ZoomLevel } from "@repo/domain";
+import { distanceKm, nearest, screenClusters, type LatLon, type ZoomLevel } from "@repo/domain";
 import BrandMark from "@/components/ui/BrandMark";
 import { fetchAtlas, toDropPoints, toMapPlaces, toNeeds } from "@/lib/atlas";
 import type { AtlasOrg } from "@/lib/atlas-data";
@@ -13,9 +14,17 @@ import MapKey, { AccountLink } from "./MapKey";
 import IceMap, { levelForZoom, zoomForLevel, type Camera, type CameraCommand } from "./IceMap";
 import type { IceMark } from "./marks";
 
-const FALLBACK = { fallbackCity: "Delhi", maxKm: 60 };
+const HOME_CITY = "Delhi";
+/** Further than this from every city we cover, the map is looking at somewhere else. */
+const REGION_KM = 60;
 const REGION_NAME = "Delhi NCR";
 const PADDING = { top: 120, bottom: 48, left: 16, right: 80 };
+/** The corners of a circle, for framing it. */
+const around = (p: LatLon, km: number): LatLon[] => {
+  const dLat = km / 111.2;
+  const dLon = dLat / Math.cos((p.lat * Math.PI) / 180);
+  return [{ lat: p.lat - dLat, lon: p.lon - dLon }, { lat: p.lat + dLat, lon: p.lon + dLon }];
+};
 /** Marks closer than this on screen are grouped, so none ever overlap. */
 const MARK_GAP_PX = 88;
 
@@ -24,16 +33,6 @@ type CommandInput =
   | { kind: "fit"; points: LatLon[]; minZoom: number; maxZoom: number }
   | { kind: "fly"; to: LatLon; zoom: number }
   | { kind: "zoomBy"; delta: number };
-
-function getPosition(): Promise<LatLon> {
-  return new Promise((resolve, reject) =>
-    navigator.geolocation.getCurrentPosition(
-      (p) => resolve({ lat: p.coords.latitude, lon: p.coords.longitude }),
-      reject,
-      { enableHighAccuracy: false, timeout: 8000, maximumAge: 300_000 },
-    ),
-  );
-}
 
 /** For a shelter with an open need, the nearest verified drop point holding that item. */
 function suggestedRoute(org: AtlasOrg, orgs: readonly AtlasOrg[]) {
@@ -51,16 +50,19 @@ export default function WinterMap({ initialPlaceId = null }: { initialPlaceId?: 
   const [camera, setCamera] = useState<Camera>({ zoom: zoomForLevel.city, center: { lat: 28.6139, lon: 77.209 } });
   const [command, setCommand] = useState<CameraCommand | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(initialPlaceId);
-  const saved = useWhere((st) => st.where);
+  const where = useWhere((st) => st.where);
   const setWhere = useWhere((st) => st.set);
-  const router = useRouter();
-  const [you, setYou] = useState<LatLon | null>(() => (saved?.source === "gps" ? { lat: saved.lat, lon: saved.lon } : null));
-  const [locating, setLocating] = useState<"idle" | "busy" | "denied">("idle");
+  const hydrated = useHydrated();
+  // Every distance starts here. It only changes when the visitor says where they are, never when the map moves.
+  const you = useMemo<LatLon | null>(() => (where ? { lat: where.lat, lon: where.lon } : null), [where]);
+  const framedFor = useRef<string | null>(null);
+  const { busy: isLocating, isDenied, locate } = useLocate(() => {
+    setSelectedId(null);
+    framedFor.current = ""; // the same spot again still brings the map back to it
+  });
   const [mapFailed, setMapFailed] = useState(false);
-  // Without the visitor's location we measure from the map centre, so start wide.
-  const [radiusKm, setRadiusKm] = useState(10);
+  const [pickedKm, setPickedKm] = useState<number | null>(null);
   const commandId = useRef(0);
-  const framed = useRef(false);
 
   const send = useCallback((c: CommandInput) => setCommand({ ...c, id: ++commandId.current }), []);
 
@@ -74,48 +76,37 @@ export default function WinterMap({ initialPlaceId = null }: { initialPlaceId?: 
     [orgs],
   );
 
-  // Frame the visitor's city once data arrives: their location if already allowed, else Delhi.
+  // Until a distance is picked: the shortest one that reaches both a shelter and somewhere to give.
+  const radiusKm = useMemo(() => {
+    if (pickedKm || !you) return pickedKm ?? RADII.at(-1)!;
+    const reaches = (km: number, test: (o: AtlasOrg) => boolean) => orgs.some((o) => test(o) && distanceKm(you, o) <= km);
+    return RADII.find((km) => reaches(km, (o) => o.housesPeople) && reaches(km, (o) => o.takesDonations)) ?? RADII.at(-1)!;
+  }, [pickedKm, you, orgs]);
+
+  // Someone who already shared their location isn't asked for it again.
+  const asked = useRef(false);
   useEffect(() => {
-    if (!cities.length || framed.current) return;
-    framed.current = true;
-    const opened = orgs.find((o) => o.id === initialPlaceId);
-    if (opened) return send({ kind: "fly", to: opened, zoom: 14 });
-    const frameCity = (from?: LatLon) => {
-      const city = defaultView(cities, from, FALLBACK).city ?? FALLBACK.fallbackCity;
-      send({ kind: "fit", points: placesIn(city), minZoom: zoomForLevel.city, maxZoom: 12 });
-    };
-    if (!("permissions" in navigator)) return frameCity();
+    if (!hydrated || asked.current || !("permissions" in navigator)) return;
+    asked.current = true;
+    if (useWhere.getState().where) return;
     navigator.permissions
       .query({ name: "geolocation" })
-      .then(async (status) => {
-        if (status.state !== "granted") return frameCity();
-        const pos = await getPosition();
-        setYou(pos);
-        frameCity(pos);
-      })
-      .catch(() => frameCity());
-  }, [cities, placesIn, send, orgs, initialPlaceId]);
+      .then(async (status) => { if (status.state === "granted") setWhere(await currentPosition()); })
+      .catch(() => undefined);
+  }, [hydrated, setWhere]);
 
-  const locate = useCallback(async () => {
-    setLocating("busy");
-    try {
-      const pos = await getPosition();
-      setYou(pos);
-      setWhere({ ...pos, label: `near ${areaLabel(nearestArea(pos))}`, source: "gps" });
-      setSelectedId(null);
-      send({ kind: "fly", to: pos, zoom: 12.6 });
-      setLocating("idle");
-    } catch {
-      setLocating("denied");
-    }
-  }, [send, setWhere]);
-
-  /** The map's centre becomes "my location", and the list opens sorted nearest first. */
-  const listNearHere = () => {
-    const c = camera.center;
-    setWhere({ lat: c.lat, lon: c.lon, label: `near ${areaLabel(nearestArea(c))}`, source: "map" });
-    router.push("/places#places");
-  };
+  // Frame the circle around the visitor, or Delhi while we don't know where they are.
+  useEffect(() => {
+    if (!hydrated || !orgs.length) return;
+    const key = you ? `${you.lat},${you.lon},${radiusKm}` : "delhi";
+    if (framedFor.current === key) return;
+    const isFirst = framedFor.current === null;
+    framedFor.current = key;
+    const opened = isFirst && orgs.find((o) => o.id === initialPlaceId);
+    if (opened) return send({ kind: "fly", to: opened, zoom: 14 });
+    if (!you) return send({ kind: "fit", points: placesIn(HOME_CITY), minZoom: 10, maxZoom: 12 });
+    send({ kind: "fit", points: around(you, radiusKm), minZoom: 8, maxZoom: 15 });
+  }, [hydrated, orgs, you, radiusKm, placesIn, send, initialPlaceId]);
 
   // Rounded so small pans don't regroup; marks only regroup when the zoom really changes.
   const zoomStep = Math.round(camera.zoom * 4) / 4;
@@ -141,8 +132,7 @@ export default function WinterMap({ initialPlaceId = null }: { initialPlaceId?: 
     };
   }, [camera.center, cities, orgs, level]);
 
-  const origin: LatLon = you ?? camera.center;
-  const originLabel = you ? "you" : (here.district ?? here.city ?? REGION_NAME);
+  const isAway = cities.length > 0 && cities.every((c) => distanceKm(camera.center, c) > REGION_KM);
 
   const selected = orgs.find((o) => o.id === selectedId) ?? null;
   const route = selected ? suggestedRoute(selected, orgs) : null;
@@ -184,6 +174,7 @@ export default function WinterMap({ initialPlaceId = null }: { initialPlaceId?: 
             selectedPlaceId={selectedId}
             route={route}
             you={you}
+            reachKm={you ? radiusKm : null}
             command={command}
             padding={PADDING}
             onCamera={setCamera}
@@ -195,8 +186,8 @@ export default function WinterMap({ initialPlaceId = null }: { initialPlaceId?: 
 
         <header className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-4 p-4 md:p-8">
           <div className="pointer-events-auto rounded-2xl border border-line bg-frost-raised px-4 pt-3 pb-1 shadow-sheet">
-            <Link href="/" className="flex items-center gap-2 text-xl font-medium leading-none tracking-tight text-ink">
-              <BrandMark size={28} />
+            <Link href="/" className="flex items-center gap-2 text-xl font-medium leading-none tracking-tight whitespace-nowrap text-ink">
+              <BrandMark size={28} className="max-sm:hidden" />
               Blanket Run
             </Link>
             <nav aria-label="Map level">
@@ -204,7 +195,7 @@ export default function WinterMap({ initialPlaceId = null }: { initialPlaceId?: 
                 {crumbs.map((c, i) => (
                   <li key={c.label} className="flex items-center gap-2">
                     {i > 0 && <span aria-hidden="true">/</span>}
-                    {i === crumbs.length - 1 ? (
+                    {i === crumbs.length - 1 && !isAway ? (
                       <span aria-current="location" className="inline-flex min-h-11 items-center font-medium text-ink">{c.label}</span>
                     ) : (
                       <button type="button" onClick={() => goTo(c.target)} className="min-h-11 underline decoration-line underline-offset-4 hover:text-ink hover:decoration-ink">
@@ -217,12 +208,8 @@ export default function WinterMap({ initialPlaceId = null }: { initialPlaceId?: 
             </nav>
           </div>
           <div className="pointer-events-auto flex gap-2">
-            <button type="button" onClick={listNearHere} className="hidden min-h-11 items-center gap-2 rounded-xl bg-ice px-4 text-sm font-medium text-white shadow-sheet transition-colors duration-150 hover:bg-ice-press active:scale-[0.98] sm:inline-flex">
-              <svg viewBox="0 0 20 20" width={16} height={16} fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinejoin="round" aria-hidden="true"><path d="M10 18s6-5.2 6-10a6 6 0 1 0-12 0c0 4.8 6 10 6 10Z" /><circle cx={10} cy={8} r={2.2} /></svg>
-              Places near here
-            </button>
-            <Link href="/places" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-frost-raised px-4 text-sm font-medium text-ink shadow-sheet transition-colors duration-150 hover:border-ice hover:bg-ice-tint hover:text-ice active:scale-[0.98]">
-              <svg viewBox="0 0 20 20" width={16} height={16} fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" aria-hidden="true"><path d="M4 5h12M4 10h12M4 15h12" /></svg>
+            <Link href="/places" className="inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-xl border border-line bg-frost-raised px-4 text-sm font-medium text-ink shadow-sheet transition-colors duration-150 hover:border-ice hover:bg-ice-tint hover:text-ice active:scale-[0.98]">
+              <svg viewBox="0 0 20 20" width={16} height={16} fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" aria-hidden="true" className="max-sm:hidden"><path d="M4 5h12M4 10h12M4 15h12" /></svg>
               List view
             </Link>
             <AccountLink />
@@ -244,7 +231,7 @@ export default function WinterMap({ initialPlaceId = null }: { initialPlaceId?: 
         )}
 
         <div className="absolute right-4 bottom-12 z-10 flex flex-col overflow-hidden rounded-xl border border-line bg-frost-raised shadow-sheet md:right-8">
-          <button type="button" onClick={locate} aria-label="Use my location" title="Use my location" disabled={locating === "busy"}
+          <button type="button" onClick={locate} aria-label="Use my location" title="Use my location" disabled={isLocating}
             className="grid size-12 place-items-center border-b border-line text-ink hover:bg-mist active:scale-[0.98] disabled:text-ink-faint">
             <svg viewBox="0 0 24 24" width={20} height={20} fill="none" aria-hidden="true"><circle cx={12} cy={12} r={4} stroke="currentColor" strokeWidth={1.75} /><path d="M12 2v4M12 18v4M2 12h4M18 12h4" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" /></svg>
           </button>
@@ -254,9 +241,9 @@ export default function WinterMap({ initialPlaceId = null }: { initialPlaceId?: 
             className="grid size-12 place-items-center text-2xl leading-none text-ink hover:bg-mist active:scale-[0.98]">−</button>
         </div>
         <MapKey />
-        {locating === "denied" && (
+        {isDenied && (
           <p role="status" className="absolute top-36 left-4 z-10 max-w-[60%] rounded-xl border border-line bg-frost-raised px-3 py-2 text-sm text-ink shadow-sheet md:left-8">
-            Location is off. You can still move the map and tap places.
+            Your browser didn&apos;t share a location. Type your area in the list instead.
           </p>
         )}
       </section>
@@ -265,10 +252,9 @@ export default function WinterMap({ initialPlaceId = null }: { initialPlaceId?: 
         orgs={orgs}
         dropPoints={toDropPoints(orgs)}
         needs={toNeeds(orgs)}
-        origin={origin}
-        originLabel={originLabel}
+        you={you}
         radiusKm={radiusKm}
-        onRadius={setRadiusKm}
+        onRadius={setPickedKm}
         selected={selected}
         route={route}
         onFocus={focusOrg}

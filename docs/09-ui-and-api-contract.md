@@ -150,10 +150,12 @@ Local runs use OpenFreeMap (no key). Production sets
 - Type: Figtree for text, Livvic for headings, Geist Mono for codes and small labels (all SIL Open Font License), loaded with `next/font`.
 - Snowfall: `components/app/Snowfall.tsx`, mounted once in the root layout (hidden on `/map`, `/login`, `/register`).
   A WebGL point field behind the content (position computed in the vertex shader, one draw call),
-  near flakes on a 2D canvas, and a drift along the bottom edge drawn by a fragment shader from a
+  near flakes on a 2D canvas, and, behind the content, a drift along the bottom edge drawn by a fragment shader from a
   height map. Flakes raise the drift; moving the pointer through it ploughs the snow aside.
   Reduced motion: a still drift only. Paused when the tab is hidden.
-- Illustrations: each place gets a shelter or drop-point scene drawn in code; lit windows mean open, a warm glow means short tonight, pale means not checked yet. Role cards on login use the same style.
+- Places: shelters first on a night band, drop points after it on a pale wool band, so the two never read as one list. `/give` lists only the places that take offers.
+- Location: distances and the "within N km" choices appear only once the visitor shares a location or picks an area (`lib/where.ts`). They are measured from that spot, never from the map centre.
+- Place photos: a place's own photo, or a stock photo picked in `lib/place-photos.ts`. The place page says when it is a stock photo, and the review queue never shows one. Role cards on login are drawn in code.
 - Photos (`public/images/auth/`, all CC0): the login and register panel, the home "Add your place" band, the give success screen, and empty states.
 
 ## Credits
@@ -162,5 +164,6 @@ Local runs use OpenFreeMap (no key). Production sets
 |---|---|
 | Figtree, Livvic, Geist Mono | SIL Open Font License 1.1 |
 | Login photos in `public/images/auth/` (lamps in snow, mug and knit cap, knitted winter wear, blanket on chair, warming hands, tea on blanket) | CC0 1.0, rawpixel public-domain collection, found through Openverse |
+| Place photos in `public/images/places/` (Pexels photo ids 18667509, 15828296, 38936032, 13924516, 12440893, 23232407, 6995179, 35285968, 14641420, 34955548) | Pexels License |
 | MapLibre GL JS | BSD-3-Clause |
 | OpenFreeMap tiles, OpenMapTiles schema | © OpenMapTiles, data © OpenStreetMap contributors (ODbL) |

@@ -18,7 +18,7 @@ const homeFor: Record<Role, { href: string; label: string }[]> = {
 };
 
 const ctaFor: Record<Role, { href: string; label: string }> = {
-  donor: { href: "/places#places", label: "Give blankets" },
+  donor: { href: "/give", label: "Give blankets" },
   volunteer: { href: "/board", label: "Find a delivery" },
   org: { href: "/org#needs", label: "Post a need" },
   coordinator: { href: "/admin", label: "Review places" },
@@ -37,8 +37,11 @@ const DEMO_VIEWS: { role: Role; label: string; home: string; session: { id: stri
 
 const roleName: Record<Role, string> = { donor: "Donor", volunteer: "Driver", org: "Shelter or drop point", coordinator: "Blanket Run team" };
 
-/** Header and frame for every signed-in page. `roles` gates the page; others see a sign-in prompt. */
-export default function AppShell({ title, lead, roles, children, wide = false, action, hideTitle = false }: { title: string; lead?: ReactNode; roles?: Role[]; children: ReactNode; wide?: boolean; action?: ReactNode; hideTitle?: boolean }) {
+/**
+ * Header and frame for every page in the app. `roles` gates the page; others see a sign-in prompt.
+ * `night` carries the landing's dark sky into the header; `bleed` lets the page draw its own full-width bands.
+ */
+export default function AppShell({ title, lead, roles, children, wide = false, action, hideTitle = false, night = false, bleed = false }: { title: string; lead?: ReactNode; roles?: Role[]; children: ReactNode; wide?: boolean; action?: ReactNode; hideTitle?: boolean; night?: boolean; bleed?: boolean }) {
   const hydrated = useHydrated();
   const session = useDemo((s) => s.session);
   const signOut = useDemo((s) => s.signOut);
@@ -48,14 +51,14 @@ export default function AppShell({ title, lead, roles, children, wide = false, a
   const router = useRouter();
   const allowed = !roles || (session && roles.includes(session.role));
   const nav = hydrated && session ? homeFor[session.role] : PUBLIC;
-  const cta = (hydrated && session ? ctaFor[session.role] : null) ?? { href: "/places#places", label: "Give blankets" };
+  const cta = (hydrated && session ? ctaFor[session.role] : null) ?? { href: "/give", label: "Give blankets" };
 
   return (
-    <div className="min-h-dvh bg-white">
+    <div className={`min-h-dvh ${night ? "bg-night" : "bg-white"}`}>
       <a className="skip-link" href="#content">Skip to content</a>
-      <header className="sticky top-0 z-30 flex min-h-20 flex-wrap items-center gap-x-3 gap-y-1 border-b border-line bg-white px-5 pt-3 pb-1 lg:flex-nowrap lg:gap-10 lg:px-[4vw] lg:py-5">
-        <Link href="/" className="flex items-center gap-2 text-xl tracking-tight whitespace-nowrap text-ice sm:text-2xl" aria-label="Blanket Run, home">
-          <BrandMark size={24} />
+      <header className={`${night ? "border-white/10 bg-night" : "border-line bg-white"} sticky top-0 z-30 flex min-h-20 flex-wrap items-center gap-x-3 gap-y-1 border-b px-5 pt-3 pb-1 lg:flex-nowrap lg:gap-10 lg:px-[4vw] lg:py-5`}>
+        <Link href="/" className={`flex items-center gap-2 text-xl font-medium tracking-tight whitespace-nowrap sm:text-2xl ${night ? "text-white" : "text-ice"}`} aria-label="Blanket Run, home">
+          <BrandMark size={24} className={night ? "text-lamp!" : ""} />
           blanket run
         </Link>
         <nav aria-label="Main" className="order-3 flex w-full gap-6 overflow-x-auto text-sm lg:order-none lg:mr-auto lg:w-auto lg:gap-8">
@@ -63,17 +66,20 @@ export default function AppShell({ title, lead, roles, children, wide = false, a
             const current = path.startsWith(n.href);
             return (
               <Link key={n.href} href={n.href} aria-current={current ? "page" : undefined}
-                className={`shrink-0 py-2 transition-colors duration-150 ${current ? "text-ink" : "text-ink-muted hover:text-ink"}`}>
+                className={`shrink-0 py-2 transition-colors duration-150 ${night ? (current ? "text-white" : "text-snow-on-ink hover:text-white") : current ? "text-ink" : "text-ink-muted hover:text-ink"}`}>
                 {n.label}
               </Link>
             );
           })}
         </nav>
         <div className="ml-auto flex items-center gap-1 sm:gap-3 lg:ml-0 lg:gap-5">
-          <Link href={cta.href} className="inline-flex min-h-11 items-center gap-3 rounded-lg bg-ice px-3 py-2 text-sm whitespace-nowrap text-white sm:px-4 transition-transform duration-200 hover:bg-ice-press motion-safe:hover:scale-[1.02] motion-reduce:transition-none">
-            <span>{cta.label}</span>
-            <Icon name="arrow" size={16} className="max-sm:hidden" />
-          </Link>
+          {/* On the page it leads to, the button would do nothing. */}
+          {path !== cta.href.split("#")[0] && (
+            <Link href={cta.href} className={`inline-flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors duration-200 sm:px-4 motion-reduce:transition-none ${night ? "bg-lamp text-lamp-ink hover:bg-white" : "bg-ice text-white hover:bg-ice-press"}`}>
+              <span>{cta.label}</span>
+              <Icon name="arrow" size={16} className="max-sm:hidden" />
+            </Link>
+          )}
           {hydrated && session ? (
             <details className="group relative">
               <summary aria-label={`${session.name}, account`} className="grid size-10 cursor-pointer list-none place-items-center rounded-full bg-ice-tint text-sm text-ice hover:bg-ice hover:text-white [&::-webkit-details-marker]:hidden">
@@ -95,13 +101,13 @@ export default function AppShell({ title, lead, roles, children, wide = false, a
               </div>
             </details>
           ) : (
-            <Link href={`/login?next=${encodeURIComponent(path)}`} className="inline-flex min-h-11 items-center px-2 text-sm text-ice hover:underline">
+            <Link href={`/login?next=${encodeURIComponent(path)}`} className={`inline-flex min-h-11 items-center px-2 text-sm hover:underline ${night ? "text-white" : "text-ice"}`}>
               Sign in
             </Link>
           )}
         </div>
       </header>
-      <main id="content" className={`relative z-10 pt-12 pb-24 lg:pt-16 ${wide ? "px-5 lg:px-[4vw]" : "mx-auto max-w-3xl px-5"}`}>
+      <main id="content" className={`relative z-10 ${bleed ? "" : `pt-12 pb-24 lg:pt-16 ${wide ? "px-5 lg:px-[4vw]" : "mx-auto max-w-3xl px-5"}`}`}>
         {loadError && <p role="alert" className="mb-6 rounded-xl bg-mist px-4 py-3 text-sm font-medium text-rust">{loadError}</p>}
         {!hideTitle && (
           <div className="flex flex-wrap items-end justify-between gap-4">

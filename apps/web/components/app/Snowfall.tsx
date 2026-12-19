@@ -13,7 +13,8 @@ const paceNow = (now: number) => hushPace(now - hush.at);
  *    Each flake's position is a pure function of time in the vertex shader,
  *    so the CPU does no per-frame work for it: one draw call, under 200 points.
  * 2. A 2D layer on top: a few near flakes that land on a drift along the
- *    bottom edge of the screen. The drift is a height map; landings raise it,
+ *    bottom edge of the screen. The drift lies behind the page, so it never
+ *    covers a button. The drift is a height map; landings raise it,
  *    steep steps slide sideways, and it stops growing at a cap.
  * Under reduced motion only a still drift is drawn.
  */
@@ -414,7 +415,7 @@ export default function Snowfall() {
     <>
       <canvas ref={field} aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 h-full w-full" />
       <canvas ref={flakes} aria-hidden="true" className="pointer-events-none fixed inset-0 z-20 h-full w-full" />
-      <canvas ref={drift} aria-hidden="true" className="pointer-events-none fixed inset-x-0 bottom-0 z-20 w-full" />
+      <canvas ref={drift} aria-hidden="true" className="pointer-events-none fixed inset-x-0 bottom-0 z-0 w-full" />
       <p role="status" aria-live="polite"
         className={`pointer-events-none fixed inset-x-0 top-28 z-30 mx-auto w-fit max-w-[90vw] rounded-xl bg-white px-5 py-3 text-center text-ink shadow-sheet transition-[opacity,transform] duration-500 ease-out ${message ? "translate-y-0 opacity-100" : "-translate-y-2 opacity-0"}`}>
         {message && <><span className="block font-medium">The snow stopped for a moment.</span><span className="block text-sm text-ink-muted">{message}</span></>}

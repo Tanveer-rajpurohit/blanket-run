@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   distanceKm,
   donateMode,
@@ -10,17 +10,21 @@ import {
   type LatLon,
   type Need,
 } from "@repo/domain";
+import { LocationPicker, WhereNotes, WhereWords } from "@/components/places/NearYou";
 import type { AtlasOrg } from "@/lib/atlas-data";
+import { areaOf } from "@/lib/places";
+import { RADII, useWhere } from "@/lib/where";
 import { itemWords, km, untilWords } from "@/lib/words";
 
-const RADII = [2, 5, 10, 25] as const;
+/** Where lists start from until the visitor says where they are. Used for order only: no distance is shown. */
+const CENTRE: LatLon = { lat: 28.6139, lon: 77.209 };
 
 interface Props {
   orgs: AtlasOrg[];
   dropPoints: CollectionPoint[];
   needs: Need[];
-  origin: LatLon;
-  originLabel: string;
+  /** Unset until the visitor shares a location or picks an area. */
+  you: LatLon | null;
   radiusKm: number;
   onRadius: (km: number) => void;
   selected: AtlasOrg | null;
@@ -39,11 +43,10 @@ function StatusLine({ org }: { org: AtlasOrg }) {
   return <span className="text-ink-muted">Not verified yet. You can still walk in.</span>;
 }
 
-function PlaceCard({ org, origin, originLabel, route, onClear, onFocus }: {
-  org: AtlasOrg; origin: LatLon; originLabel: string; route: Props["route"]; onClear: () => void; onFocus: (id: string) => void;
+function PlaceCard({ org, you, route, onClear, onFocus }: {
+  org: AtlasOrg; you: LatLon | null; route: Props["route"]; onClear: () => void; onFocus: (id: string) => void;
 }) {
   const mode = donateMode(org);
-  const away = distanceKm(origin, org);
   const open = org.needs.filter((n) => n.open > 0);
   return (
     <article aria-labelledby="place-name" className="space-y-6">
@@ -51,10 +54,10 @@ function PlaceCard({ org, origin, originLabel, route, onClear, onFocus }: {
         Back to nearby places
       </button>
       <header>
-        <p className="text-sm text-ink-muted">{org.district}, {org.city}</p>
+        <p className="font-medium text-ink">{areaOf(org)}</p>
         <h2 id="place-name" className="mt-1 text-2xl font-medium tracking-tight text-ink">{org.name}</h2>
         <p className="mt-2 text-sm"><StatusLine org={org} /></p>
-        <p className="mt-1 text-sm text-ink-muted tabular-nums">{km(away)} from {originLabel}</p>
+        {you && <p className="mt-1 text-sm text-ink-muted tabular-nums">{km(distanceKm(you, org))} from you</p>}
       </header>
 
       {org.status === "VERIFIED" && open.length > 0 && (
@@ -123,9 +126,12 @@ function PlaceCard({ org, origin, originLabel, route, onClear, onFocus }: {
 }
 
 export default function AtlasSheet(props: Props) {
-  const { orgs, dropPoints, needs, origin, originLabel, radiusKm, onRadius, selected, route, onFocus, onClear } = props;
-  const needed = mostNeededNear(origin, needs, radiusKm);
-  const near = dropPointsNear(origin, dropPoints, radiusKm);
+  const { orgs, dropPoints, needs, you, radiusKm, onRadius, selected, route, onFocus, onClear } = props;
+  const where = useWhere((s) => s.where);
+  const [picking, setPicking] = useState(false);
+  const needed = mostNeededNear(you ?? CENTRE, needs, you ? radiusKm : Infinity);
+  const near = dropPointsNear(you ?? CENTRE, dropPoints, you ? radiusKm : Infinity);
+  const closest = you && !near.length ? dropPointsNear(you, dropPoints, Infinity)[0] : undefined;
   const byId = new Map(orgs.map((o) => [o.id, o]));
   const sheetRef = useRef<HTMLElement>(null);
   const selectedId = selected?.id ?? null;
@@ -137,23 +143,37 @@ export default function AtlasSheet(props: Props) {
   return (
     <aside ref={sheetRef} id="nearby" aria-label="Nearby" className="relative z-20 -mt-4 min-h-0 flex-[1_1_44%] overflow-y-auto rounded-t-[20px] border-t border-line bg-frost-raised px-4 pt-6 pb-12 shadow-sheet md:px-8 lg:mt-0 lg:h-dvh lg:rounded-none lg:border-t-0 lg:border-l lg:pt-12">
       {selected ? (
-        <PlaceCard org={selected} origin={origin} originLabel={originLabel} route={route} onClear={onClear} onFocus={onFocus} />
+        <PlaceCard org={selected} you={you} route={route} onClear={onClear} onFocus={onFocus} />
       ) : (
         <div className="space-y-8">
-          <h1 className="text-[32px] font-medium leading-[1.05] tracking-[-0.02em] text-ink lg:text-[40px]">Every blanket. The right shelter. Tonight.</h1>
+          <h1 className="text-[32px] font-medium leading-[1.05] tracking-[-0.02em] text-ink lg:text-[40px]">{you ? "Around you tonight" : "Across the city tonight"}</h1>
+
+          {!you || !where || picking ? (
+            <section aria-labelledby="where-h" className="rounded-2xl bg-wool p-4">
+              <h2 id="where-h" className="text-lg font-medium text-ink">Where are you?</h2>
+              <p className="mt-1 mb-4 text-sm text-ink-muted">We&apos;ll show how far each place is from you.</p>
+              <LocationPicker stacked onDone={() => setPicking(false)} onCancel={you ? () => setPicking(false) : undefined} />
+            </section>
+          ) : (
+            <section aria-label="Your location" className="space-y-3">
+              <p className="flex items-center justify-between gap-3 text-ink">
+                <span><WhereWords where={where} /></span>
+                <button type="button" onClick={() => setPicking(true)} className="min-h-11 shrink-0 rounded-lg px-2 text-sm font-medium text-ice hover:bg-ice-tint">Change</button>
+              </p>
+              <div role="radiogroup" aria-label="How far from you" className="flex gap-2">
+                {RADII.map((r) => (
+                  <button key={r} type="button" role="radio" aria-checked={radiusKm === r} onClick={() => onRadius(r)}
+                    className={`min-h-11 flex-1 rounded-xl border text-sm font-medium tabular-nums transition-colors duration-150 active:scale-[0.98] ${radiusKm === r ? "border-night bg-night text-white" : "border-line bg-frost-raised text-ink hover:border-ice-soft hover:bg-mist"}`}>
+                    {r} km
+                  </button>
+                ))}
+              </div>
+              <WhereNotes where={where} orgs={orgs} namesClosest={false} />
+            </section>
+          )}
 
           <section aria-labelledby="needed-h">
-            <div className="flex items-baseline justify-between gap-4">
-              <h2 id="needed-h" className="text-lg font-medium text-ink">Most needed near {originLabel}</h2>
-            </div>
-            <div role="radiogroup" aria-label="Distance" className="mt-3 flex gap-2">
-              {RADII.map((r) => (
-                <button key={r} type="button" role="radio" aria-checked={radiusKm === r} onClick={() => onRadius(r)}
-                  className={`min-h-11 flex-1 rounded-xl border text-sm font-medium tabular-nums transition-colors duration-150 active:scale-[0.98] ${radiusKm === r ? "border-ice bg-ice text-white" : "border-line bg-frost-raised text-ink hover:border-ice-soft hover:bg-mist"}`}>
-                  {r} km
-                </button>
-              ))}
-            </div>
+            <h2 id="needed-h" className="text-lg font-medium text-ink">Most needed{you ? ` within ${radiusKm} km` : ""}</h2>
             {needed.length ? (
               <ul className="mt-4 divide-y divide-line border-y border-line">
                 {needed.map((n) => (
@@ -164,12 +184,12 @@ export default function AtlasSheet(props: Props) {
                 ))}
               </ul>
             ) : (
-              <p className="mt-4 text-ink-muted">No open needs within {radiusKm} km. Try a wider distance.</p>
+              <p className="mt-4 text-ink-muted">Nothing is short{you ? ` within ${radiusKm} km of you` : ""} right now.</p>
             )}
           </section>
 
           <section aria-labelledby="drop-h">
-            <h2 id="drop-h" className="text-lg font-medium text-ink">Drop points within {radiusKm} km</h2>
+            <h2 id="drop-h" className="text-lg font-medium text-ink">Where to give</h2>
             {near.length ? (
               <ul className="mt-3 divide-y divide-line border-y border-line">
                 {near.map((p) => {
@@ -179,16 +199,19 @@ export default function AtlasSheet(props: Props) {
                       <button type="button" onClick={() => onFocus(p.id)} className="flex min-h-16 w-full items-center justify-between gap-4 py-3 text-left hover:bg-mist">
                         <span>
                           <span className="block font-medium text-ink">{p.name}</span>
-                          <span className="block text-sm text-ink-muted">{org?.status === "VERIFIED" ? "Arrange a drop-off" : "Walk in only"}, {p.area}</span>
+                          <span className="block text-sm text-ink-muted">{org ? areaOf(org) : p.area}{org?.status !== "VERIFIED" && ". Walk in only"}</span>
                         </span>
-                        <span className="shrink-0 text-sm font-medium text-ink tabular-nums">{km(p.distanceKm)}</span>
+                        {you && <span className="shrink-0 text-sm font-medium text-ink tabular-nums">{km(p.distanceKm)}</span>}
                       </button>
                     </li>
                   );
                 })}
               </ul>
             ) : (
-              <p className="mt-3 text-ink-muted">No drop points within {radiusKm} km. Try a wider distance or zoom out.</p>
+              <p className="mt-3 text-ink-muted">
+                Nowhere within {radiusKm} km of you.
+                {closest && <> The closest is <button type="button" onClick={() => onFocus(closest.id)} className="font-medium text-ink underline decoration-line underline-offset-4 hover:decoration-ink">{closest.name}</button>, {km(closest.distanceKm)} away.</>}
+              </p>
             )}
           </section>
 

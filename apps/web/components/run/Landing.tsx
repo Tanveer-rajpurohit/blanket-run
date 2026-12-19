@@ -30,7 +30,7 @@ const heading = "font-story text-[2.4rem] leading-[1.06] font-medium tracking-[-
 const body = "mt-4 max-w-[46ch] text-base leading-relaxed text-[#d3dde8] md:text-lg";
 
 const DOORS = [
-  { href: "/places", title: "Give", text: "Find a place near you that's short of what you have." },
+  { href: "/give", title: "Give", text: "Find a place near you that's short of what you have." },
   { href: "/board", title: "Drive", text: "Carry a bundle across the city tonight." },
   { href: "/orgs/new", title: "Run a shelter", text: "Post what you need and see who's bringing it." },
 ];

@@ -1,5 +1,6 @@
 import { distanceKm, donateMode, type AtlasNeed, type ItemKind, type ItemSize, type LatLon } from "@repo/domain";
 import type { AtlasOrg } from "./atlas-data";
+import { nearestArea } from "./where";
 import { itemWords, untilWords } from "./words";
 
 export type PlaceType = "shelter" | "point";
@@ -15,19 +16,27 @@ export const openNeeds = (o: AtlasOrg): AtlasNeed[] =>
 export const shortTotal = (o: AtlasOrg) => openNeeds(o).reduce((t, n) => t + n.open, 0);
 export const readyTotal = (o: AtlasOrg) => o.stock.reduce((t, s) => t + s.qty, 0);
 
-/** One line a person can act on: what's short, what's ready, or how to give. */
-export function headline(o: AtlasOrg): { text: string; tone: "ember" | "ice" | "plain" } {
-  const need = openNeeds(o)[0];
-  if (need) return { text: `Needs ${need.open} ${itemWords(need.kind, need.size, need.open)} ${untilWords(need.neededBy)}`, tone: "ember" };
-  const ready = readyTotal(o);
-  if (ready) return { text: `${ready} items ready to deliver`, tone: "ice" };
-  if (donateMode(o) === "walk-in") return { text: "Walk in to give", tone: "plain" };
-  return { text: "Nothing needed right now", tone: "plain" };
+/** The neighbourhood people would name, like "Hauz Khas, Delhi". A district as wide as "South East Delhi" doesn't help anyone find a gate. */
+export function areaOf(o: AtlasOrg): string {
+  const near = nearestArea(o);
+  const name = distanceKm(o, near) <= 3 ? near.name : o.district;
+  return name === o.city ? name : `${name}, ${o.city}`;
 }
 
-/** How a donor gives here. Shelters that don't take drop-offs get items from volunteers instead. */
-export const howToGive = (o: AtlasOrg) =>
-  ({ request: "Arrange a drop-off", "walk-in": "Walk in to give", none: o.housesPeople ? "Drivers deliver here" : "Not taking items" })[donateMode(o)];
+/** Everything short here, as one line: "20 adult blankets by 7:30 pm". */
+export function needLine(o: AtlasOrg): string {
+  const [first, ...rest] = openNeeds(o);
+  if (!first) return "";
+  const more = rest.reduce((t, n) => t + n.open, 0);
+  return `${first.open} ${itemWords(first.kind, first.size, first.open)} ${untilWords(first.neededBy)}${more ? `, and ${more} more items` : ""}`;
+}
+
+/** What a drop point holds, item by item. */
+export const stockLine = (o: AtlasOrg) =>
+  o.stock.filter((s) => s.qty > 0).map((s) => `${s.qty} ${itemWords(s.kind, s.size, s.qty)}`).join(", ");
+
+/** Places the public list shows. Ones still being checked stay with the team. */
+export const isListed = (o: AtlasOrg) => o.status === "VERIFIED" || o.status === "UNCLAIMED";
 
 export function wants(o: AtlasOrg, kind: ItemKind, size: ItemSize) {
   return openNeeds(o).some((n) => n.kind === kind && n.size === size) || o.stock.some((s) => s.kind === kind && s.size === size && s.qty > 0);
@@ -61,34 +70,4 @@ export function filterPlaces(orgs: readonly AtlasOrg[], f: PlaceFilter, from: La
     .sort((a, b) =>
       f.sort === "near" && from ? km(a) - km(b) : f.sort === "name" ? a.name.localeCompare(b.name) : f.sort === "ready" ? readyTotal(b) - readyTotal(a) : shortTotal(b) - shortTotal(a) || readyTotal(b) - readyTotal(a),
     );
-}
-
-export interface Suggestion {
-  org: AtlasOrg;
-  km: number;
-  kind: "short" | "give" | "carry";
-}
-
-/**
- * Up to three things to do near the visitor: the closest shelter short tonight,
- * the closest place taking a drop-off, and the closest drop point with items
- * waiting to be carried. Each place appears once.
- */
-export function suggestionsNear(orgs: readonly AtlasOrg[], from: LatLon): Suggestion[] {
-  const byDistance = orgs
-    .filter((o) => o.status === "VERIFIED")
-    .map((org) => ({ org, km: distanceKm(from, org) }))
-    .sort((a, b) => a.km - b.km);
-  const used = new Set<string>();
-  const pick = (kind: Suggestion["kind"], test: (o: AtlasOrg) => boolean): Suggestion[] => {
-    const hit = byDistance.find((x) => !used.has(x.org.id) && test(x.org));
-    if (!hit) return [];
-    used.add(hit.org.id);
-    return [{ ...hit, kind }];
-  };
-  return [
-    ...pick("short", (o) => o.housesPeople && shortTotal(o) > 0),
-    ...pick("give", (o) => donateMode(o) === "request"),
-    ...pick("carry", (o) => !o.housesPeople && readyTotal(o) > 0),
-  ];
 }

@@ -156,3 +156,4 @@ Short, plain, warm. "Claim bundle", "Bring kids' jackets". Numbers are real or f
 - 2026-12-19: Ember moved from #B23E12 to honey amber #8F5A12 (5.8:1 on white). Reason: the red read as an error, not as warmth.
 - 2026-12-19: Type moved to Figtree (text) and Funnel Display (headings), Geist Mono kept for codes. Login and register became a two-step split screen with a CC0 photo column. Reason: the owner wanted the cleaner pairing and auth layout from a previous project.
 - 2026-12-20: Headings moved from Funnel Display to Livvic. No serif and no handwriting faces anywhere. Reason: the owner wants soft, round type with feeling.
+- 2026-12-20: Places moved to the landing's night blue and lamp amber for shelters, a pale wool band for drop points, and photos instead of drawings. Reason: the owner wants real pictures, warmer colour and a clear break between who needs and who collects.

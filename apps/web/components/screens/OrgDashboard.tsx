@@ -145,7 +145,7 @@ function PlacePhoto({ org, act }: { org: DemoOrg; act: Act }) {
   const [file, setFile] = useState<File | null>(null);
   return (
     <div className="space-y-4">
-      {org.photoUrl && !file && <div className="max-w-sm overflow-hidden rounded-xl"><PlacePicture org={org} state="lit" /></div>}
+      {org.photoUrl && !file && <div className="relative aspect-[4/3] max-w-sm overflow-hidden rounded-xl"><PlacePicture org={org} ownOnly sizes="24rem" /></div>}
       <PhotoField file={file} onChange={setFile} label={org.photoUrl ? "Change the photo" : "Add a photo of your place"} />
       {file && <Button variant="secondary" onClick={() => act(async () => { await setPhoto(org.id, file); setFile(null); }, "Photo saved.")}>Save photo</Button>}
     </div>

@@ -69,7 +69,7 @@ const homeFor: Record<Role, string> = { donor: "/me", volunteer: "/board", org: 
 export function AccountLink() {
   const hydrated = useHydrated();
   const session = useDemo((s) => s.session);
-  const cls = "pointer-events-auto inline-flex min-h-11 items-center rounded-xl border border-line bg-frost-raised px-4 text-sm font-medium shadow-sheet transition-colors duration-150 hover:border-ice hover:bg-ice-tint active:scale-[0.98]";
+  const cls = "pointer-events-auto inline-flex min-h-11 items-center whitespace-nowrap rounded-xl border border-line bg-frost-raised px-4 text-sm font-medium shadow-sheet transition-colors duration-150 hover:border-ice hover:bg-ice-tint active:scale-[0.98]";
   if (hydrated && session)
     return <Link href={homeFor[session.role]} className={`${cls} max-w-48 truncate text-ice`}>{session.name}</Link>;
   return <Link href="/login" className={`${cls} text-ice`}>Sign in</Link>;

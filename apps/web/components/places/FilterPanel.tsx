@@ -2,16 +2,19 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Button, Select } from "@/components/ui/Controls";
 import Icon from "@/components/ui/Icon";
+import type { ItemKind, ItemSize } from "@repo/domain";
+import { itemWords } from "@/lib/words";
 import { emptyFilter, type PlaceFilter, type PlaceShow, type PlaceSort, type PlaceType } from "@/lib/places";
-import { RADII } from "@/lib/where";
 
 const types: [PlaceType | "all", string][] = [["all", "All places"], ["shelter", "Night shelters"], ["point", "Drop points"]];
-const shows: [PlaceShow, string][] = [["all", "Everything"], ["short", "Short of items tonight"], ["ready", "Items ready to deliver"], ["walk-in", "Walk in only"]];
-const sorts: [PlaceSort, string][] = [["near", "Nearest first"], ["need", "Most needed first"], ["ready", "Most items ready first"], ["name", "Name, A to Z"]];
+const shows: [PlaceShow, string][] = [["all", "Everything"], ["short", "Short of items tonight"], ["ready", "Has items to deliver"], ["walk-in", "Walk in only"]];
+const sorts: [PlaceSort, string][] = [["need", "Most needed first"], ["ready", "Most items first"], ["name", "Name, A to Z"]];
 
-/** Counts the filters set inside the drawer (search and item tiles live on the page). */
-export const drawerCount = (f: PlaceFilter) =>
-  Number(f.city !== "all") + Number(f.type !== "all") + Number(f.show !== "all") + Number(f.sort !== "need" && f.sort !== "near") + Number(f.radiusKm !== null);
+const items: [ItemKind, ItemSize][] = [["blanket", "adult"], ["blanket", "kids"], ["jacket", "adult"], ["jacket", "kids"]];
+
+/** Counts the filters set inside the drawer (search and distance live on the page). */
+const drawerCount = (f: PlaceFilter) =>
+  f.items.length + Number(f.city !== "all") + Number(f.type !== "all") + Number(f.show !== "all") + Number(f.sort !== "need" && f.sort !== "near");
 
 const choice = (on: boolean) =>
   `min-h-11 rounded-xl border px-4 py-2 text-sm font-medium transition-colors duration-150 ${on ? "border-ice bg-ice-tint text-ice" : "border-line text-ink hover:border-ice-soft hover:bg-mist"}`;
@@ -84,13 +87,14 @@ export default function FilterPanel({ value, cities, hasLocation, onApply }: { v
               {cities.map((c) => <option key={c} value={c}>{c}</option>)}
             </Select>
           </label>
-          <fieldset className="border-t border-line pt-6" disabled={!hasLocation}>
-            <legend className="mb-1 text-sm font-medium">Distance from you</legend>
-            <p className="mb-3 text-sm text-ink-muted">{hasLocation ? "Only places within this distance." : "Set your location on the page first (Use my location, or pick an area)."}</p>
+          <fieldset className="border-t border-line pt-6">
+            <legend className="mb-3 text-sm font-medium">What you have</legend>
             <div className="flex flex-wrap gap-2">
-              {[...RADII, null].map((km) => (
-                <button key={km ?? "any"} type="button" aria-pressed={draft.radiusKm === km} onClick={() => setDraft({ ...draft, radiusKm: km })} className={`${choice(draft.radiusKm === km)} disabled:cursor-not-allowed disabled:opacity-50`}>{km === null ? "Any distance" : `${km} km`}</button>
-              ))}
+              {items.map(([kind, size]) => {
+                const key = `${kind}:${size}`;
+                const on = draft.items.includes(key);
+                return <button key={key} type="button" aria-pressed={on} onClick={() => setDraft({ ...draft, items: on ? draft.items.filter((k) => k !== key) : [...draft.items, key] })} className={`${choice(on)} first-letter:uppercase`}>{itemWords(kind, size)}</button>;
+              })}
             </div>
           </fieldset>
           <fieldset className="border-t border-line pt-6">
@@ -112,9 +116,9 @@ export default function FilterPanel({ value, cities, hasLocation, onApply }: { v
           <fieldset className="border-t border-line pt-6">
             <legend className="mb-3 text-sm font-medium">Order</legend>
             <div className="grid gap-1">
-              {sorts.filter(([v]) => v !== "near" || hasLocation).map(([v, label]) => (
+              {sorts.map(([v, label]) => (v === "need" && hasLocation ? ([v, "Nearest first"] as const) : ([v, label] as const))).map(([v, label]) => (
                 <label key={v} className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
-                  <input type="radio" name={`${id}-sort`} checked={draft.sort === v} onChange={() => setDraft({ ...draft, sort: v })} className="size-4 accent-[var(--ice)]" />
+                  <input type="radio" name={`${id}-sort`} checked={draft.sort === v || (v === "need" && draft.sort === "near")} onChange={() => setDraft({ ...draft, sort: v })} className="size-4 accent-[var(--ice)]" />
                   {label}
                 </label>
               ))}
@@ -122,7 +126,7 @@ export default function FilterPanel({ value, cities, hasLocation, onApply }: { v
           </fieldset>
         </div>
         <div className="flex shrink-0 items-center gap-4 border-t border-line px-6 py-4">
-          <Button className="min-h-12 px-2 text-sm font-medium text-ink-muted hover:text-ice" onClick={() => setDraft({ ...emptyFilter, q: draft.q, items: draft.items })}>Reset</Button>
+          <Button className="min-h-12 px-2 text-sm font-medium text-ink-muted hover:text-ice" onClick={() => setDraft({ ...emptyFilter, q: draft.q, radiusKm: draft.radiusKm })}>Reset</Button>
           <Button variant="primary" className="flex-1" onClick={() => { onApply(draft); close(); }}>Show places</Button>
         </div>
       </dialog>

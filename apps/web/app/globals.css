@@ -274,13 +274,18 @@ p {
 
 /* You are here. */
 .ice-you {
-  width: 16px;
-  height: 16px;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 3px solid #fff;
   border-radius: 50%;
-  background: var(--ink);
-  box-shadow:
-    0 0 0 3px var(--frost-raised),
-    0 0 0 4px var(--ink);
+  background: var(--ice);
+  box-shadow: 0 2px 10px rgb(12 24 50 / 0.45);
+  font-family: var(--font-figtree), sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -30,7 +30,7 @@ const rows: [string, string, number, number][] = [
   ["Sarita Vihar", "Delhi", 28.53, 77.29], ["Badarpur", "Delhi", 28.493, 77.303], ["Sangam Vihar", "Delhi", 28.505, 77.244],
   ["ITO", "Delhi", 28.628, 77.241], ["Mayur Vihar", "Delhi", 28.604, 77.295], ["Laxmi Nagar", "Delhi", 28.631, 77.277],
   ["Preet Vihar", "Delhi", 28.641, 77.295], ["Anand Vihar", "Delhi", 28.647, 77.316], ["Shahdara", "Delhi", 28.673, 77.289],
-  ["Seelampur", "Delhi", 28.666, 77.268], ["Dilshad Garden", "Delhi", 28.683, 77.318],
+  ["Yamuna Pushta", "Delhi", 28.6685, 77.251], ["Seelampur", "Delhi", 28.666, 77.268], ["Dilshad Garden", "Delhi", 28.683, 77.318],
   ["Sector 15", "Noida", 28.585, 77.311], ["Sector 18", "Noida", 28.5708, 77.3261], ["Sector 50", "Noida", 28.57, 77.364],
   ["Sector 62", "Noida", 28.627, 77.365], ["Sector 137", "Noida", 28.51, 77.406], ["Greater Noida West", "Noida", 28.607, 77.433],
   ["Greater Noida", "Greater Noida", 28.4744, 77.504],

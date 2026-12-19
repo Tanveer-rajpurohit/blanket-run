@@ -110,7 +110,7 @@ function Detail({ org, onError }: { org: DemoOrg; onError: (m: string) => void }
           </dd>
         </dl>
         <div className="mt-6 grid gap-4 md:grid-cols-2">
-          {org.photoUrl ? <div className="overflow-hidden rounded-xl"><PlacePicture org={org} state="frost" /></div> : <p className="grid min-h-40 place-items-center rounded-xl border border-dashed border-line px-4 text-center text-sm text-ink-muted">No photo yet. Ask for one in the chat.</p>}
+          {org.photoUrl ? <div className="relative min-h-60 overflow-hidden rounded-xl bg-mist"><PlacePicture org={org} ownOnly sizes="50vw" /></div> : <p className="grid min-h-40 place-items-center rounded-xl border border-dashed border-line px-4 text-center text-sm text-ink-muted">No photo yet. Ask for one in the chat.</p>}
           <PinMap pin={{ lat: org.lat, lon: org.lon }} label={`Map with the pin for ${org.name}`} />
         </div>
       </Panel>

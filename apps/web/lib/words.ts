@@ -13,7 +13,7 @@ export function untilWords(iso: string, now = Date.now()): string {
   return `by ${halfHourWords(iso)}`;
 }
 
-export const km = (n: number) => (n < 1 ? `${Math.round(n * 1000)} m` : `${n.toFixed(1)} km`);
+export const km = (n: number) => (n < 1 ? `${Math.round(n * 1000)} m` : `${n < 100 ? n.toFixed(1) : Math.round(n)} km`);
 
 /** Deadlines read as "7:00 pm" or "7:30 pm": rounded down to the half hour, so the time shown is never later than the real one. */
 export function halfHourWords(iso: string): string {

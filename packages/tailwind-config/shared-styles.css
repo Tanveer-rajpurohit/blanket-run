@@ -25,6 +25,13 @@
   --rust: #8a2b1e;
   --rust-tint: #f4e1dc;
   --snow-on-ink: #afc0cb;
+  /* The landing's night sky and lamp light, for pages that carry on from it. */
+  --night: #0c1832;
+  --night-raised: #172a4e;
+  --lamp: #ffc27a;
+  --lamp-ink: #2a1805;
+  --wool: #fbf5ea;
+  --wool-line: #ecdfc6;
   --sheet-shadow: 0 1px 2px rgb(31 95 139 / 6%), 0 8px 24px rgb(31 95 139 / 8%);
 }
 
@@ -51,6 +58,12 @@
   --color-rust: var(--rust);
   --color-rust-tint: var(--rust-tint);
   --color-snow-on-ink: var(--snow-on-ink);
+  --color-night: var(--night);
+  --color-night-raised: var(--night-raised);
+  --color-lamp: var(--lamp);
+  --color-lamp-ink: var(--lamp-ink);
+  --color-wool: var(--wool);
+  --color-wool-line: var(--wool-line);
   --font-sans: var(--font-figtree), system-ui, sans-serif;
   --font-display: var(--font-livvic), var(--font-figtree), system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
