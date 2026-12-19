@@ -26,6 +26,21 @@ curl -sSfLO https://d1ni2b6xgvw0s0.cloudfront.net/v2.x/dynamodb_local_latest.zip
 
 Tests start their own in-memory instance on a free port, so nothing else is needed to run `pnpm --filter backend test`.
 
+## API tests (`tests/api/`)
+
+HTTP-level tests for offers, pickups, threads, needs, claims and auth. They start the real router on a free port and talk to DynamoDB Local. They do not read table keys, so they survive storage changes.
+
+Local run, with the dev DynamoDB container (never the prod compose file):
+
+```sh
+docker compose up -d dynamodb
+DYNAMODB_TEST_ENDPOINT=http://127.0.0.1:8000 pnpm test:api
+```
+
+Without `DYNAMODB_TEST_ENDPOINT` the harness falls back to the jar in `.tools/dynamodb-local` (Java 21). Each run uses its own table and deletes it afterwards. CI runs the same command in the `api-tests` job against a `dynamodb-local` service container.
+
+The suite was written before the backend code, so it is red on purpose until slices 1 to 7 land. A real Cognito token round trip is verified by hand after deploy.
+
 ## API (all under `/api`)
 
 Auth in demo mode: header `Authorization: Demo <role>:<id>[:<placeId>]`, for example `Demo volunteer:riya`, `Demo shelter:s1:seva`, `Demo point:p1:hauz-khas`, `Demo coordinator:admin`.

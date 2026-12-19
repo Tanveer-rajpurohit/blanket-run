@@ -18,7 +18,10 @@
     "CONCURRENCY",
     "HOST",
     "SEED_ON_START",
-    "DYNAMODB_TEST_ENDPOINT"
+    "DYNAMODB_TEST_ENDPOINT",
+    "COGNITO_USER_POOL_ID",
+    "COGNITO_CLIENT_ID",
+    "COGNITO_REGION"
   ],
   "tasks": {
     "build": {

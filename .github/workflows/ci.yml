@@ -21,3 +21,22 @@ jobs:
         env:
           CDK_DEFAULT_REGION: ap-south-1
           CDK_DEFAULT_ACCOUNT: "000000000000"
+  api-tests:
+    runs-on: ubuntu-latest
+    services:
+      dynamodb:
+        image: amazon/dynamodb-local:2.6.1
+        ports:
+          - 8000:8000
+    env:
+      DYNAMODB_TEST_ENDPOINT: http://localhost:8000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter backend test
+      - run: pnpm test:api
