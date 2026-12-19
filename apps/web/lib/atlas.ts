@@ -1,9 +1,9 @@
 import type { CollectionPoint, LatLon, MapPlace, Need } from "@repo/domain";
-import { demoCities, demoOrgs, type AtlasData, type AtlasOrg } from "./atlas-data";
+import { demoAtlas, type AtlasData, type AtlasOrg } from "./atlas-data";
 import { apiGet, isMockMode } from "./api";
 
 export async function fetchAtlas(): Promise<AtlasData> {
-  if (isMockMode()) return { cities: demoCities, orgs: demoOrgs, isDemo: true };
+  if (isMockMode()) return demoAtlas();
   const data = await apiGet<Omit<AtlasData, "isDemo">>("/atlas");
   return { ...data, isDemo: false };
 }

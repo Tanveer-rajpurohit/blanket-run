@@ -103,3 +103,4 @@ export * from "./geo.ts";
 export * from "./map.ts";
 export * from "./donor.ts";
 export * from "./orgs.ts";
+export * from "./atlas.ts";
