@@ -32,7 +32,7 @@ export default function OrgDashboard() {
     <AppShell wide roles={["org"]} title={org?.name ?? "My place"} lead={org ? `${org.address}. ${org.district}, ${org.city}.` : undefined}>
       {!org || !session ? (
         <Empty title="This account isn't linked to a place yet.">
-          <TextLink href="/orgs/new">Add your place</TextLink>, or find your place on the <TextLink href="/">map</TextLink> and claim it.
+          <TextLink href="/orgs/new">Add your place</TextLink>, or find your place on the <TextLink href="/places">map</TextLink> and claim it.
         </Empty>
       ) : org.status === "VERIFIED" ? (
         <Verified org={org} session={session} act={act} />

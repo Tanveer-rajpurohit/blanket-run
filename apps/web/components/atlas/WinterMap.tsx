@@ -114,7 +114,7 @@ export default function WinterMap({ initialPlaceId = null }: { initialPlaceId?: 
   const listNearHere = () => {
     const c = camera.center;
     setWhere({ lat: c.lat, lon: c.lon, label: `near ${areaLabel(nearestArea(c))}`, source: "map" });
-    router.push("/#places");
+    router.push("/places#places");
   };
 
   // Rounded so small pans don't regroup; marks only regroup when the zoom really changes.
@@ -221,7 +221,7 @@ export default function WinterMap({ initialPlaceId = null }: { initialPlaceId?: 
               <svg viewBox="0 0 20 20" width={16} height={16} fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinejoin="round" aria-hidden="true"><path d="M10 18s6-5.2 6-10a6 6 0 1 0-12 0c0 4.8 6 10 6 10Z" /><circle cx={10} cy={8} r={2.2} /></svg>
               Places near here
             </button>
-            <Link href="/" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-frost-raised px-4 text-sm font-medium text-ink shadow-sheet transition-colors duration-150 hover:border-ice hover:bg-ice-tint hover:text-ice active:scale-[0.98]">
+            <Link href="/places" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-frost-raised px-4 text-sm font-medium text-ink shadow-sheet transition-colors duration-150 hover:border-ice hover:bg-ice-tint hover:text-ice active:scale-[0.98]">
               <svg viewBox="0 0 20 20" width={16} height={16} fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" aria-hidden="true"><path d="M4 5h12M4 10h12M4 15h12" /></svg>
               List view
             </Link>

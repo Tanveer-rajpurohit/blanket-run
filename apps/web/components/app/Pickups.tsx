@@ -42,7 +42,7 @@ function PickupCard({ offer, canTake, onError }: { offer: Offer; canTake: boolea
   const session = useDemo((s) => s.session);
   const takePickup = useDemo((s) => s.takePickup);
   const markCollected = useDemo((s) => s.markCollected);
-  const isMine = offer.pickup?.driverId === session?.id;
+  const isMine = Boolean(session) && offer.pickup?.driverId === session?.id;
   const { busy, run } = useAction(onError);
   return (
     <li className="rounded-2xl border border-line bg-white p-4 md:p-6">

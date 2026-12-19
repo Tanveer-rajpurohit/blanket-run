@@ -318,3 +318,122 @@ h3 {
     animation: none;
   }
 }
+
+/* ---------- The Run: the scroll story on the landing page ---------- */
+
+.run-stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+  background: #16274a;
+}
+.run-scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.run-scrim-left {
+  opacity: var(--left, 1);
+  background: linear-gradient(90deg, rgb(9 18 40 / 0.9) 0%, rgb(9 18 40 / 0.74) 28%, rgb(9 18 40 / 0) 58%);
+}
+.run-scrim-right {
+  opacity: var(--right, 0);
+  background: linear-gradient(270deg, rgb(9 18 40 / 0.9) 0%, rgb(9 18 40 / 0.74) 28%, rgb(9 18 40 / 0) 58%);
+}
+.run-scrim-foot {
+  display: none;
+}
+.run-scrim-dawn {
+  opacity: var(--dawn, 0);
+  background: linear-gradient(90deg, #fff 0%, rgb(255 255 255 / 0.94) 40%, rgb(255 255 255 / 0) 68%);
+}
+/* Keeps the header readable over rooftops and signs. */
+.run-scrim-top,
+.run-scrim-top::after {
+  bottom: auto;
+  height: 150px;
+}
+.run-scrim-top {
+  background: linear-gradient(180deg, rgb(12 22 46 / calc(0.94 * var(--foot, 1))) 0%, rgb(12 22 46 / calc(0.66 * var(--foot, 1))) 42%, rgb(12 22 46 / 0) 100%);
+}
+.run-scrim-top::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: var(--dawn, 0);
+  background: linear-gradient(180deg, #fff 0%, rgb(255 255 255 / 0.86) 45%, rgb(255 255 255 / 0) 100%);
+}
+.run-chapter-dawn {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.run-chapter {
+  height: calc(var(--screens) * 100svh);
+  pointer-events: none;
+}
+.run-words,
+.run-dawn {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  height: 100svh;
+  width: 41vw;
+  max-width: 660px;
+  margin-left: 4vw;
+  padding-top: 64px;
+}
+.run-words-right {
+  width: 35vw;
+  max-width: 540px;
+  margin-right: 4vw;
+  margin-left: auto;
+}
+.run-words a,
+.run-dawn a {
+  pointer-events: auto;
+}
+.run-dawn {
+  position: static;
+  height: auto;
+  min-height: 100svh;
+  width: auto;
+  max-width: none;
+  margin: 0;
+  padding: 96px 46vw 48px 4vw;
+  opacity: var(--dawn-text, 0);
+}
+.run-dawn ul {
+  width: 100%;
+}
+
+@media (max-width: 899px) {
+  .run-scrim-left,
+  .run-scrim-right {
+    display: none;
+  }
+  .run-scrim-foot {
+    display: block;
+    opacity: var(--foot, 1);
+    background: linear-gradient(0deg, rgb(9 18 40 / 0.96) 0%, rgb(9 18 40 / 0.88) 38%, rgb(9 18 40 / 0) 66%);
+  }
+  .run-words,
+  .run-words-right {
+    width: auto;
+    max-width: 560px;
+    margin: 0;
+    justify-content: flex-end;
+    padding: 0 20px 32px;
+  }
+  .run-dawn {
+    justify-content: flex-end;
+    padding: 40svh 20px 28px;
+  }
+  .run-scrim-dawn {
+    background: linear-gradient(0deg, #fff 0%, rgb(255 255 255 / 0.96) 56%, rgb(255 255 255 / 0) 78%);
+  }
+}

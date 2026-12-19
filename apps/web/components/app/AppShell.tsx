@@ -9,7 +9,7 @@ import { useDemo, type Role } from "@/lib/demo/store";
 import { useHydrated } from "./DemoProvider";
 import { Skeleton, TextLink } from "./ui";
 
-const PUBLIC = [{ href: "/", label: "Places" }, { href: "/map", label: "Map" }];
+const PUBLIC = [{ href: "/places", label: "Places" }, { href: "/map", label: "Map" }];
 const homeFor: Record<Role, { href: string; label: string }[]> = {
   donor: [...PUBLIC, { href: "/me", label: "My offers" }],
   volunteer: [{ href: "/board", label: "Deliveries" }, { href: "/me/runs", label: "My deliveries" }, ...PUBLIC],
@@ -18,7 +18,7 @@ const homeFor: Record<Role, { href: string; label: string }[]> = {
 };
 
 const ctaFor: Record<Role, { href: string; label: string }> = {
-  donor: { href: "/#places", label: "Give blankets" },
+  donor: { href: "/places#places", label: "Give blankets" },
   volunteer: { href: "/board", label: "Find a delivery" },
   org: { href: "/org#needs", label: "Post a need" },
   coordinator: { href: "/admin", label: "Review places" },
@@ -48,19 +48,19 @@ export default function AppShell({ title, lead, roles, children, wide = false, a
   const router = useRouter();
   const allowed = !roles || (session && roles.includes(session.role));
   const nav = hydrated && session ? homeFor[session.role] : PUBLIC;
-  const cta = (hydrated && session ? ctaFor[session.role] : null) ?? { href: "/#places", label: "Give blankets" };
+  const cta = (hydrated && session ? ctaFor[session.role] : null) ?? { href: "/places#places", label: "Give blankets" };
 
   return (
     <div className="min-h-dvh bg-white">
       <a className="skip-link" href="#content">Skip to content</a>
-      <header className="sticky top-0 z-30 flex min-h-20 flex-wrap items-center gap-4 border-b border-line bg-white px-5 py-4 lg:flex-nowrap lg:gap-10 lg:px-[4vw] lg:py-5">
-        <Link href="/" className="flex items-center gap-2 text-2xl tracking-tight text-ice" aria-label="Blanket Run, all places">
-          <BrandMark size={26} />
+      <header className="sticky top-0 z-30 flex min-h-20 flex-wrap items-center gap-x-3 gap-y-1 border-b border-line bg-white px-5 pt-3 pb-1 lg:flex-nowrap lg:gap-10 lg:px-[4vw] lg:py-5">
+        <Link href="/" className="flex items-center gap-2 text-xl tracking-tight whitespace-nowrap text-ice sm:text-2xl" aria-label="Blanket Run, home">
+          <BrandMark size={24} />
           blanket run
         </Link>
         <nav aria-label="Main" className="order-3 flex w-full gap-6 overflow-x-auto text-sm lg:order-none lg:mr-auto lg:w-auto lg:gap-8">
           {nav.map((n) => {
-            const current = n.href === "/" ? path === "/" || path.startsWith("/places") : path.startsWith(n.href);
+            const current = path.startsWith(n.href);
             return (
               <Link key={n.href} href={n.href} aria-current={current ? "page" : undefined}
                 className={`shrink-0 py-2 transition-colors duration-150 ${current ? "text-ink" : "text-ink-muted hover:text-ink"}`}>
@@ -69,10 +69,10 @@ export default function AppShell({ title, lead, roles, children, wide = false, a
             );
           })}
         </nav>
-        <div className="ml-auto flex items-center gap-3 lg:ml-0 lg:gap-5">
-          <Link href={cta.href} className="inline-flex min-h-11 items-center gap-3 rounded-lg bg-ice px-4 py-2 text-sm text-white transition-transform duration-200 hover:bg-ice-press motion-safe:hover:scale-[1.02] motion-reduce:transition-none">
+        <div className="ml-auto flex items-center gap-1 sm:gap-3 lg:ml-0 lg:gap-5">
+          <Link href={cta.href} className="inline-flex min-h-11 items-center gap-3 rounded-lg bg-ice px-3 py-2 text-sm whitespace-nowrap text-white sm:px-4 transition-transform duration-200 hover:bg-ice-press motion-safe:hover:scale-[1.02] motion-reduce:transition-none">
             <span>{cta.label}</span>
-            <Icon name="arrow" size={16} />
+            <Icon name="arrow" size={16} className="max-sm:hidden" />
           </Link>
           {hydrated && session ? (
             <details className="group relative">

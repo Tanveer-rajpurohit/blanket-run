@@ -24,7 +24,7 @@ export default function MyOffers() {
     <AppShell title="My offers" lead="Everything you've offered, and where each one stands." roles={["donor"]}>
       {mine.length === 0 ? (
         <Empty title="No offers yet." photo="knit">
-          Find a verified place on the <TextLink href="/">map</TextLink> and offer what you have.
+          Find a verified place on the <TextLink href="/places">map</TextLink> and offer what you have.
         </Empty>
       ) : (
         <ul className="space-y-4">

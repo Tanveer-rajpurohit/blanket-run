@@ -9,7 +9,7 @@ import { useDemo, type Role, type Session } from "@/lib/demo/store";
 import { useAction } from "@/lib/useAction";
 
 const ROLES: { art: RoleArtKind; role: Role; title: string; body: string; home: string }[] = [
-  { art: "donor", role: "donor", title: "Donor", body: "Give blankets and jackets", home: "/" },
+  { art: "donor", role: "donor", title: "Donor", body: "Give blankets and jackets", home: "/places" },
   { art: "driver", role: "volunteer", title: "Driver", body: "Carry items to shelters", home: "/board" },
   { art: "org", role: "org", title: "Shelter or drop point", body: "Ask for what you need", home: "/org" },
   { art: "team", role: "coordinator", title: "Blanket Run team", body: "Verify new places", home: "/admin" },

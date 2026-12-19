@@ -38,7 +38,8 @@ DevTools (Application tab), or call `useDemo.getState().reset()`.
 
 | Route | File | Who | What it does |
 |---|---|---|---|
-| `/` | `components/places/Places.tsx` | anyone | **Main screen.** Item tiles (what's needed tonight), search, filter drawer, grid of place cards. A location bar (GPS or any Delhi NCR area) sorts by distance, adds a radius filter (5 to 100 km) and an "Around you" row of three suggestions |
+| `/` | `components/run/Landing.tsx` | anyone | The scroll story: a scooter seen from above carries blankets from a drop point to a night shelter. Links into the three ways to join |
+| `/places` | `components/places/Places.tsx` | anyone | **Main screen.** Item tiles (what's needed tonight), search, filter drawer, grid of place cards. A location bar (GPS or any Delhi NCR area) sorts by distance, adds a radius filter (5 to 100 km) and an "Around you" row of three suggestions |
 | `/places/[id]` | `components/places/PlaceDetail.tsx` | anyone | One place: what it's short of, what's ready, how to give, directions, nearby places |
 | `/map` | `components/atlas/WinterMap.tsx` | anyone | Optional map view behind the "Map view" button. `?place=id` opens one place. "Places near here" saves the map centre as your location and returns to the list |
 | `/login` | `components/auth/AuthForms.tsx` (`LoginForm`) | anyone | Step 1: pick who you are (donor, driver, place, team). Step 2: email and password. Any valid email and 8+ character password signs in until Cognito is wired |

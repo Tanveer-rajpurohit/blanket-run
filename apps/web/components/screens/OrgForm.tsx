@@ -40,7 +40,7 @@ export default function OrgForm({ claimId }: { claimId?: string }) {
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value });
 
   if (claimId && !listing) {
-    return <AppShell title={hydrated ? "Place not found" : "Loading place"}><Empty title="This listing doesn't exist."><TextLink href="/">Back to the map</TextLink></Empty></AppShell>;
+    return <AppShell title={hydrated ? "Place not found" : "Loading place"}><Empty title="This listing doesn't exist."><TextLink href="/places">Back to the map</TextLink></Empty></AppShell>;
   }
   if (listing && listing.status !== "UNCLAIMED" && !busy) {
     return (

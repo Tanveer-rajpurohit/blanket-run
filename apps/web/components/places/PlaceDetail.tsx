@@ -22,7 +22,7 @@ export default function PlaceDetail({ id }: { id: string }) {
   if (!org)
     return (
       <AppShell title="Place not found">
-        <Empty title="This place isn't on Blanket Run."><TextLink href="/">See all places</TextLink></Empty>
+        <Empty title="This place isn't on Blanket Run."><TextLink href="/places">See all places</TextLink></Empty>
       </AppShell>
     );
 
@@ -44,7 +44,7 @@ export default function PlaceDetail({ id }: { id: string }) {
 
   return (
     <AppShell wide title={org.name} hideTitle>
-      <Link href="/" className="mb-8 inline-flex min-h-10 items-center text-sm text-ink-muted hover:text-ice">← All places</Link>
+      <Link href="/places" className="mb-8 inline-flex min-h-10 items-center text-sm text-ink-muted hover:text-ice">← All places</Link>
       <div className="grid items-start gap-8 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
         <div className="lg:sticky lg:top-24">
           <div className="overflow-hidden rounded-xl">

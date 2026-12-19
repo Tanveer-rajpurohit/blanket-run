@@ -41,6 +41,15 @@ Verify contrast (AA) for amber on night and ink on amber-soft before shipping.
 
 The landing page is one long scroll where **a bundle of blankets travels from a collection point to a shelter**, and the scroll position *is* the journey. No cards-in-a-grid sections. The page is the product explained as a delivery.
 
+### As built
+
+`components/run/`. Built by the rules below, with these changes:
+
+- The city is drawn each frame on a 2D canvas, not SVG, so rooftops can lean with the camera and lamps can light the snow. No images, no 3D library. `city.ts` is the map, `scooter.ts` the riders, people and blankets, `scene.ts` the painting, `story.ts` the timeline: every camera move and event is a list of keys in screens scrolled.
+- Scrolling is the browser's own. The scene follows it with a short glide, so there is no Lenis or ScrollTrigger here.
+- Chapters: hero, the spare blanket, the shelter's need (live data), two drivers and one claim, the ride over the river, the door code, morning. The night turns to morning so the story ends on the app's white.
+- Chapter 6 (the AWS reveal) waits until the stack is live.
+
 ### Concept
 
 A stylised night city seen from above (flat vector, dark navy, warm window lights, thin road lines). One continuous SVG road runs down the page: **Collection point -> junction -> shelter**. A small delivery marker (van or volunteer on a scooter, carrying a glowing bundle) rides the road as you scroll. The camera follows it. Text chapters fade in beside the road at each stop.

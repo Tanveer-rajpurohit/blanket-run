@@ -51,7 +51,7 @@ export default function Give({ orgId }: { orgId: string }) {
     return (
       <AppShell title={hydrated ? "Place not found" : "Loading place"}>
         <Empty title="This place is not on Blanket Run.">
-          <TextLink href="/">Back to all places</TextLink>
+          <TextLink href="/places">Back to all places</TextLink>
         </Empty>
       </AppShell>
     );
@@ -92,7 +92,7 @@ export default function Give({ orgId }: { orgId: string }) {
         </div>
         <div className="mt-6 flex flex-wrap gap-3">
           <Link href="/me" className="inline-flex min-h-12 items-center rounded-xl bg-ice px-5 font-medium text-white hover:bg-ice-press active:scale-[0.98]">See my offers</Link>
-          <Link href="/" className="inline-flex min-h-12 items-center rounded-xl border border-ice-soft px-5 font-medium text-ice hover:border-ice hover:bg-ice-tint active:scale-[0.98]">Find another place</Link>
+          <Link href="/places" className="inline-flex min-h-12 items-center rounded-xl border border-ice-soft px-5 font-medium text-ice hover:border-ice hover:bg-ice-tint active:scale-[0.98]">Find another place</Link>
         </div>
       </AppShell>
     );
@@ -110,7 +110,7 @@ export default function Give({ orgId }: { orgId: string }) {
             {mode === "walk-in" && (
               <a href={`https://www.openstreetmap.org/?mlat=${org.lat}&mlon=${org.lon}#map=17/${org.lat}/${org.lon}`} target="_blank" rel="noreferrer" className="inline-flex min-h-12 items-center rounded-xl bg-ice px-5 font-medium text-white hover:bg-ice-press active:scale-[0.98]">Open in maps</a>
             )}
-            <TextLink href="/">Back to the map</TextLink>
+            <TextLink href="/places">Back to the map</TextLink>
           </div>
         </Panel>
       ) : (

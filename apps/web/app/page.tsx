@@ -1,5 +1,5 @@
-import Places from "@/components/places/Places";
+import Landing from "@/components/run/Landing";
 
 export default function Home() {
-  return <Places />;
+  return <Landing />;
 }

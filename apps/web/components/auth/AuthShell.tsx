@@ -31,7 +31,7 @@ export default function AuthShell({ children }: { children: ReactNode }) {
         <div className="relative h-40 shrink-0 overflow-hidden lg:hidden">
           <Image src={PHOTOS[0]!.src} alt="" fill priority sizes="100vw" className="object-cover" />
           <div className="absolute inset-x-4 top-4 flex items-center justify-between">
-            <Link href="/" aria-label="Back to all places" className="grid size-11 place-items-center rounded-lg bg-white text-ink active:scale-95">
+            <Link href="/" aria-label="Back to the home page" className="grid size-11 place-items-center rounded-lg bg-white text-ink active:scale-95">
               <svg width={20} height={20} viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" /></svg>
             </Link>
             <Wordmark className="text-white" />
@@ -39,7 +39,7 @@ export default function AuthShell({ children }: { children: ReactNode }) {
           </div>
         </div>
         <header className="hidden shrink-0 px-12 pt-10 lg:flex">
-          <Link href="/" aria-label="Blanket Run, all places" className="text-ice"><Wordmark /></Link>
+          <Link href="/" aria-label="Blanket Run, home" className="text-ice"><Wordmark /></Link>
         </header>
         <div className="relative -mt-6 flex flex-1 flex-col rounded-t-2xl bg-white px-6 pt-6 pb-6 lg:mt-0 lg:min-h-0 lg:items-center lg:justify-center lg:rounded-none lg:px-12">
           <div className="w-full max-w-md">{children}</div>

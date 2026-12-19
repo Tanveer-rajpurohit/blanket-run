@@ -396,7 +396,7 @@ export default function Snowfall() {
   const field = useRef<HTMLCanvasElement>(null);
   const flakes = useRef<HTMLCanvasElement>(null);
   const drift = useRef<HTMLCanvasElement>(null);
-  const hidden = path.startsWith("/map") || path.startsWith("/login") || path.startsWith("/register");
+  const hidden = path === "/" || path.startsWith("/map") || path.startsWith("/login") || path.startsWith("/register");
 
   useEffect(() => {
     if (hidden || !field.current || !flakes.current || !drift.current) return;
