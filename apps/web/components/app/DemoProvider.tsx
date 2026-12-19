@@ -1,6 +1,7 @@
 "use client";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { useDemo } from "@/lib/demo/store";
+import { useWhere } from "@/lib/where";
 
 const Hydrated = createContext(false);
 
@@ -8,7 +9,7 @@ const Hydrated = createContext(false);
 export default function DemoProvider({ children }: { children: ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
   useEffect(() => {
-    Promise.resolve(useDemo.persist.rehydrate()).finally(() => setHydrated(true));
+    Promise.all([useDemo.persist.rehydrate(), useWhere.persist.rehydrate()]).finally(() => setHydrated(true));
   }, []);
   return <Hydrated.Provider value={hydrated}>{children}</Hydrated.Provider>;
 }

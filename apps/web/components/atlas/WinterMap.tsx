@@ -1,6 +1,8 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { areaLabel, nearestArea, useWhere } from "@/lib/where";
+import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { defaultView, distanceKm, nearest, screenClusters, type LatLon, type ZoomLevel } from "@repo/domain";
 import BrandMark from "@/components/ui/BrandMark";
@@ -49,7 +51,10 @@ export default function WinterMap({ initialPlaceId = null }: { initialPlaceId?: 
   const [camera, setCamera] = useState<Camera>({ zoom: zoomForLevel.city, center: { lat: 28.6139, lon: 77.209 } });
   const [command, setCommand] = useState<CameraCommand | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(initialPlaceId);
-  const [you, setYou] = useState<LatLon | null>(null);
+  const saved = useWhere((st) => st.where);
+  const setWhere = useWhere((st) => st.set);
+  const router = useRouter();
+  const [you, setYou] = useState<LatLon | null>(() => (saved?.source === "gps" ? { lat: saved.lat, lon: saved.lon } : null));
   const [locating, setLocating] = useState<"idle" | "busy" | "denied">("idle");
   const [mapFailed, setMapFailed] = useState(false);
   // Without the visitor's location we measure from the map centre, so start wide.
@@ -96,13 +101,21 @@ export default function WinterMap({ initialPlaceId = null }: { initialPlaceId?: 
     try {
       const pos = await getPosition();
       setYou(pos);
+      setWhere({ ...pos, label: `near ${areaLabel(nearestArea(pos))}`, source: "gps" });
       setSelectedId(null);
       send({ kind: "fly", to: pos, zoom: 12.6 });
       setLocating("idle");
     } catch {
       setLocating("denied");
     }
-  }, [send]);
+  }, [send, setWhere]);
+
+  /** The map's centre becomes "my location", and the list opens sorted nearest first. */
+  const listNearHere = () => {
+    const c = camera.center;
+    setWhere({ lat: c.lat, lon: c.lon, label: `near ${areaLabel(nearestArea(c))}`, source: "map" });
+    router.push("/#places");
+  };
 
   // Rounded so small pans don't regroup; marks only regroup when the zoom really changes.
   const zoomStep = Math.round(camera.zoom * 4) / 4;
@@ -204,6 +217,10 @@ export default function WinterMap({ initialPlaceId = null }: { initialPlaceId?: 
             </nav>
           </div>
           <div className="pointer-events-auto flex gap-2">
+            <button type="button" onClick={listNearHere} className="hidden min-h-11 items-center gap-2 rounded-xl bg-ice px-4 text-sm font-medium text-white shadow-sheet transition-colors duration-150 hover:bg-ice-press active:scale-[0.98] sm:inline-flex">
+              <svg viewBox="0 0 20 20" width={16} height={16} fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinejoin="round" aria-hidden="true"><path d="M10 18s6-5.2 6-10a6 6 0 1 0-12 0c0 4.8 6 10 6 10Z" /><circle cx={10} cy={8} r={2.2} /></svg>
+              Places near here
+            </button>
             <Link href="/" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-line bg-frost-raised px-4 text-sm font-medium text-ink shadow-sheet transition-colors duration-150 hover:border-ice hover:bg-ice-tint hover:text-ice active:scale-[0.98]">
               <svg viewBox="0 0 20 20" width={16} height={16} fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" aria-hidden="true"><path d="M4 5h12M4 10h12M4 15h12" /></svg>
               List view

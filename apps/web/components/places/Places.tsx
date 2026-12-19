@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -12,12 +13,15 @@ import { fetchAtlas } from "@/lib/atlas";
 import { emptyFilter, filterPlaces, headline, howToGive, openNeeds, readyTotal, shortTotal, typeOf, typeWords, type PlaceFilter } from "@/lib/places";
 import { itemWords } from "@/lib/words";
 import FilterPanel from "./FilterPanel";
+import { AroundYou, NearYouBar } from "./NearYou";
+import { distanceKm } from "@repo/domain";
+import { kmWords, useWhere } from "@/lib/where";
 
 const ITEMS: [ItemKind, ItemSize][] = [["blanket", "adult"], ["blanket", "kids"], ["jacket", "adult"], ["jacket", "kids"]];
 const PAGE = 12;
 
 const showWords = { all: "", short: "Short tonight", ready: "Items ready", "walk-in": "Walk in only" } as const;
-const sortWords = { need: "", ready: "Most items ready first", name: "Name, A to Z" } as const;
+const sortWords = { need: "", near: "", ready: "Most items ready first", name: "Name, A to Z" } as const;
 
 export function MapButton({ href = "/map" }: { href?: string }) {
   return (
@@ -35,20 +39,29 @@ export default function Places() {
   const [f, setF] = useState<PlaceFilter>(emptyFilter);
   const [limit, setLimit] = useState(PAGE);
   const orgs = useMemo(() => data?.orgs ?? [], [data]);
-  const places = useMemo(() => filterPlaces(orgs, f), [orgs, f]);
+  const where = useWhere((s) => s.where);
+  // A location set elsewhere (the map, a past visit) switches the list to nearest first, once.
+  const [seenWhere, setSeenWhere] = useState<string | null>(null);
+  const whereKey = where ? `${where.lat},${where.lon}` : null;
+  if (whereKey !== seenWhere) {
+    setSeenWhere(whereKey);
+    if (where && f.sort === "need") setF({ ...f, sort: "near", radiusKm: f.radiusKm ?? 25 });
+  }
+  const places = useMemo(() => filterPlaces(orgs, f, where), [orgs, f, where]);
   const cities = useMemo(() => [...new Set(orgs.map((o) => o.city))], [orgs]);
   const neededBy = (kind: ItemKind, size: ItemSize) =>
     orgs.flatMap(openNeeds).filter((n) => n.kind === kind && n.size === size).reduce((t, n) => t + n.open, 0);
   const update = (next: Partial<PlaceFilter>) => { setF({ ...f, ...next }); setLimit(PAGE); };
   const toggleItem = (key: string) => update({ items: f.items.includes(key) ? f.items.filter((k) => k !== key) : [...f.items, key] });
-  const filtered = f.q || f.items.length || f.city !== "all" || f.type !== "all" || f.show !== "all" || f.sort !== "need";
+  const filtered = f.q || f.items.length || f.city !== "all" || f.type !== "all" || f.show !== "all" || (f.sort !== "need" && f.sort !== "near") || (where && f.radiusKm !== null);
 
   const chips: { label: string; clear: Partial<PlaceFilter> }[] = [
     ...f.items.map((key) => { const [k, s] = key.split(":") as [ItemKind, ItemSize]; return { label: itemWords(k, s), clear: { items: f.items.filter((i) => i !== key) } }; }),
     ...(f.city !== "all" ? [{ label: f.city, clear: { city: "all" } }] : []),
     ...(f.type !== "all" ? [{ label: f.type === "shelter" ? "Night shelters" : "Drop points", clear: { type: "all" as const } }] : []),
     ...(f.show !== "all" ? [{ label: showWords[f.show], clear: { show: "all" as const } }] : []),
-    ...(f.sort !== "need" ? [{ label: sortWords[f.sort], clear: { sort: "need" as const } }] : []),
+    ...(where && f.radiusKm !== null ? [{ label: `Within ${f.radiusKm} km`, clear: { radiusKm: null } }] : []),
+    ...(sortWords[f.sort] ? [{ label: sortWords[f.sort], clear: { sort: where ? ("near" as const) : ("need" as const) } }] : []),
   ];
 
   return (
@@ -67,7 +80,7 @@ export default function Places() {
           </h1>
         </div>
         <div className="hidden w-60 shrink-0 space-y-4 text-sm lg:block">
-          <p className="text-ink-muted">Shelters post what they&apos;re short of. Donors and volunteers fill the gap the same night.</p>
+          <p className="text-ink-muted">Shelters post what they&apos;re short of. Donors give, drivers carry, and the gap closes the same night.</p>
           <MapButton />
         </div>
       </div>
@@ -101,7 +114,11 @@ export default function Places() {
           <svg width={18} height={18} viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx={8} cy={8} r={5} stroke="currentColor" strokeWidth={1.5} /><path d="m12 12 5 5" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" /></svg>
           <Input unstyled type="search" placeholder="Search by name or area, like Rohini" value={f.q} onChange={(e) => update({ q: e.target.value })} />
         </label>
-        <FilterPanel value={f} cities={cities} onApply={(next) => update(next)} />
+        <FilterPanel value={f} cities={cities} hasLocation={Boolean(where)} onApply={(next) => update(next)} />
+      </div>
+      <div className="mb-6">
+        <NearYouBar radiusKm={f.radiusKm} onRadius={(radiusKm) => update({ radiusKm, sort: radiusKm === null && !where ? "need" : f.sort })} onSet={() => update({ sort: "near", radiusKm: f.radiusKm ?? 25 })} />
+        <AroundYou orgs={orgs} />
       </div>
 
       {filtered && (
@@ -112,7 +129,7 @@ export default function Places() {
               <span className="first-letter:uppercase">{c.label}</span><span aria-hidden="true">×</span>
             </button>
           ))}
-          <button type="button" onClick={() => { setF(emptyFilter); setLimit(PAGE); }} className="min-h-10 rounded-lg px-3 text-sm font-medium text-ink-muted hover:bg-mist hover:text-ink">Clear all</button>
+          <button type="button" onClick={() => { setF({ ...emptyFilter, sort: where ? "near" : "need" }); setLimit(PAGE); }} className="min-h-10 rounded-lg px-3 text-sm font-medium text-ink-muted hover:bg-mist hover:text-ink">Clear all</button>
         </div>
       )}
 
@@ -126,14 +143,14 @@ export default function Places() {
         </div>
       ) : places.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-ice-soft bg-mist px-4 py-12 text-center">
-          <p className="font-medium text-ink">No places match.</p>
-          <p className="mt-1 text-ink-muted">Try another area, or clear the filters.</p>
+          <p className="font-medium text-ink">{where && f.radiusKm !== null ? `Nothing within ${f.radiusKm} km.` : "No places match."}</p>
+          <p className="mt-1 text-ink-muted">{where && f.radiusKm !== null ? "Try a wider distance, or clear the filters." : "Try another area, or clear the filters."}</p>
           <Button variant="secondary" className="mt-4" onClick={() => setF(emptyFilter)}>Clear filters</Button>
         </div>
       ) : (
         <>
           <ul className="grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
-            {places.slice(0, limit).map((o) => <li key={o.id} className="flex"><PlaceCard org={o} /></li>)}
+            {places.slice(0, limit).map((o) => <li key={o.id} className="flex"><PlaceCard org={o} km={where ? distanceKm(where, o) : undefined} /></li>)}
           </ul>
           {places.length > limit && (
             <div className="mt-8 text-center">
@@ -143,18 +160,22 @@ export default function Places() {
         </>
       )}
 
-      <div className="mt-16 flex flex-wrap items-end justify-between gap-6 rounded-2xl bg-ice-tint p-6 md:p-12">
-        <div>
-          <p className="text-ink-muted">Run a night shelter or a drop point?</p>
-          <p className="mt-2 text-3xl font-normal tracking-tight text-ink lg:text-4xl">Tell donors what you need tonight.</p>
+      <div className="mt-16 grid overflow-hidden rounded-2xl bg-ice-tint md:grid-cols-[1.2fr_1fr]">
+        <div className="flex flex-col justify-end gap-6 p-6 md:p-12">
+          <div>
+            <p className="text-ink-muted">Run a night shelter or a drop point?</p>
+            <p className="mt-2 text-3xl font-normal tracking-tight text-ink lg:text-4xl">Tell donors what you need tonight.</p>
+            <p className="mt-3 max-w-md text-ink-muted">Post what you&apos;re short of. Donors offer it, drivers carry it, and you read a code at the door when it arrives.</p>
+          </div>
+          <Link href="/orgs/new" className="inline-flex min-h-12 w-fit items-center rounded-xl bg-ice px-5 font-medium text-white hover:bg-ice-press active:scale-[0.98]">Add your place</Link>
         </div>
-        <Link href="/orgs/new" className="inline-flex min-h-12 items-center rounded-xl bg-ice px-5 font-medium text-white hover:bg-ice-press active:scale-[0.98]">Add your place</Link>
+        <Image src="/images/auth/warming-hands.webp" alt="Someone warming their hands at a stove" width={900} height={600} sizes="(min-width: 768px) 40vw, 100vw" className="h-56 w-full object-cover md:h-full" />
       </div>
     </AppShell>
   );
 }
 
-export function PlaceCard({ org }: { org: AtlasOrg }) {
+export function PlaceCard({ org, km }: { org: AtlasOrg; km?: number }) {
   const line = headline(org);
   const shelter = typeOf(org) === "shelter";
   const checked = org.status === "VERIFIED";
@@ -169,7 +190,7 @@ export function PlaceCard({ org }: { org: AtlasOrg }) {
           </span>
         )}
         <span className={`absolute top-3 right-3 rounded-md bg-white px-2.5 py-1 text-xs font-medium ${checked ? "text-moss" : "text-ink-muted"}`}>
-          {checked ? "Checked" : "Not checked yet"}
+          {checked ? "Verified" : "Not verified yet"}
         </span>
       </Link>
       <div className="py-4">
@@ -183,7 +204,7 @@ export function PlaceCard({ org }: { org: AtlasOrg }) {
         <p className={`text-sm ${line.tone === "ember" ? "text-ember" : "text-ink-muted"}`}>{line.text}</p>
         <div className="mt-4 flex justify-between gap-2 border-t border-line pt-3 text-xs text-ink-muted">
           <span>{org.district}, {org.city}</span>
-          <span className="truncate">{org.address.split(",")[0]}</span>
+          {km === undefined ? <span className="truncate">{org.address.split(",")[0]}</span> : <span className="shrink-0 font-medium text-ink tabular-nums">{kmWords(km)}</span>}
         </div>
       </div>
     </article>
