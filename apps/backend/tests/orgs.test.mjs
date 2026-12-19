@@ -100,6 +100,20 @@ describe("sign up a new organisation", () => {
     await rejects(orgs.signup(orgUser("someone-else"), { ...l, ...contact }), "FORBIDDEN");
   });
 
+  it("gives a new account with no place yet the place it registers, and only that one", async () => {
+    const { membershipOf } = await import("../src/auth/membership.ts");
+    const l = listing();
+    const fresh = { id: `fresh-${l.id}`, name: "New user", role: "org" };
+    await orgs.signup(fresh, { ...l, ...contact });
+    assert.equal(await membershipOf(fresh.id), l.id);
+    const second = listing();
+    await rejects(orgs.signup(fresh, { ...second, ...contact }), "FORBIDDEN");
+    assert.equal(await atlasOrg(second.id), undefined);
+    await orgs.addListing(coordinator, second);
+    await rejects(orgs.claimListing(fresh, second.id, contact), "FORBIDDEN");
+    assert.equal((await atlasOrg(second.id)).status, "UNCLAIMED");
+  });
+
   it("refuses an id that is already taken", async () => {
     const l = listing();
     await orgs.addListing(coordinator, l);

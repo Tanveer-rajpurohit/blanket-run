@@ -1,12 +1,13 @@
 import { z } from "zod";
 import type { OfferAction } from "@repo/domain";
 import { AppError, notFound } from "../shared/errors.ts";
-import { identity, requireActor } from "../auth/identity.ts";
+import { identity, requireActor, type Claims } from "../auth/identity.ts";
 import { config } from "../config.ts";
 import {
   acknowledge,
   adjustStock,
   claim,
+  closeNeed,
   createNeed,
   createPlace,
   deliver,
@@ -15,6 +16,7 @@ import {
   myClaims,
   pickup,
   releaseClaim,
+  shelterClaims,
   suggestions,
   sweepExpired,
   updateNeed,
@@ -142,7 +144,7 @@ function reply(request: Request, value: unknown, status = 200) {
   });
 }
 
-export async function handle(request: Request, path: string[]): Promise<Response> {
+export async function handle(request: Request, path: string[], claims?: Claims): Promise<Response> {
   try {
     const m = request.method;
     const [a, b, c, d] = path;
@@ -153,12 +155,12 @@ export async function handle(request: Request, path: string[]): Promise<Response
     if (a === "board" && !b && m === "GET") return reply(request, await getBoard());
     if (a === "needs" && b && c === "suggestions" && m === "GET")
       return reply(request, { suggestions: await suggestions(parse(uuid, b)) });
-    if (a === "session" && m === "GET") return reply(request, { user: identity(request) });
+    if (a === "session" && m === "GET") return reply(request, { user: await identity(request, claims) });
     if (a === "atlas" && !b && m === "GET") return reply(request, await orgs.atlas());
 
     if (a === "pickups" && !b && m === "GET") return reply(request, { pickups: await openPickups() });
 
-    const actor = requireActor(request);
+    const actor = await requireActor(request, claims);
 
     if (a === "places" && m === "POST")
       return reply(request, await createPlace(actor, parse(placeInput, await json(request))), 201);
@@ -169,9 +171,16 @@ export async function handle(request: Request, path: string[]): Promise<Response
     if (a === "needs" && b && !c && m === "PATCH")
       return reply(request, await updateNeed(actor, parse(uuid, b), parse(needPatch, await json(request))));
 
+    if (a === "needs" && b && c === "close" && !d && m === "POST")
+      return reply(request, { need: await closeNeed(actor, parse(uuid, b)) });
+
     if (a === "claims" && !b && m === "POST")
       return reply(request, { claim: await claim(actor, parse(claimInput, await json(request))) }, 201);
-    if (a === "claims" && !b && m === "GET") return reply(request, { claims: await myClaims(actor) });
+    if (a === "claims" && !b && m === "GET") {
+      const shelterId = new URL(request.url).searchParams.get("shelterId");
+      const claims = shelterId === null ? await myClaims(actor) : await shelterClaims(actor, parse(slug, shelterId));
+      return reply(request, { claims });
+    }
     if (a === "claims" && b && !c && m === "GET") return reply(request, await getClaim(actor, parse(uuid, b)));
     if (a === "claims" && b && c && m === "POST") {
       const id = parse(uuid, b);

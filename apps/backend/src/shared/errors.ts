@@ -18,13 +18,10 @@ export function rule(
   condition: unknown,
   message: string,
   status = 409,
+  code = status === 403 ? "FORBIDDEN" : "CONFLICT",
 ): asserts condition {
   if (!condition)
-    throw new AppError(
-      status,
-      status === 403 ? "FORBIDDEN" : "CONFLICT",
-      message,
-    );
+    throw new AppError(status, code, message);
 }
 export function notFound(message = "This record was not found."): never {
   throw new AppError(404, "NOT_FOUND", message);

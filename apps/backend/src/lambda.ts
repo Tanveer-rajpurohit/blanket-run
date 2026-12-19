@@ -1,3 +1,4 @@
+import type { Claims } from "./auth/identity.ts";
 import { handle } from "./http/router.ts";
 
 interface ApiGatewayV2Event {
@@ -6,7 +7,12 @@ interface ApiGatewayV2Event {
   headers: Record<string, string | undefined>;
   body?: string;
   isBase64Encoded?: boolean;
-  requestContext: { http: { method: string }; domainName?: string };
+  requestContext: {
+    http: { method: string };
+    domainName?: string;
+    /** Set by the JWT authorizer, only after it has verified the token. */
+    authorizer?: { jwt?: { claims?: Claims } };
+  };
 }
 
 /** API Gateway HTTP API (payload v2) -> the same router the local server uses. */
@@ -26,6 +32,7 @@ export async function handler(event: ApiGatewayV2Event) {
   const response = await handle(
     new Request(url, { method, headers, body }),
     event.rawPath.replace(/^\/api\//, "").split("/").filter(Boolean),
+    event.requestContext.authorizer?.jwt?.claims,
   );
   return {
     statusCode: response.status,
