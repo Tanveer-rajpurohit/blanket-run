@@ -28,7 +28,14 @@ jobs:
         image: amazon/dynamodb-local:2.6.1
         ports:
           - 8000:8000
+      s3:
+        image: adobe/s3mock:4.12.4
+        env:
+          COM_ADOBE_TESTING_S3MOCK_STORE_INITIAL_BUCKETS: blanket-run-photos
+        ports:
+          - 9090:9090
     env:
+      S3_ENDPOINT: http://localhost:9090
       DYNAMODB_TEST_ENDPOINT: http://localhost:8000
     steps:
       - uses: actions/checkout@v4

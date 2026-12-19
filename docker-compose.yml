@@ -11,6 +11,14 @@ services:
     volumes: ["dynamodb-data:/home/dynamodblocal/data"]
     restart: unless-stopped
 
+  # S3-compatible store for place photos. Accepts presigned links but does not check their signatures.
+  s3:
+    image: adobe/s3mock:4.12.4
+    environment:
+      COM_ADOBE_TESTING_S3MOCK_STORE_INITIAL_BUCKETS: blanket-run-photos
+    ports: ["127.0.0.1:9090:9090"]
+    restart: unless-stopped
+
   backend:
     build: { context: ., dockerfile: docker/backend.Dockerfile }
     env_file: [{ path: .env.docker, required: false }]
@@ -19,15 +27,15 @@ services:
       TABLE_NAME: ${TABLE_NAME:-BlanketRunTable}
       DYNAMODB_ENDPOINT: ${DYNAMODB_ENDPOINT:-http://dynamodb:8000}
       AUTH_MODE: ${AUTH_MODE:-demo}
-      STORAGE_PROVIDER: ${STORAGE_PROVIDER:-local}
-      LOCAL_UPLOAD_DIR: /data/uploads
+      PHOTO_BUCKET: ${PHOTO_BUCKET:-blanket-run-photos}
+      S3_ENDPOINT: ${S3_ENDPOINT:-http://s3:9090}
+      S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT:-http://localhost:9090}
       ANALYSIS_PROVIDER: ${ANALYSIS_PROVIDER:-stub}
       SEED_ON_START: ${SEED_ON_START:-true}
       ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3001}
       LEASE_MINUTES: ${LEASE_MINUTES:-45}
     ports: ["127.0.0.1:3002:3002"]
-    volumes: ["uploads:/data/uploads"]
-    depends_on: [dynamodb]
+    depends_on: [dynamodb, s3]
     restart: unless-stopped
 
   web:
@@ -43,4 +51,3 @@ services:
 
 volumes:
   dynamodb-data:
-  uploads:

@@ -22,6 +22,7 @@ import {
   updateNeed,
 } from "../board/service.ts";
 import * as orgs from "../orgs/service.ts";
+import { MAX_PHOTO_BYTES, photoTypes, type PhotoType } from "../photos/service.ts";
 import {
   createOffer,
   markCollected,
@@ -87,9 +88,16 @@ const listingInput = z.object({
 const contactInput = z.object({
   contactName: z.string().trim().min(2).max(80),
   phone: z.string().trim().regex(/^\+?[\d\s-]{8,20}$/, "Enter a phone number with 8 to 20 digits."),
-  note: z.string().trim().max(500).optional(),
+  note: z.string().trim().max(600).optional(),
+  darpanId: z.string().trim().regex(/^[A-Z]{2}\/\d{4}\/\d{7}$/, "Darpan IDs look like DL/2019/0234567.").optional(),
 });
 const signupInput = listingInput.and(contactInput);
+const claimListingInput = contactInput.extend({ lat: listingInput.shape.lat, lon: listingInput.shape.lon });
+const photoInput = z.object({
+  contentType: z.enum(Object.keys(photoTypes) as [PhotoType, ...PhotoType[]], "Use a JPEG, PNG or WebP photo."),
+  size: z.number().int().min(1).max(MAX_PHOTO_BYTES, "Use a photo up to 5 MB."),
+});
+const photoKey = z.object({ key: z.string().max(200) });
 const offerInput = z.object({
   orgId: slug,
   items: z.record(z.string().regex(/^(blanket|jacket):(adult|kids)$/), qty),
@@ -198,9 +206,15 @@ export async function handle(request: Request, path: string[], claims?: Claims):
         return reply(request, { org: await orgs.addListing(actor, parse(listingInput, await json(request))) }, 201);
       if (b && c === "offers" && m === "GET") return reply(request, { offers: await placeOffers(actor, parse(slug, b)) });
       if (b === "queue" && !c && m === "GET") return reply(request, { orgs: await orgs.queue(actor) });
+      if (b && !c && m === "GET") return reply(request, { org: await orgs.ownOrg(actor, parse(slug, b)) });
+      if (b && c === "photo" && m === "POST") {
+        const id = parse(slug, b);
+        if (d === "upload-url") return reply(request, await orgs.startPhotoUpload(actor, id, parse(photoInput, await json(request))));
+        if (!d) return reply(request, { org: await orgs.attachPhoto(actor, id, parse(photoKey, await json(request)).key) });
+      }
       if (b && c && m === "POST") {
         const id = parse(slug, b);
-        if (c === "claim") return reply(request, { org: await orgs.claimListing(actor, id, parse(contactInput, await json(request))) });
+        if (c === "claim") return reply(request, { org: await orgs.claimListing(actor, id, parse(claimListingInput, await json(request))) });
         if (c === "approve") return reply(request, { org: await orgs.approve(actor, id) });
         if (c === "reject") return reply(request, { org: await orgs.reject(actor, id, parse(reviewNote, await json(request)).note) });
         if (c === "resubmit") return reply(request, { org: await orgs.resubmit(actor, id) });

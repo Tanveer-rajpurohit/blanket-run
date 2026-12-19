@@ -6,9 +6,11 @@ import type { IUserPool, IUserPoolClient } from "aws-cdk-lib/aws-cognito";
 import type { Table } from "aws-cdk-lib/aws-dynamodb";
 import { Rule, Schedule } from "aws-cdk-lib/aws-events";
 import { LambdaFunction } from "aws-cdk-lib/aws-events-targets";
+import { PolicyStatement } from "aws-cdk-lib/aws-iam";
 import { Architecture, Runtime } from "aws-cdk-lib/aws-lambda";
 import { NodejsFunction } from "aws-cdk-lib/aws-lambda-nodejs";
 import { RetentionDays } from "aws-cdk-lib/aws-logs";
+import type { IBucket } from "aws-cdk-lib/aws-s3";
 import type { Construct } from "constructs";
 import { fileURLToPath } from "node:url";
 
@@ -18,6 +20,8 @@ export interface ApiStackProps extends StackProps {
   table: Table;
   userPool: IUserPool;
   userPoolClient: IUserPoolClient;
+  /** Place photos. Without it the API refuses uploads. */
+  photos?: IBucket;
 }
 
 /** Reads anyone may make without signing in. Everything else needs a Cognito token. */
@@ -59,6 +63,12 @@ export class ApiStack extends Stack {
     });
     props.table.grantReadWriteData(apiFn);
     props.table.grantReadWriteData(sweeperFn);
+    if (props.photos) {
+      apiFn.addEnvironment("PHOTO_BUCKET", props.photos.bucketName);
+      apiFn.addToRolePolicy(
+        new PolicyStatement({ actions: ["s3:PutObject", "s3:GetObject"], resources: [props.photos.arnForObjects("orgs/*")] }),
+      );
+    }
 
     this.api = new HttpApi(this, "HttpApi", {
       apiName: "blanket-run",

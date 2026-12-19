@@ -132,6 +132,15 @@ describe("marking a pickup collected", () => {
     assert.ok(placeView.pickup.collectedAt);
   });
 
+  it("refuses once the donor has withdrawn the offer", async () => {
+    const donor = donorNamed(unique("donor"));
+    const offer = await openPickup(donor, place);
+    const driver = newDriver();
+    expectOk(await driver.post(`offers/${offer.id}/pickup/take`));
+    expectOk(await donor.post(`offers/${offer.id}/withdraw`));
+    expectError(await driver.post(`offers/${offer.id}/pickup/collected`), "BAD_STATE", "This offer is no longer waiting to be collected.", 409);
+  });
+
   it("refuses anyone but the driver on the pickup", async () => {
     const donor = donorNamed(unique("donor"));
     const offer = await openPickup(donor, place);

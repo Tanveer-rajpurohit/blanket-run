@@ -48,14 +48,19 @@ export async function identityFromClaims(claims: Claims): Promise<Actor> {
   return { id, name, role, ...(placeId ? { placeId } : {}) };
 }
 
-/** Demo mode: `Authorization: Demo role:id[:placeId]`, for local runs and tests. */
-function demoIdentity(request: Request): Actor | null {
+/**
+ * Demo mode: `Authorization: Demo role:id[:placeId]`, for local runs and tests.
+ * An org account that names no place gets the one it registered, as in Cognito mode.
+ */
+async function demoIdentity(request: Request): Promise<Actor | null> {
   const header = request.headers.get("authorization") ?? "";
   if (!header.startsWith("Demo ")) return null;
   const [role, id, placeId] = header.slice(5).trim().split(":");
   const parsed = demo.safeParse({ role, id, placeId });
   if (!parsed.success) throw new AppError(401, "UNAUTHENTICATED", "Invalid demo identity.");
-  return { ...parsed.data, name: parsed.data.id };
+  const actor: Actor = { ...parsed.data, name: parsed.data.id };
+  const ownPlace = actor.role === "org" && !actor.placeId ? await membershipOf(actor.id) : undefined;
+  return ownPlace ? { ...actor, placeId: ownPlace } : actor;
 }
 
 /** Who is calling. Each mode trusts only its own source, so Demo headers do nothing in production. */

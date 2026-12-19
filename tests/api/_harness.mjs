@@ -112,7 +112,7 @@ export async function createPlace({ takesDonations = true, housesPeople = false,
   expectOk(await admin.post("orgs/listings", listing(id, { takesDonations, housesPeople })), 201);
   if (verified) {
     const owner = memberOf(id);
-    expectOk(await owner.post(`orgs/${id}/claim`, { contactName: "Asha Rao", phone: ORG_PHONE }));
+    expectOk(await owner.post(`orgs/${id}/claim`, { contactName: "Asha Rao", phone: ORG_PHONE, lat: 28.58, lon: 77.25 }));
     expectOk(await admin.post(`orgs/${id}/approve`));
     for (const [key, qty] of Object.entries(stock)) {
       const [kind, size] = key.split(":");

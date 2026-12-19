@@ -66,7 +66,7 @@ describe("reading and writing a review thread", () => {
   it("posts the coordinator's note in the review thread when a place is sent back", async () => {
     const place = await createPlace({ takesDonations: true, verified: false });
     const member = memberOf(place);
-    expectOk(await member.post(`orgs/${place}/claim`, { contactName: "Asha Rao", phone: ORG_PHONE }));
+    expectOk(await member.post(`orgs/${place}/claim`, { contactName: "Asha Rao", phone: ORG_PHONE, lat: 28.58, lon: 77.25 }));
     expectOk(await coordinator().post(`orgs/${place}/reject`, { note: "Please upload your registration number." }));
     const messages = await read(member, `review:${place}`);
     const note = messages.find((m) => m.text === "Please upload your registration number.");

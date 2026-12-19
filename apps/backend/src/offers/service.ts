@@ -307,12 +307,14 @@ export async function markCollected(actor: Actor, offerId: string): Promise<Offe
         TableName: table(),
         Key: offerKey(offerId),
         UpdateExpression: "SET pickup.collectedAt = if_not_exists(pickup.collectedAt, :now)",
-        ConditionExpression: "pickup.driverId = :me",
-        ExpressionAttributeValues: { ":now": new Date().toISOString(), ":me": actor.id },
+        ConditionExpression: "pickup.driverId = :me AND #s = :accepted",
+        ExpressionAttributeNames: { "#s": "status" },
+        ExpressionAttributeValues: { ":now": new Date().toISOString(), ":me": actor.id, ":accepted": "ACCEPTED" },
       }),
     );
   } catch (error) {
-    if (isLostRace(error)) throw onlyPickupDriver();
+    // A pickup never changes driver, so only the offer's status can have failed the write.
+    if (isLostRace(error)) throw new AppError(409, "BAD_STATE", "This offer is no longer waiting to be collected.");
     throw error;
   }
   return toView(await loadOfferOrGone(offerId), actor);

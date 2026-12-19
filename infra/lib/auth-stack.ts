@@ -36,6 +36,8 @@ export class AuthStack extends Stack {
       },
       // Immutable, so a signed-in user cannot change their own role later.
       customAttributes: { role: new StringAttribute({ mutable: false }) },
+      // Length over symbol rules, the same rule the sign-up form shows.
+      passwordPolicy: { minLength: 8, requireDigits: false, requireLowercase: false, requireUppercase: false, requireSymbols: false },
       lambdaTriggers: { preSignUp: presignup },
       removalPolicy: RemovalPolicy.DESTROY,
     });
@@ -44,6 +46,8 @@ export class AuthStack extends Stack {
       generateSecret: false,
       authFlows: { userPassword: true },
       preventUserExistenceErrors: true,
+      // The web keeps only this token, so it has to last a night of deliveries.
+      idTokenValidity: Duration.hours(12),
     });
 
     new CfnUserPoolGroup(this, "CoordinatorGroup", {

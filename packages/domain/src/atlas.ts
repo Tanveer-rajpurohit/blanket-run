@@ -15,6 +15,8 @@ export interface AtlasNeed {
 /** An organisation as the public map sees it: GET /api/atlas. */
 export interface AtlasOrg extends Organisation {
   address: string;
+  /** Temporary link to the place's own photo; unset when it has none. */
+  photoUrl?: string;
   stock: StockLine[];
   needs: AtlasNeed[];
 }

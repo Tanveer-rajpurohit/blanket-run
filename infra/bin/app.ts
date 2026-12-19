@@ -16,5 +16,6 @@ new ApiStack(app, "BlanketRunApi", {
   table: data.table,
   userPool: auth.userPool,
   userPoolClient: auth.userPoolClient,
+  photos: data.photos,
 });
 // Next: RealtimeStack (WebSocket, Streams fan-out), WorkflowStack (Step Functions).

@@ -177,6 +177,15 @@ describe("sign-up", () => {
   }
 });
 
+describe("team accounts", () => {
+  it("can be created by the team without a sign-up role, unlike a self sign-up", async () => {
+    const presignup = await exported("auth/presignup.ts", "presignup");
+    const event = (triggerSource) => ({ triggerSource, request: { userAttributes: { email: "a@b.org" } }, response: {} });
+    await presignup(event("PreSignUp_AdminCreateUser"));
+    await assert.rejects(presignup(event("PreSignUp_SignUp")));
+  });
+});
+
 describe("the deployed stacks", () => {
   /** Builds the stacks with aws-cdk-lib from infra/, skipping Lambda bundling. */
   async function synth() {
