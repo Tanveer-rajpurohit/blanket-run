@@ -33,5 +33,3 @@ yarn-error.log*
 # vercel
 .vercel
 
-# Fonts licensed for trying out only: never committed or shipped
-/public/trial-fonts/

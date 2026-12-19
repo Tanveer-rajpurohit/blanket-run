@@ -1,7 +1,7 @@
 /** Paints one frame of the city: ground, light, buildings, then whatever glows. */
-import { BRIDGE, CITY, DOORSTEP, DROP, DROP_AT, FIRE, OTHER_SHELTER, RIVAL, RIVAL_WISH, RIVER_HALF, ROUTE, SHELTER, STALL, STREETS_X, STREETS_Y, headingAt, pointAt, random, riverY, type Box, type Pt, type Rect, type Track } from "./city";
-import { BLANKETS, OURS, THEIRS, blanket, person, scooter } from "./scooter";
-import type { Frame } from "./story";
+import { BRIDGE, CITY, DOORSTEP, DROP, DROP_AT, FIRE, PILE, RIVAL, RIVAL_STOP, RIVAL_WISH, SCHOOL, SCHOOL_PILE, RIVER_HALF, ROUTE, SHELTER, STALL, STREETS_X, STREETS_Y, headingAt, pointAt, random, riverY, type Box, type Pt, type Rect, type Track } from "./city";
+import { OURS, RIDE_SCALE, THEIRS, WEARS, bakeAhead, paintCar, paintCart, paintItem, paintLogs, paintPerson, paintScooter, paintTable, paintUmbrella, type Pose, type Who } from "./figures";
+import { ITEMS, type Frame } from "./story";
 
 type Ctx = CanvasRenderingContext2D;
 type RGB = [number, number, number];
@@ -22,14 +22,24 @@ const WATER: RGB = [86, 118, 142];
 const WALLS: RGB[] = [[226, 202, 168], [214, 160, 134], [196, 208, 212], [222, 184, 120], [178, 202, 186], [204, 176, 178]];
 const ROOFS: RGB[] = [[238, 242, 246], [222, 228, 234], [236, 234, 230], [202, 208, 214], [214, 202, 188], [196, 172, 158]];
 const WASHING: RGB[] = [[214, 92, 74], [238, 196, 106], [104, 160, 196], [236, 236, 236]];
-const CAR_TONES = ["#b8c4cc", "#7f93a3", "#c4a08c", "#e6e9ec", "#6d8a80"];
-const COATS = ["#5b6b7c", "#6a6472", "#54697a", "#70695f", "#5d7078"];
-const HATS = ["#8e3b32", "#3b5a78", "#6d7a58", "#a9803f", "#5f4a70"];
-const FLAMES = ["#e2521f", "#f58a2a", "#ffc24d", "#fff1b5"];
-
 /** Who waits outside the shelter, left to right. */
 const QUEUE: Pt[] = [{ x: 1480, y: 2214 }, { x: 1511, y: 2224 }, { x: 1544, y: 2212 }, { x: 1606, y: 2213 }, { x: 1641, y: 2223 }];
-const PILE: Pt = { x: 470, y: 347 };
+/** Round the fire: who, where on the circle, and how far out. */
+const ROUND_FIRE: { who: Who; turn: number; out: number; pose: Pose }[] = [
+  { who: "elder", turn: 3.35, out: 27, pose: { sits: true, reach: 0.4, fire: 24 } },
+  { who: "woman", turn: 4.5, out: 27, pose: { sits: true, reach: 0.8, fire: 24 } },
+  { who: "friend", turn: 5.75, out: 27, pose: { sits: true, reach: 1, fire: 24 } },
+];
+const DONORS: { who: Who; item: number }[] = [{ who: "donorA", item: 4 }, { who: "donorB", item: 1 }, { who: "donorC", item: 2 }];
+/** What is already on each table, bottom first. The top five are the ones that leave. */
+const STACK = [2, 0, 3, 0, 4, 1, 2];
+const SCHOOL_STACK = [0, 4, 1, 3, 2];
+const ease = (t: number) => { const v = clamp(t); return v * v * (3 - 2 * v); };
+const between = (a: Pt, b: Pt, t: number): Pt => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+/** Rises to 1 at `mid` and is back to 0 `half` away from it. */
+const swell = (t: number, mid: number, half: number) => ease(1 - Math.abs(t - mid) / half);
+/** The turn that makes a figure face along a direction. */
+const facing = (dx: number, dy: number) => Math.atan2(-dx, dy);
 const LIGHT_SCALE = 0.25;
 
 function glowSprite(size: number, stops: [number, string][]) {
@@ -148,7 +158,7 @@ function grit(size: number, seed: number, specks: number, blots: string[]) {
   return el;
 }
 
-export function createScene(canvas: HTMLCanvasElement) {
+export function createScene(canvas: HTMLCanvasElement, onReady: () => void) {
   const ctx = canvas.getContext("2d", { alpha: false })!;
   const lightEl = document.createElement("canvas");
   const light = lightEl.getContext("2d")!;
@@ -156,6 +166,9 @@ export function createScene(canvas: HTMLCanvasElement) {
   const warm = glowSprite(128, [[0, "rgb(255 184 118 / 1)"], [0.25, "rgb(255 158 92 / 0.62)"], [0.6, "rgb(240 130 60 / 0.16)"], [1, "rgb(240 130 60 / 0)"]]);
   const halo = glowSprite(64, [[0, "rgb(255 240 210 / 1)"], [0.14, "rgb(255 200 136 / 0.85)"], [0.4, "rgb(255 158 88 / 0.2)"], [1, "rgb(255 160 80 / 0)"]]);
   const flake = glowSprite(32, [[0, "rgb(255 255 255 / 1)"], [0.35, "rgb(255 255 255 / 0.75)"], [1, "rgb(255 255 255 / 0)"]]);
+  const core = glowSprite(64, [[0, "rgb(255 244 200 / 0.95)"], [0.3, "rgb(255 206 104 / 0.6)"], [1, "rgb(255 150 40 / 0)"]]);
+  const tongue = glowSprite(64, [[0, "rgb(255 158 56 / 0.8)"], [0.4, "rgb(246 98 24 / 0.4)"], [1, "rgb(200 40 10 / 0)"]]);
+  const dusk = glowSprite(64, [[0, "rgb(6 9 22 / 0.9)"], [0.45, "rgb(6 9 22 / 0.55)"], [1, "rgb(6 9 22 / 0)"]]);
   const beam = beamSprite();
   const snow = ctx.createPattern(snowTexture(), "repeat")!;
   const wear = ctx.createPattern(grit(512, 21, 2600, ["rgb(96 98 106 / 0.035)", "rgb(255 255 255 / 0.03)"]), "repeat")!;
@@ -211,6 +224,7 @@ export function createScene(canvas: HTMLCanvasElement) {
   const rnd = random(99);
   const ripples = Array.from({ length: 420 }, () => ({ x: rnd() * 5000 - 1300, off: (rnd() * 2 - 1) * (RIVER_HALF - 12), len: 8 + rnd() * 30, p: rnd() * TAU }));
   const flakes = Array.from({ length: 210 }, () => ({ x: rnd(), y: rnd(), d: rnd() ** 1.6, p: rnd() * TAU }));
+  const flames = Array.from({ length: 64 }, () => ({ a: rnd() * TAU, d: Math.sqrt(rnd()), pace: 0.75 + rnd() * 0.9, p: rnd(), tall: 0.45 + rnd() * 0.55 }));
   const floes = Array.from({ length: 90 }, () => {
     const n = 5 + Math.floor(rnd() * 3), r = 10 + rnd() * 26;
     const shape = Array.from({ length: n }, (_, i): Pt => ({ x: Math.cos((i / n) * TAU) * r * (0.7 + rnd() * 0.5), y: Math.sin((i / n) * TAU) * r * 0.62 * (0.7 + rnd() * 0.5) }));
@@ -312,6 +326,39 @@ export function createScene(canvas: HTMLCanvasElement) {
       for (const s of STREETS_X) if (s.half > 30) { ctx.moveTo(s.at, -1400); ctx.lineTo(s.at, 4000); }
       ctx.stroke();
       ctx.setLineDash([]);
+    }
+
+    if (close && sees(FIRE.x, FIRE.y, 60)) {
+      // Snow melted back to wet earth round the fire
+      const melt = ctx.createRadialGradient(FIRE.x, FIRE.y, 8, FIRE.x, FIRE.y, 40);
+      melt.addColorStop(0, "rgb(92 74 64 / 0.95)");
+      melt.addColorStop(0.5, "rgb(120 102 94 / 0.6)");
+      melt.addColorStop(1, "rgb(150 140 140 / 0)");
+      disc(FIRE.x, FIRE.y, 40, "transparent");
+      ctx.fillStyle = melt;
+      ctx.fill();
+    }
+    if (close && sees(100, 388, 60)) {
+      // Painted on the road in the headlamp: the only instruction on the page
+      ctx.save();
+      ctx.translate(83, 388);
+      ctx.fillStyle = "rgb(250 250 244 / 0.94)";
+      ctx.font = `600 11px ${font}`;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      const wide = ctx.measureText("SCROLL").width;
+      ctx.save();
+      ctx.scale(34 / wide, 1.15);
+      ctx.fillText("SCROLL", 0, 0.4);
+      ctx.restore();
+      ctx.beginPath();
+      for (const [x, y] of [[38.6, -5], [41, -5], [41, 0.4], [43.6, 0.4], [39.8, 5.4], [36, 0.4], [38.6, 0.4]] as const) ctx.lineTo(x, y);
+      ctx.fill();
+      // Worn by tyres, like any road paint
+      ctx.globalCompositeOperation = "source-atop";
+      ctx.fillStyle = tarmac;
+      for (let i = 0; i < 6; i++) ctx.fillRect(-2, -8, 48, 16);
+      ctx.restore();
     }
 
     /* river, ice, boats, bridge */
@@ -441,21 +488,8 @@ export function createScene(canvas: HTMLCanvasElement) {
         ctx.save();
         ctx.translate(c.x, c.y);
         ctx.rotate(c.angle);
-        if (c.kind === "car") {
-          pill(-23, -8, 50, 24, 7, "rgb(30 44 70 / 0.35)");
-          pill(-25, -11, 50, 22, 7, CAR_TONES[c.tone]!);
-          pill(-16, -9, 30, 18, 5, "#26323e");
-          pill(-11, -8.5, 18, 17, 4, "#f7fafc");
-          pill(17, -8, 6, 14, 3, "#f7fafc");
-        } else {
-          // The green and yellow auto, parked for the night
-          pill(-13, -6, 32, 18, 6, "rgb(30 44 70 / 0.35)");
-          pill(-16, -9, 30, 18, 5, "#2f8a58");
-          pill(-13, -8, 20, 16, 4, "#f2c53d");
-          pill(-11, -6, 13, 11, 4, "#f7fafc");
-          pill(8, -6, 3, 12, 1, "#1d262e");
-          disc(17, 0, 2.6, "#1d262e");
-        }
+        ctx.drawImage(dusk, -34, -16, 72, 40);
+        paintCar(ctx, c.kind, c.tone);
         ctx.restore();
       }
 
@@ -473,7 +507,7 @@ export function createScene(canvas: HTMLCanvasElement) {
     for (const b of boxes) shadow(b, b.z);
     shadow(DROP, 40);
     shadow(SHELTER, 48);
-    shadow(OTHER_SHELTER, 44);
+    shadow(SCHOOL, 44);
     if (roofs)
       for (const t of CITY.trees) {
         if (!sees(t.x, t.y, 60)) continue;
@@ -491,7 +525,7 @@ export function createScene(canvas: HTMLCanvasElement) {
     shine(FIRE.x, FIRE.y, 130 * (still ? 1 : 1 + 0.05 * Math.sin(time * 11)), 0.72);
     shine(STALL.x + 8, STALL.y, 120, 0.55);
     shine(DROP.x + 100, 344, 180, 0.72);
-    shine(OTHER_SHELTER.x + 95, 745, 130, 0.25 + 0.6 * f.reroute);
+    shine(SCHOOL.x + 95, 748, 150, 0.4 + 0.4 * f.reroute);
     for (let i = 0; i < 8; i++) shine(SHELTER.x + 24 + i * 36, 2200, 80, 0.3 * lit(i));
     shine(1570, 2200, 70, 0.35);
     shine(1570, 2200, 430, 0.42 * f.given);
@@ -535,7 +569,7 @@ export function createScene(canvas: HTMLCanvasElement) {
       const open = f.rivalShown * (1 - f.claimed);
       line(RIVAL_WISH, f.rival + 26, RIVAL_WISH.length, "#ffc46b", 3, open, [8, 9]);
       line(ROUTE, f.ours + 26, DROP_AT, "#9fdcff", 3, open, [8, 9]);
-      line(RIVAL, f.rival + 26, f.rival + 26 + (RIVAL.length - f.rival - 26) * f.reroute, "#ffc46b", 3, f.rivalShown * f.reroute);
+      line(RIVAL, f.rival + 26, f.rival + 26 + (RIVAL_STOP - f.rival - 26) * f.reroute, "#ffc46b", 3, f.rivalShown * f.reroute);
     }
 
     /* ---- people, blankets and scooters, kept bright enough to read ---- */
@@ -547,118 +581,168 @@ export function createScene(canvas: HTMLCanvasElement) {
       paint();
       ctx.restore();
     };
-    const stand = (x: number, y: number, angle: number, coat: string, hat: number, wrap = 0, color = "") =>
-      put(x, y, 1, angle, () => person(ctx, { coat, hat: HATS[hat % 5]!, wrap, color }));
-    const table = (x: number, y: number) => {
-      pill(x - 36, y - 9, 66, 26, 2, "rgb(8 16 34 / 0.4)");
-      pill(x - 38, y - 13, 66, 26, 2, "#8a5a35");
-      for (let i = 0; i < 4; i++) pill(x - 36, y - 11 + i * 6, 62, 4.4, 0.5, "#c08a56");
+    const stand = (who: Who, at: Pt, angle: number, pose: Pose = {}, alpha = 1) => {
+      if (!close || alpha < 0.01 || !sees(at.x, at.y, 40)) return;
+      ctx.globalAlpha = alpha;
+      // Long soft shadow away from the lamps, darkest at the feet
+      ctx.drawImage(dusk, at.x - 11, at.y - 8, 27, 23);
+      put(at.x, at.y, 1, angle, () => paintPerson(ctx, who, pose));
+      ctx.globalAlpha = 1;
     };
-
-    if (close && sees(FIRE.x, FIRE.y, 160)) {
-      const sway = (i: number) => (still ? 0 : Math.sin(time * 0.8 + i) * 0.05);
-      stand(FIRE.x - 21, FIRE.y - 7, 1.9 + sway(0), "#8a5a3c", 0);
-      stand(FIRE.x - 6, FIRE.y - 21, 3.1 + sway(1), "#5d6f86", 1, 1, "#b9654a");
-      stand(FIRE.x + 17, FIRE.y - 14, 3.9 + sway(2), "#7b4e52", 2);
-      for (let i = 0; i < 5; i++) put(FIRE.x, FIRE.y, 1, (i / 5) * Math.PI, () => pill(-9, -1.6, 18, 3.2, 1, "#3b2a22"));
-      FLAMES.forEach((color, i) => {
-        const s = 8 - i * 1.8, w = still ? 0 : Math.sin(time * (9 + i * 3) + i) * 1.4;
-        ctx.fillStyle = color;
-        ctx.beginPath();
-        ctx.ellipse(FIRE.x + w, FIRE.y - i * 1.6, s, s * 0.86, w, 0, TAU);
-        ctx.fill();
-      });
-    }
-    if (close && sees(STALL.x, STALL.y, 120)) {
-      // Tea stall: cart, kettle, cups, a striped umbrella, its owner behind
-      stand(STALL.x + 36, STALL.y - 16, 0.2, "#a35a3a", 0);
-      table(STALL.x + 18, STALL.y + 5);
-      disc(STALL.x + 34, STALL.y + 4, 6, "#c9ccd0");
-      disc(STALL.x + 34, STALL.y + 4, 3.6, "#8c9197");
-      for (let i = 0; i < 4; i++) disc(STALL.x + 17 + (i % 2) * 5, STALL.y + 1 + Math.floor(i / 2) * 6, 1.9, "#f2e2c4");
-      const ux = sx(STALL.x - 6, 22), uy = sy(STALL.y + 3, 22), ur = 24 * z * lift(22);
-      screen();
-      for (let i = 0; i < 12; i++) {
-        ctx.fillStyle = i % 2 ? "#d9d8da" : "#b84631";
-        ctx.beginPath();
-        ctx.moveTo(ux, uy);
-        ctx.arc(ux, uy, ur, (i / 12) * TAU, ((i + 1) / 12) * TAU);
-        ctx.fill();
-      }
-      // Cloth: a shadow in every fold, and the far side falling away from the light
-      ctx.strokeStyle = "rgb(30 14 16 / 0.28)";
-      ctx.lineWidth = 0.9 * z;
-      ctx.beginPath();
-      for (let i = 0; i < 12; i++) { ctx.moveTo(ux, uy); ctx.lineTo(ux + Math.cos((i / 12) * TAU) * ur, uy + Math.sin((i / 12) * TAU) * ur); }
-      ctx.stroke();
-      const fold = ctx.createRadialGradient(ux - ur * 0.35, uy - ur * 0.4, ur * 0.1, ux, uy, ur);
-      fold.addColorStop(0, "rgb(255 255 255 / 0.12)");
-      fold.addColorStop(0.55, "rgb(20 16 34 / 0.14)");
-      fold.addColorStop(1, "rgb(20 16 34 / 0.5)");
-      disc(ux, uy, ur, "transparent");
-      ctx.fillStyle = fold;
-      ctx.fill();
-      ctx.fillStyle = "rgb(228 235 243 / 0.9)";
-      ctx.beginPath();
-      ctx.ellipse(ux - ur * 0.18, uy - ur * 0.24, ur * 0.5, ur * 0.34, -0.4, 0, TAU);
-      ctx.fill();
-      world(ctx, dpr);
-    }
-
-    const pileAt = (i: number) => ({ x: PILE.x - 18 + (i % 2) * 30, y: PILE.y, up: 3 + Math.floor(i / 2) * 5 });
-    const blanketAt = (x: number, y: number, up: number, i: number, angle = 0) => {
+    const itemAt = (at: Pt, up: number, i: number, angle = 0, alpha = 1) => {
       const k = lift(up) * z * dpr;
       ctx.save();
-      ctx.setTransform(k, 0, 0, k, sx(x, up) * dpr, sy(y, up) * dpr);
+      ctx.globalAlpha = alpha;
+      ctx.setTransform(k, 0, 0, k, sx(at.x, up) * dpr, sy(at.y, up) * dpr);
       ctx.rotate(angle);
-      blanket(ctx, BLANKETS[i % BLANKETS.length]!, 26, 20);
+      paintItem(ctx, i);
       ctx.restore();
     };
-    if (close && sees(PILE.x, PILE.y, 160)) {
-      table(PILE.x, PILE.y);
-      const onTable = f.pile - f.hop;
-      for (let i = 0; i < Math.ceil(onTable); i++) {
-        const spot = pileAt(i);
-        // The newest one is still being put down.
-        const fall = f.hop > 0 ? 0 : clamp(i + 1 - onTable);
-        ctx.globalAlpha = 1 - fall;
-        blanketAt(spot.x, spot.y + fall * 10, spot.up + fall * 40, i, fall * 0.5);
+    /** Where held things are, for someone at `at` turned by `angle` with their arms this far out. */
+    const hands = (at: Pt, angle: number, reach: number): Pt => ({ x: at.x - Math.sin(angle) * (9.5 + 5.5 * reach), y: at.y + Math.cos(angle) * (9.5 + 5.5 * reach) });
+    const spotOn = (table: Pt, i: number): Pt => ({ x: table.x - 20 + (i % 3) * 20, y: table.y - 1 });
+    const pile = (table: Pt, stack: number[], count: number) => {
+      ctx.drawImage(dusk, table.x - 38, table.y - 12, 84, 42);
+      put(table.x, table.y, 1, 0, () => paintTable(ctx));
+      for (let i = 0; i < count; i++) itemAt(spotOn(table, i), 9 + Math.floor(i / 3) * 5, stack[i]!, ((i * 53) % 5) * 0.03 - 0.06);
+    };
+    /** A driver beside the scooter: takes the top thing off the table, turns, lays it on the carrier, turns back. */
+    const packer = (who: Who, table: Pt, stack: number[], done: number, rack: Pt, seat: Pt, away: number) => {
+      const i = Math.min(ITEMS - 1, Math.floor(done)), t = done >= ITEMS ? 1 : done - i;
+      const top = stack.length - 1 - i, pick = (k: number): Pt => ({ x: spotOn(table, Math.max(0, k)).x, y: table.y + 14 }), drop = { x: rack.x, y: rack.y - 15 };
+      const over = t > 0.86 && i < ITEMS - 1 ? 1 - ease((t - 0.86) / 0.14) : ease((t - 0.3) / 0.34);
+      const spot = between(pick(t > 0.86 && i < ITEMS - 1 ? top - 1 : top), drop, over), holds = t > 0.16 && t < 0.78;
+      const angle = Math.PI * (1 - over), reach = Math.max(holds ? 0.35 : 0, swell(t, 0.16, 0.16), swell(t, 0.78, 0.16));
+      const step = over > 0.02 && over < 0.98 ? Math.sin(over * TAU * 1.5) * 0.8 : 0;
+      if (away < 1) return stand(who, between(seat, pick(top), ease(away)), Math.PI * (0.5 + 0.5 * ease(away)), { stride: Math.sin(away * TAU * 1.5) });
+      stand(who, spot, angle, { reach, stride: step });
+      if (holds) itemAt(hands(spot, angle, reach), 13, stack[top]!, angle - Math.PI + over * 0.1);
+    };
+    /** How many things have left the table, and how many have reached the carrier. */
+    const lifted = (done: number) => Math.min(ITEMS, Math.floor(done) + (done % 1 > 0.16 ? 1 : 0)), laid = (done: number) => Math.min(ITEMS, Math.floor(done) + (done % 1 >= 0.78 ? 1 : 0));
+
+    if (close && sees(FIRE.x, FIRE.y, 160)) {
+      for (const p of ROUND_FIRE) {
+        // Each throws a shadow that jumps with the flames
+        const jump = still ? 1 : 1 + 0.08 * Math.sin(time * 13 + p.turn * 9) + 0.05 * Math.sin(time * 23 + p.turn);
+        ctx.globalAlpha = 0.5 * dark;
+        put(FIRE.x, FIRE.y, 1, p.turn, () => ctx.drawImage(dusk, p.out - 8, -13, 58 * jump, 26));
         ctx.globalAlpha = 1;
+        const sway = still ? 0 : Math.sin(time * 0.7 + p.turn) * 0.04;
+        put(FIRE.x + Math.cos(p.turn) * p.out, FIRE.y + Math.sin(p.turn) * p.out, 1, facing(-Math.cos(p.turn), -Math.sin(p.turn)) + sway, () => paintPerson(ctx, p.who, p.pose));
       }
-      stand(PILE.x + 46, PILE.y - 4, Math.PI / 2, "#3f7f9e", 2);
-      if (f.hop < 0.1) stand(PILE.x - 50 - 6 * Math.max(0, 7 - f.pile), PILE.y + 6, -Math.PI / 2, "#b65c6d", 1);
+      put(FIRE.x, FIRE.y, 1, 0, () => paintLogs(ctx));
+      fire();
+    }
+    function fire() {
+      const now = still ? 3.3 : time;
+      screen();
+      ctx.globalCompositeOperation = "lighter";
+      const puff = (img: HTMLCanvasElement, x: number, y: number, up: number, w: number, h: number, alpha: number) => {
+        ctx.globalAlpha = clamp(alpha);
+        ctx.drawImage(img, sx(x, up) - (w * z) / 2, sy(y, up) - (h * z) / 2, w * z, h * z);
+      };
+      // The bed of embers breathes; flames are many short-lived tongues that narrow and redden as they rise
+      puff(tongue, FIRE.x, FIRE.y, 2, 30, 26, 0.75 + 0.15 * Math.sin(now * 3.1));
+      for (const q of flames) {
+        const life = (now * q.pace + q.p) % 1, rise = life * q.tall, near = 1 - life;
+        const x = FIRE.x + Math.cos(q.a) * q.d * 7.5 * (1 - life * 0.8) + Math.sin(now * 4.3 + q.p * 20 + life * 5) * 2.2 * life;
+        const y = FIRE.y + 1 + Math.sin(q.a) * q.d * 5 * (1 - life * 0.8) - rise * 17;
+        const size = 4 + 8.5 * Math.sqrt(near) * (0.5 + 0.5 * Math.min(1, life * 6));
+        puff(life < 0.42 ? core : tongue, x, y, rise * 24, size * 0.72, size * (1.15 + life), (life < 0.42 ? 0.2 : 0.46) * near * Math.min(1, life * 8));
+      }
+      for (let i = 0; i < 16; i++) {
+        const q = flames[i]!, life = (now * q.pace * 0.45 + q.p * 3) % 1;
+        puff(core, FIRE.x + Math.cos(q.a) * 5 + Math.sin(now * 2 + q.p * 30) * 7 * life, FIRE.y - life * 34 * q.tall, life * 60, 1.5, 1.5 + life, (1 - life) * 1.4);
+      }
+      ctx.globalCompositeOperation = "source-over";
+      for (let i = 0; i < 6; i++) {
+        const life = (now * 0.16 + i / 6) % 1;
+        puff(flake, FIRE.x + 7 * Math.sin(i * 2.1 + now * 0.4) + life * 22, FIRE.y - 14 - life * 46, 30 + life * 50, 16 + life * 44, 14 + life * 38, 0.075 * Math.sin(life * Math.PI));
+      }
+      ctx.globalAlpha = 1;
+      world(ctx, dpr);
+    }
+    if (close && sees(STALL.x, STALL.y, 120)) {
+      // Tea stall: its owner behind the cart, steam off the kettle, a canvas umbrella
+      stand("tea", { x: STALL.x + 34, y: STALL.y - 17 }, 0.1, { reach: 0.6 });
+      ctx.drawImage(dusk, STALL.x - 20, STALL.y - 8, 86, 44);
+      put(STALL.x + 18, STALL.y + 5, 1, 0, () => paintCart(ctx));
+      for (let i = 0; i < 5; i++) {
+        const life = ((still ? 2 : time) * 0.3 + i / 5) % 1, r = 3 + life * 9;
+        ctx.globalAlpha = 0.22 * Math.sin(life * Math.PI);
+        ctx.drawImage(flake, STALL.x + 32 + Math.sin(i * 3 + life * 4) * 3 - r, STALL.y + 2 - life * 22 - r, r * 2, r * 2);
+      }
+      ctx.globalAlpha = 1;
+      const k = z * dpr * lift(22) * 0.96;
+      ctx.save();
+      ctx.setTransform(k, 0, 0, k, sx(STALL.x - 8, 22) * dpr, sy(STALL.y + 3, 22) * dpr);
+      paintUmbrella(ctx);
+      ctx.restore();
     }
 
-    const rumble = still ? 0 : Math.sin(time * 38) * 0.12;
-    if (f.rivalShown > 0.01) {
-      ctx.globalAlpha = f.rivalShown;
-      put(rival.x, rival.y + rumble, Math.max(0.46, 0.5 / z), rivalTurn, () => scooter(ctx, THEIRS, { t: time, speed: 0.5, steer: 0, load: 0, lit: dark }));
-      ctx.globalAlpha = 1;
+    const rumble = still ? 0 : Math.sin(time * 38) * 0.12, size = Math.max(RIDE_SCALE, 0.5 / z);
+    const rackOf = (at: Pt, angle: number): Pt => ({ x: at.x - Math.cos(angle) * 59 * RIDE_SCALE, y: at.y - Math.sin(angle) * 59 * RIDE_SCALE });
+    const from = (stack: number[], count: number) => stack.slice(stack.length - ITEMS).reverse().slice(0, count);
+
+    /* people bringing what they can spare */
+    const day = f.brought * 4.4, down = DONORS.filter((_, i) => day - i >= 1.35).length;
+    if (close && sees(PILE.x, PILE.y, 200)) {
+      pile(PILE, STACK, 4 + down - lifted(f.packed));
+      stand("helper", { x: PILE.x + 46, y: PILE.y - 3 }, Math.PI / 2, { reach: 0.2 });
+      DONORS.forEach((d, i) => {
+        const u = day - i, spot = { x: spotOn(PILE, 4 + i).x, y: PILE.y + 16 };
+        if (u <= 0 || u >= 2.4) return;
+        const here = u < 1 ? between({ x: 310, y: 364 }, spot, u) : u < 1.5 ? spot : between(spot, { x: 640, y: 364 }, (u - 1.5) / 0.9);
+        const walks = u < 1 || u > 1.5, angle = -Math.PI / 2 - (Math.PI / 2) * (ease((u - 1) / 0.18) - ease((u - 1.42) / 0.12));
+        const reach = u < 1.35 ? 0.4 + 0.6 * ease((u - 1.15) / 0.2) : 1 - ease((u - 1.35) / 0.15);
+        stand(d.who, here, angle, { reach, stride: walks ? Math.sin(here.x * 0.19) : 0 }, Math.min(1, u * 5, (2.4 - u) * 5));
+        if (u < 1.35) itemAt(hands(here, angle, reach), 12, d.item, angle + Math.PI, Math.min(1, u * 5));
+      });
+    }
+    if (close && sees(SCHOOL_PILE.x, SCHOOL_PILE.y, 120)) {
+      pile(SCHOOL_PILE, SCHOOL_STACK, ITEMS - lifted(f.rivalPacked));
+      stand("donorB", { x: SCHOOL_PILE.x + 46, y: SCHOOL_PILE.y - 3 }, Math.PI / 2);
     }
     const moving = Math.min(1, Math.abs(speed) / 900);
-    const handed = f.given * QUEUE.length;
+    if (f.rivalShown > 0.01) {
+      const off = close && f.rivalPacked > 0 && f.rivalPacked < ITEMS;
+      ctx.globalAlpha = f.rivalShown;
+      put(rival.x, rival.y + rumble, size, rivalTurn, () => paintScooter(ctx, THEIRS, { t: time, speed: 0.4, steer: 0, load: from(SCHOOL_STACK, laid(f.rivalPacked)), tied: f.rivalPacked >= ITEMS ? 1 : 0, ridden: !off }));
+      ctx.globalAlpha = 1;
+      if (off) packer("second", SCHOOL_PILE, SCHOOL_STACK, f.rivalPacked, rackOf(rival, rivalTurn), rival, 1);
+    }
+
+    /* the driver, the carrier, and the people waiting */
+    const rack = rackOf(bike, turn), turns = f.given * 6, at = Math.min(ITEMS - 1, Math.max(0, Math.floor(turns - 0.2))), u = turns - 0.7 - at;
+    const gone = f.given > 0 ? at + (u > -0.3 ? 1 : 0) : 0, aboard = from(STACK, laid(f.packed)).slice(0, ITEMS - gone);
     let bend = headingAt(ROUTE, f.ours + 24) - turn;
     bend = Math.atan2(Math.sin(bend), Math.cos(bend)) * 0.8;
-    put(bike.x, bike.y + rumble, Math.max(0.46, 0.5 / z), turn + (still ? 0 : Math.sin(time * 3.1) * 0.012 * moving), () =>
-      scooter(ctx, OURS, { t: time, speed: moving, steer: bend, load: f.given > 0 ? Math.max(0, 5 - handed) : f.load, lit: dark }),
+    put(bike.x, bike.y + rumble, size, turn + (still ? 0 : Math.sin(time * 3.1) * 0.012 * moving), () =>
+      paintScooter(ctx, OURS, { t: time, speed: moving, steer: bend, load: aboard, tied: f.given > 0 ? 0 : f.tied, ridden: f.away < 0.12 }),
     );
-
-    /* blankets in the air: table to rack, then rack to shoulders */
-    const rack = { x: bike.x - Math.cos(turn) * 25, y: bike.y - Math.sin(turn) * 25 };
-    const fly = (a: Pt, b: Pt, t: number, i: number) => {
-      if (t <= 0 || t >= 1) return;
-      const e = t * t * (3 - 2 * t);
-      blanketAt(a.x + (b.x - a.x) * e, a.y + (b.y - a.y) * e, 6 + Math.sin(t * Math.PI) * 34, i, t * 0.9);
-    };
-    if (f.hop > 0 && f.hop < 5) fly(pileAt(Math.ceil(f.pile - f.hop)), rack, f.hop % 1, Math.floor(f.hop));
-    if (close && sees(1570, 2215, 260))
+    if (f.away >= 0.12 && f.ours < DROP_AT + 5) packer("driver", PILE, STACK, f.packed, rack, bike, f.away);
+    if (close && sees(1570, 2215, 260)) {
+      const meet = { x: rack.x, y: rack.y - 43 }, post = { x: rack.x, y: rack.y - 15 }, door = { x: 1570, y: 2190 };
+      stand("helper", { x: 1630, y: 2196 }, 0.6);
       QUEUE.forEach((q, i) => {
-        const t = handed - i, wrap = clamp((t - 0.6) / 0.4);
-        // Shivering, until the blanket is round them.
-        const sway = still ? 0 : Math.sin(time * (wrap ? 1 : 9) + i * 1.7) * (wrap ? 0.05 : 0.035);
-        put(q.x, q.y, 1.15, 0.25 * Math.sin(i * 2.2) + sway, () => person(ctx, { coat: COATS[i]!, hat: HATS[i]!, wrap, color: BLANKETS[i % BLANKETS.length]! }));
-        fly(rack, q, t / 0.75, i);
+        const v = turns - 0.7 - i, comes = ease((v + 0.65) / 0.6), leaves = ease((v - 0.4) / 0.85);
+        const here = leaves > 0 ? between(meet, door, leaves) : between(q, meet, comes), walks = (comes > 0 && comes < 1) || (leaves > 0 && leaves < 1);
+        // Shivering until there is something warm round them
+        const shiver = still || v > 0.3 ? 0 : Math.sin(time * 9 + i * 1.7) * 0.03;
+        const heading = comes > 0 && comes < 1 ? facing(meet.x - q.x, meet.y - q.y) * Math.sin(comes * Math.PI) : Math.PI * ease((v - 0.3) / 0.25);
+        const worn = v > 0.3 ? WEARS[i] : undefined;
+        stand(`wait${i}` as Who, here, heading + shiver + 0.2 * Math.sin(i * 2.2) * (1 - comes), { stride: walks ? Math.sin((here.x + here.y) * 0.24) : 0, reach: v > 0.3 ? 0 : swell(v, 0.08, 0.24), wears: worn }, clamp((1.25 - v) * 6));
       });
+      if (f.away >= 0.12) {
+        const busy = f.given > 0 && f.given < 1 && u < 0.5, up = busy ? ease((u + 0.3) / 0.25) - ease((u - 0.25) / 0.22) : f.given >= 1 ? 1 : 0;
+        const spot = between(bike, post, ease(f.away)), angle = Math.PI * up, holds = busy && u > -0.4 && u < 0.14, reach = busy ? Math.max(holds ? 0.35 : 0, swell(u, -0.4, 0.14), swell(u, 0.1, 0.18)) : 0;
+        stand("driver", spot, f.away < 1 ? Math.PI * (0.5 + 0.5 * ease(f.away)) * (1 - ease(f.away)) : angle, { reach, stride: f.away < 1 ? Math.sin(f.away * TAU * 1.5) : 0 });
+        const carried = WEARS[at]!;
+        if (holds) itemAt(hands(spot, angle, reach), 13, carried, angle);
+        else if (busy && u >= 0.14 && u < 0.3) itemAt({ x: meet.x, y: meet.y + 8 }, 13, carried, Math.PI, 1 - (u - 0.14) / 0.16);
+      }
+    }
     ctx.globalCompositeOperation = "lighter";
     cone(ctx, bike, turn, 0.16 * dark, 250);
     cone(ctx, rival, rivalTurn, 0.16 * dark * f.rivalShown, 230);
@@ -834,6 +918,8 @@ export function createScene(canvas: HTMLCanvasElement) {
     const shelter = () => {
       block(SHELTER, 48, [224, 188, 146]);
       windows(SHELTER, 48, 8, (i) => lit(i % 8));
+      // The door, open and lit from inside
+      if (eye.y > 2182) quad(1559, 2182, 0, 1581, 2182, 32, css(mix(mix([60, 54, 62], [255, 206, 134], 0.45 + 0.55 * f.given), [120, 96, 78], f.dawn)));
       roofTop(SHELTER, 48, [238, 243, 248]);
       if (!roofs) return;
       const wing = { x: 1440, y: 2026, w: 96, h: 70 };
@@ -841,13 +927,13 @@ export function createScene(canvas: HTMLCanvasElement) {
       slab(wing, 68, tint([252, 253, 255], roofLight, 1.08));
       tank({ x: 1690, y: 2038 }, 10, 48, 64);
       tank({ x: 1664, y: 2038 }, 10, 48, 64);
-      if (z > 0.66) sign("NIGHT SHELTER", 1582, 2134, 48, 27, f.given);
+      if (z > 0.66) sign("NIGHT SHELTER", 1590, 2152, 48, 27, f.given);
     };
-    const otherShelter = () => {
-      block(OTHER_SHELTER, 44, [190, 206, 200]);
-      windows(OTHER_SHELTER, 44, 6, (i) => (i % 3 === 0 ? 1 : f.reroute));
-      roofTop(OTHER_SHELTER, 44, [238, 243, 248]);
-      if (close) sign("SHELTER", 225, 690, 44, 22);
+    const school = () => {
+      block(SCHOOL, 44, [190, 206, 200]);
+      windows(SCHOOL, 44, 6, (i) => (i % 3 === 0 ? 1 : 0.8 * f.reroute));
+      roofTop(SCHOOL, 44, [238, 243, 248]);
+      if (close) sign("SCHOOL", 225, 682, 44, 22);
     };
     const pine = (x: number, y: number, r: number, seed: number) => {
       // Three tiers of the same fir, each smaller and higher, so it leans with the camera
@@ -866,7 +952,7 @@ export function createScene(canvas: HTMLCanvasElement) {
     const far = (x: number, y: number) => (x - eye.x) ** 2 + (y - eye.y) ** 2;
     const reach = (r: Rect) => far(Math.max(r.x, Math.min(eye.x, r.x + r.w)), Math.max(r.y, Math.min(eye.y, r.y + r.h)));
     for (const b of boxes) things.push({ d: reach(b), paint: () => building(b) });
-    for (const [r, paint] of [[DROP, dropPoint], [SHELTER, shelter], [OTHER_SHELTER, otherShelter]] as const) if (seesRect(r)) things.push({ d: reach(r), paint });
+    for (const [r, paint] of [[DROP, dropPoint], [SHELTER, shelter], [SCHOOL, school]] as const) if (seesRect(r)) things.push({ d: reach(r), paint });
     if (z > 0.3) for (const t of CITY.trees) if (sees(t.x, t.y, 60)) things.push({ d: far(t.x, t.y), paint: () => pine(t.x, t.y, t.r, t.seed) });
     things.sort((a, b) => b.d - a.d);
     for (const t of things) t.paint();
@@ -895,7 +981,7 @@ export function createScene(canvas: HTMLCanvasElement) {
       ctx.globalCompositeOperation = "lighter";
     }
     for (const l of CITY.lamps) spark(l.x, l.y, 32, close ? 10 : 17, 0.9 * flick(l.seed));
-    spark(FIRE.x, FIRE.y, 4, 40, 0.42 * flick(0.4));
+    spark(FIRE.x, FIRE.y, 4, 58, 0.3 * flick(0.4));
     spark(STALL.x + 18, STALL.y + 2, 10, 20, 0.4);
     for (let i = 0; i < 3; i++) spark(DROP.x + 50 + i * 50, 340, 22, 10, 0.8);
     spark(1570, 2160, 48, 250, 0.34 * f.given);
@@ -966,5 +1052,5 @@ export function createScene(canvas: HTMLCanvasElement) {
     ctx.globalAlpha = 1;
   }
 
-  return { resize, draw };
+  return { resize, draw, stop: bakeAhead(onReady) };
 }

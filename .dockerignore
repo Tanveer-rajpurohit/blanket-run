@@ -9,4 +9,3 @@
 **/.env
 **/.env.*
 !**/.env*.example
-**/trial-fonts

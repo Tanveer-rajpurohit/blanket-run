@@ -10,9 +10,12 @@ export interface Road { at: number; half: number }
 
 export const DROP: Rect = { x: 370, y: 205, w: 200, h: 112 };
 export const SHELTER: Rect = { x: 1420, y: 2010, w: 300, h: 172 };
-export const OTHER_SHELTER: Rect = { x: 130, y: 610, w: 190, h: 120 };
+export const SCHOOL: Rect = { x: 130, y: 610, w: 190, h: 120 };
 export const STALL: Pt = { x: 6, y: 338 };
-export const FIRE: Pt = { x: 142, y: 344 };
+export const FIRE: Pt = { x: 118, y: 334 };
+/** The tables where blankets wait: outside the hall, and outside the school the second driver is sent to. */
+export const PILE: Pt = { x: 470, y: 347 };
+export const SCHOOL_PILE: Pt = { x: 225, y: 751 };
 
 const WORLD: Rect = { x: -1300, y: -1400, w: 5000, h: 5400 };
 /** Vertical and horizontal streets. The wider ones carry the route. */
@@ -172,7 +175,9 @@ export function headingAt(track: Track, distance: number): number {
 /** Traffic keeps left in India, so every line runs on the left half of its street. */
 export const ROUTE = makeTrack([[52, 388], [732, 388], [732, 1148], [1192, 1148], [1192, 2268], [1580, 2268]]);
 export const DROP_AT = 418;
-export const RIVAL = makeTrack([[1150, 412], [732, 412], [732, 792], [225, 792]]);
+/** The second driver's way to the school, and on from there with a full carrier. */
+export const RIVAL = makeTrack([[1150, 412], [732, 412], [732, 792], [-500, 792]]);
+export const RIVAL_STOP = RIVAL.length - 725;
 /** From the street to the shelter door. */
 export const DOORSTEP = makeTrack([[1580, 2268], [1580, 2192]]);
 /** Where the other driver was going until the claim went to ours. */

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef } from "react";
+import { isSettled } from "./figures";
 import { createScene } from "./scene";
 import { SCREENS, frameAt, stillAt } from "./story";
 
@@ -13,9 +14,9 @@ export default function RunStage({ onDigits, onDawn }: { onDigits: (count: numbe
   }, [onDigits, onDawn]);
 
   useEffect(() => {
-    const el = stage.current!, scene = createScene(canvas.current!);
+    const el = stage.current!, scene = createScene(canvas.current!, () => { wake(); reveal(); });
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let w = 0, h = 0, at = -1, last = 0, frame = 0, speed = 0, isSeen = true, digits = -1, isDawn: boolean | null = null;
+    let w = 0, h = 0, at = -1, last = 0, frame = 0, speed = 0, isSeen = true, isOver = false, digits = -1, isDawn: boolean | null = null;
 
     const target = () => Math.max(0, Math.min(SCREENS - 1, -el.parentElement!.getBoundingClientRect().top / (h || 1)));
     const paint = (now: number) => {
@@ -39,12 +40,19 @@ export default function RunStage({ onDigits, onDawn }: { onDigits: (count: numbe
       if (f.digits !== digits) report.current.onDigits((digits = f.digits));
       if (f.mist > 0.4 !== isDawn) report.current.onDawn((isDawn = f.mist > 0.4));
     };
+    // The city fades in once the figures in view are modelled, or after a moment on a slow phone.
+    const reveal = (isLate = false) => {
+      if (isLate || (at >= 0 && isSettled())) canvas.current?.style.setProperty("opacity", "1");
+    };
+    const late = window.setTimeout(reveal, 2500, true);
     const loop = (now: number) => {
+      const isFirst = at < 0;
       paint(now);
+      if (isFirst) reveal();
       frame = isSeen && !calm.matches ? requestAnimationFrame(loop) : 0;
     };
     const wake = () => {
-      if (!frame) frame = requestAnimationFrame(loop);
+      if (!frame && !isOver && h) frame = requestAnimationFrame(loop);
     };
     const size = () => {
       w = el.clientWidth;
@@ -61,7 +69,12 @@ export default function RunStage({ onDigits, onDawn }: { onDigits: (count: numbe
     watcher.observe(el);
     window.addEventListener("scroll", wake, { passive: true });
     calm.addEventListener("change", wake);
+    // The road paint and roof signs need the page's font.
+    void document.fonts.ready.then(wake);
     return () => {
+      isOver = true;
+      window.clearTimeout(late);
+      scene.stop();
       cancelAnimationFrame(frame);
       sizer.disconnect();
       watcher.disconnect();
@@ -72,7 +85,7 @@ export default function RunStage({ onDigits, onDawn }: { onDigits: (count: numbe
 
   return (
     <div ref={stage} aria-hidden="true" className="run-stage">
-      <canvas ref={canvas} className="font-display absolute inset-0 size-full" />
+      <canvas ref={canvas} className="font-display absolute inset-0 size-full opacity-0 transition-opacity duration-700" />
       <div className="run-scrim run-scrim-left" />
       <div className="run-scrim run-scrim-right" />
       <div className="run-scrim run-scrim-foot" />

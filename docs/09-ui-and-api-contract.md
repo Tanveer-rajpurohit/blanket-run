@@ -147,7 +147,7 @@ Local runs use OpenFreeMap (no key). Production sets
 ## Look and feel
 
 - White page, one ice blue (`--ice`) for actions and links, honey amber (`--ember`, #8f5a12) only for what's short tonight and offers waiting for an answer. Red (`--rust`) only for errors.
-- Type: Figtree for text, Funnel Display for headings, Geist Mono for codes and small labels (all SIL Open Font License), loaded with `next/font`.
+- Type: Figtree for text, Livvic for headings, Geist Mono for codes and small labels (all SIL Open Font License), loaded with `next/font`.
 - Snowfall: `components/app/Snowfall.tsx`, mounted once in the root layout (hidden on `/map`, `/login`, `/register`).
   A WebGL point field behind the content (position computed in the vertex shader, one draw call),
   near flakes on a 2D canvas, and a drift along the bottom edge drawn by a fragment shader from a
@@ -160,7 +160,7 @@ Local runs use OpenFreeMap (no key). Production sets
 
 | What | Licence |
 |---|---|
-| Figtree, Funnel Display, Geist Mono | SIL Open Font License 1.1 |
+| Figtree, Livvic, Geist Mono | SIL Open Font License 1.1 |
 | Login photos in `public/images/auth/` (lamps in snow, mug and knit cap, knitted winter wear, blanket on chair, warming hands, tea on blanket) | CC0 1.0, rawpixel public-domain collection, found through Openverse |
 | MapLibre GL JS | BSD-3-Clause |
 | OpenFreeMap tiles, OpenMapTiles schema | © OpenMapTiles, data © OpenStreetMap contributors (ODbL) |

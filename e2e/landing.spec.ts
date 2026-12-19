@@ -5,12 +5,10 @@ test("the landing story scrolls to morning and leads into the app", async ({ pag
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("because of you.");
-  await page.getByRole("link", { name: "Scroll to ride along" }).click();
-  await expect(page.getByRole("heading", { name: "It starts in your cupboard." })).toBeInViewport();
-  await expect(page.getByRole("link", { name: /^Please, we need \d+ .+ Shelter$/ })).toBeAttached();
+  await expect(page.getByRole("link", { name: /^\d+ .+, please .+ Shelter$/ })).toBeAttached();
 
   // Stop once in every chapter, so each scene is drawn.
-  for (let screen = 1; screen < 16; screen++) {
+  for (let screen = 1; screen < 19; screen++) {
     await page.evaluate((n) => window.scrollTo(0, n * window.innerHeight), screen);
     await page.waitForTimeout(120);
   }

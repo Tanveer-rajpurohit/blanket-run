@@ -16,9 +16,9 @@ colors:
   rust: "#8A2B1E"         # conflict, expired, errors
   snowOnInk: "#AFC0CB"    # secondary text on ink
 typography:
-  display: { fontFamily: "Funnel Display", fontSize: "36px-60px", fontWeight: 400, lineHeight: 1.08, letterSpacing: "-0.025em" }
+  display: { fontFamily: "Livvic", fontSize: "36px-60px", fontWeight: 500, lineHeight: 1.08, letterSpacing: "-0.025em" }
   mapLabel: { fontFamily: "Figtree", fontSize: "13px-14px", fontWeight: 500 }
-  heading: { fontFamily: "Funnel Display", fontSize: "20px-28px", fontWeight: 400, lineHeight: 1.2, letterSpacing: "-0.015em" }
+  heading: { fontFamily: "Livvic", fontSize: "20px-28px", fontWeight: 400, lineHeight: 1.2, letterSpacing: "-0.015em" }
   body: { fontFamily: "Figtree", fontSize: "16px", fontWeight: 400, lineHeight: 1.55 }
   small: { fontFamily: "Figtree", fontSize: "14px", fontWeight: 400, lineHeight: 1.45 }
   figure: { fontFamily: "Figtree", fontSize: "24px-40px", fontWeight: 500, lineHeight: 1, fontFeature: "tnum" }
@@ -80,7 +80,7 @@ Rules: ember means "a person is needed here" or "the main action". Glacier means
 
 | Face | Licence | Job |
 |---|---|---|
-| Funnel Display | SIL OFL 1.1, Google Fonts | Headings, at 400 to 500 |
+| Livvic | SIL OFL 1.1, Google Fonts | Headings, at 400 to 500 |
 | Figtree | SIL OFL 1.1, Google Fonts | All other text. 500 for emphasis and numbers |
 | Geist Mono (Vercel) | SIL OFL 1.1 | Small labels and delivery codes |
 
@@ -155,3 +155,4 @@ Short, plain, warm. "Claim bundle", "Bring kids' jackets". Numbers are real or f
 - 2026-12-19: Moved from the Frost Atlas map-first look to a list-first catalogue: white ground, ice blue, Geist at light weights, illustrated cards. The map stays as an optional view. Reason: judges and first-time users read a clean list faster than a map.
 - 2026-12-19: Ember moved from #B23E12 to honey amber #8F5A12 (5.8:1 on white). Reason: the red read as an error, not as warmth.
 - 2026-12-19: Type moved to Figtree (text) and Funnel Display (headings), Geist Mono kept for codes. Login and register became a two-step split screen with a CC0 photo column. Reason: the owner wanted the cleaner pairing and auth layout from a previous project.
+- 2026-12-20: Headings moved from Funnel Display to Livvic. No serif and no handwriting faces anywhere. Reason: the owner wants soft, round type with feeling.
