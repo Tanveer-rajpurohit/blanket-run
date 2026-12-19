@@ -1,0 +1,46 @@
+# Local stack without AWS: DynamoDB Local + API + web.
+#   docker compose up --build
+# Web: http://localhost:3001   API: http://localhost:3002/api   DynamoDB Local: http://localhost:8000
+# Values come from .env.docker (copy .env.docker.example); defaults below work as-is.
+services:
+  dynamodb:
+    image: amazon/dynamodb-local:2.6.1
+    command: ["-jar", "DynamoDBLocal.jar", "-sharedDb", "-dbPath", "/home/dynamodblocal/data"]
+    user: root
+    ports: ["127.0.0.1:8000:8000"]
+    volumes: ["dynamodb-data:/home/dynamodblocal/data"]
+    restart: unless-stopped
+
+  backend:
+    build: { context: ., dockerfile: docker/backend.Dockerfile }
+    env_file: [{ path: .env.docker, required: false }]
+    environment:
+      AWS_REGION: ${AWS_REGION:-ap-south-1}
+      TABLE_NAME: ${TABLE_NAME:-BlanketRunTable}
+      DYNAMODB_ENDPOINT: ${DYNAMODB_ENDPOINT:-http://dynamodb:8000}
+      AUTH_MODE: ${AUTH_MODE:-demo}
+      STORAGE_PROVIDER: ${STORAGE_PROVIDER:-local}
+      LOCAL_UPLOAD_DIR: /data/uploads
+      ANALYSIS_PROVIDER: ${ANALYSIS_PROVIDER:-stub}
+      SEED_ON_START: ${SEED_ON_START:-true}
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:3001}
+      LEASE_MINUTES: ${LEASE_MINUTES:-45}
+    ports: ["127.0.0.1:3002:3002"]
+    volumes: ["uploads:/data/uploads"]
+    depends_on: [dynamodb]
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: docker/web.Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:3002/api}
+        NEXT_PUBLIC_USE_MOCK: "false"
+    ports: ["127.0.0.1:3001:3001"]
+    depends_on: [backend]
+    restart: unless-stopped
+
+volumes:
+  dynamodb-data:
+  uploads:
