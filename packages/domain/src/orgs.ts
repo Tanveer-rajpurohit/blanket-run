@@ -89,6 +89,8 @@ export interface DonationOffer {
   orgId: string;
   items: ItemCounts;
   status: OfferStatus;
+  /** Set once a driver has taken the pickup. */
+  pickup?: { driverId?: string };
 }
 
 /** Throws RuleError when this donor cannot offer to this organisation. */
@@ -123,7 +125,8 @@ export function nextOfferStatus(offer: DonationOffer, action: OfferAction, by: V
 /** Whether this viewer may see the other side's contact details on this offer. */
 export function canSeeOfferContact(offer: DonationOffer, viewer: Viewer): boolean {
   if (offer.status !== "ACCEPTED" && offer.status !== "RECEIVED") return false;
-  return (viewer.role === "donor" && viewer.id === offer.donorId) || isMemberOf(offer.orgId, viewer);
+  const isDriverOnPickup = viewer.role === "volunteer" && offer.pickup?.driverId === viewer.id;
+  return (viewer.role === "donor" && viewer.id === offer.donorId) || isMemberOf(offer.orgId, viewer) || isDriverOnPickup;
 }
 
 export type StockEntry =

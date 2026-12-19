@@ -20,7 +20,16 @@ import {
   updateNeed,
 } from "../board/service.ts";
 import * as orgs from "../orgs/service.ts";
-import { createOffer, moveOffer, myOffers, placeOffers } from "../offers/service.ts";
+import {
+  createOffer,
+  markCollected,
+  moveOffer,
+  myOffers,
+  myPickups,
+  openPickups,
+  placeOffers,
+  takePickup,
+} from "../offers/service.ts";
 
 const slug = z.string().regex(/^[\w-]{1,40}$/);
 const uuid = z.uuid();
@@ -133,7 +142,7 @@ function reply(request: Request, value: unknown, status = 200) {
 export async function handle(request: Request, path: string[]): Promise<Response> {
   try {
     const m = request.method;
-    const [a, b, c] = path;
+    const [a, b, c, d] = path;
     if (m === "OPTIONS")
       return new Response(null, { status: 204, headers: cors(request) });
     if (a === "health" && m === "GET") return reply(request, { ok: true });
@@ -143,6 +152,8 @@ export async function handle(request: Request, path: string[]): Promise<Response
       return reply(request, { suggestions: await suggestions(parse(uuid, b)) });
     if (a === "session" && m === "GET") return reply(request, { user: identity(request) });
     if (a === "atlas" && !b && m === "GET") return reply(request, await orgs.atlas());
+
+    if (a === "pickups" && !b && m === "GET") return reply(request, { pickups: await openPickups() });
 
     const actor = requireActor(request);
 
@@ -190,6 +201,11 @@ export async function handle(request: Request, path: string[]): Promise<Response
     if (a === "offers" && b && c && m === "POST" && isOfferAction(c)) {
       const reason = c === "decline" ? parse(declineReason, await json(request)).reason : undefined;
       return reply(request, { offer: await moveOffer(actor, b, c, reason) });
+    }
+    if (a === "pickups" && b === "mine" && !c && m === "GET") return reply(request, { pickups: await myPickups(actor) });
+    if (a === "offers" && b && c === "pickup" && m === "POST") {
+      if (d === "take") return reply(request, { offer: await takePickup(actor, b) });
+      if (d === "collected") return reply(request, { offer: await markCollected(actor, b) });
     }
     if (a === "admin" && b === "sweep" && m === "POST") {
       if (actor.role !== "coordinator") throw new AppError(403, "FORBIDDEN", "Coordinators only.");

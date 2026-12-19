@@ -180,6 +180,21 @@ describe("donation offers", () => {
     }
   });
 
+  it("the driver on the pickup sees the contact details, other drivers do not", () => {
+    const taken = offer("ACCEPTED", { pickup: { driverId: "riya" } });
+    assert.equal(canSeeOfferContact(taken, volunteer), true);
+    assert.equal(canSeeOfferContact(taken, { id: "other-driver", role: "volunteer" }), false);
+    assert.equal(canSeeOfferContact(offer("ACCEPTED"), volunteer), false);
+    assert.equal(canSeeOfferContact(offer("WITHDRAWN", { pickup: { driverId: "riya" } }), volunteer), false);
+  });
+
+  it("a coordinator can accept, decline and receive for any place", () => {
+    assert.equal(nextOfferStatus(offer("OFFERED"), "accept", coordinator), "ACCEPTED");
+    assert.equal(nextOfferStatus(offer("OFFERED"), "decline", coordinator), "DECLINED");
+    assert.equal(nextOfferStatus(offer("ACCEPTED"), "receive", coordinator), "RECEIVED");
+    refused(() => nextOfferStatus(offer("OFFERED"), "withdraw", coordinator), "FORBIDDEN");
+  });
+
   it("only a received offer adds to stock", () => {
     assert.deepEqual(stockFrom({ kind: "offer", offer: offer("RECEIVED") }), { "blanket:adult": 5, "jacket:kids": 2 });
     for (const status of ["OFFERED", "ACCEPTED", "DECLINED", "WITHDRAWN"]) {

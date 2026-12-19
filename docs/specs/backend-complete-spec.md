@@ -61,16 +61,16 @@ Confirmed by the developer on 2026-12-19.
 
 ## Slice 3: A driver collects a donor's pickup
 
-- [ ] Anyone, signed in or not, sees open pickups: accepted offers that asked for a driver and have none yet, with the area, items and place
-- [ ] Open pickups never show the donor's name or phone
-- [ ] A driver takes a pickup, it leaves the open list, and it shows in the driver's own pickups with the donor's phone
-- [ ] Ten drivers taking the same pickup at the same moment: exactly one gets it, the rest are refused with `ALREADY_CLAIMED`: "Another driver just took this pickup."
-- [ ] Anyone but a driver taking a pickup is refused with `FORBIDDEN`: "Sign in as a driver to take a pickup."
-- [ ] Taking an offer that is not accepted, or that did not ask for a driver, is refused with `BAD_STATE`: "This offer isn't waiting for a driver."
-- [ ] Taking an unknown offer is refused with `NOT_FOUND`: "That pickup is gone."
-- [ ] The driver on the pickup marks it collected, and the donor and the place see the collected time
-- [ ] Anyone but the driver on the pickup marking it collected is refused with `FORBIDDEN`: "Only the driver on this pickup can do this."
-- [ ] A withdrawn offer leaves the open list, and taking it is refused with `BAD_STATE`
+- [x] Anyone, signed in or not, sees open pickups: accepted offers that asked for a driver and have none yet, with the area, items and place
+- [x] Open pickups never show the donor's name or phone
+- [x] A driver takes a pickup, it leaves the open list, and it shows in the driver's own pickups with the donor's phone
+- [x] Ten drivers taking the same pickup at the same moment: exactly one gets it, the rest are refused with `ALREADY_CLAIMED`: "Another driver just took this pickup."
+- [x] Anyone but a driver taking a pickup is refused with `FORBIDDEN`: "Sign in as a driver to take a pickup."
+- [x] Taking an offer that is not accepted, or that did not ask for a driver, is refused with `BAD_STATE`: "This offer isn't waiting for a driver."
+- [x] Taking an unknown offer is refused with `NOT_FOUND`: "That pickup is gone."
+- [x] The driver on the pickup marks it collected, and the donor and the place see the collected time
+- [x] Anyone but the driver on the pickup marking it collected is refused with `FORBIDDEN`: "Only the driver on this pickup can do this."
+- [x] A withdrawn offer leaves the open list, and taking it is refused with `BAD_STATE`
 
 ## Slice 4: Chat threads
 

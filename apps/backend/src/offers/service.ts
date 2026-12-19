@@ -210,3 +210,110 @@ export async function moveOffer(actor: Actor, offerId: string, action: OfferActi
   }
   return toView(await loadOffer(offerId), actor);
 }
+
+/** An open pickup as anyone may see it: what and where, never who is giving. */
+export interface PickupView {
+  id: string;
+  orgId: string;
+  orgName: string;
+  items: ItemCounts;
+  dropOffBy: string;
+  pickup: { area: string };
+}
+
+const pickupView = (offer: OfferItem): PickupView => ({
+  id: offer.id,
+  orgId: offer.orgId,
+  orgName: offer.orgName,
+  items: offer.items,
+  dropOffBy: offer.dropOffBy,
+  pickup: { area: offer.pickup?.area ?? "" },
+});
+
+/** Accepted offers waiting for a driver, soonest drop-off first. */
+export async function openPickups(): Promise<PickupView[]> {
+  const rows = await queryAll({
+    IndexName: "GSI1",
+    KeyConditionExpression: "GSI1PK = :p",
+    ExpressionAttributeValues: { ":p": "PICKUP#OPEN" },
+  });
+  return rows.map((row) => pickupView(row as OfferItem));
+}
+
+/** The pickups this driver has taken, soonest drop-off first. */
+export async function myPickups(actor: Actor): Promise<OfferView[]> {
+  const rows = await queryAll({
+    IndexName: "GSI4",
+    KeyConditionExpression: "GSI4PK = :p",
+    ExpressionAttributeValues: { ":p": `DRIVER#${actor.id}` },
+  });
+  return rows.map((row) => toView(row as OfferItem, actor));
+}
+
+const pickupGone = () => notFound("That pickup is gone.");
+
+/** Loses to another driver (ALREADY_CLAIMED) or to a status change (BAD_STATE) after the conditional write fails. */
+async function explainLostTake(offerId: string): Promise<never> {
+  const now = await loadOfferOrGone(offerId);
+  if (now.pickup?.driverId) throw new AppError(409, "ALREADY_CLAIMED", "Another driver just took this pickup.");
+  throw notWaitingForDriver();
+}
+
+const notWaitingForDriver = () => new AppError(409, "BAD_STATE", "This offer isn't waiting for a driver.");
+
+async function loadOfferOrGone(offerId: string): Promise<OfferItem> {
+  return ((await get(offerKey(offerId))) as OfferItem | undefined) ?? pickupGone();
+}
+
+/** One conditional Update decides the race: it only succeeds while the offer is accepted and driverless. */
+export async function takePickup(actor: Actor, offerId: string): Promise<OfferView> {
+  if (actor.role !== "volunteer") throw new AppError(403, "FORBIDDEN", "Sign in as a driver to take a pickup.");
+  const offer = await loadOfferOrGone(offerId);
+  if (offer.status !== "ACCEPTED" || !offer.pickup?.area) throw notWaitingForDriver();
+  try {
+    await doc().send(
+      new UpdateCommand({
+        TableName: table(),
+        Key: offerKey(offerId),
+        UpdateExpression:
+          "SET pickup.driverId = :me, pickup.driverName = :name, GSI4PK = :mine, GSI4SK = :slot REMOVE GSI1PK, GSI1SK",
+        ConditionExpression: "#s = :accepted AND attribute_not_exists(pickup.driverId)",
+        ExpressionAttributeNames: { "#s": "status" },
+        ExpressionAttributeValues: {
+          ":me": actor.id,
+          ":name": actor.name,
+          ":accepted": "ACCEPTED",
+          ":mine": `DRIVER#${actor.id}`,
+          ":slot": `${offer.dropOffBy}#${offerId}`,
+        },
+      }),
+    );
+  } catch (error) {
+    if (!isLostRace(error)) throw error;
+    return explainLostTake(offerId);
+  }
+  return toView(await loadOfferOrGone(offerId), actor);
+}
+
+const onlyPickupDriver = () => new AppError(403, "FORBIDDEN", "Only the driver on this pickup can do this.");
+
+/** Records when the driver on the pickup collected the items. */
+export async function markCollected(actor: Actor, offerId: string): Promise<OfferView> {
+  const offer = await loadOfferOrGone(offerId);
+  if (offer.pickup?.driverId !== actor.id || actor.role !== "volunteer") throw onlyPickupDriver();
+  try {
+    await doc().send(
+      new UpdateCommand({
+        TableName: table(),
+        Key: offerKey(offerId),
+        UpdateExpression: "SET pickup.collectedAt = if_not_exists(pickup.collectedAt, :now)",
+        ConditionExpression: "pickup.driverId = :me",
+        ExpressionAttributeValues: { ":now": new Date().toISOString(), ":me": actor.id },
+      }),
+    );
+  } catch (error) {
+    if (isLostRace(error)) throw onlyPickupDriver();
+    throw error;
+  }
+  return toView(await loadOfferOrGone(offerId), actor);
+}
