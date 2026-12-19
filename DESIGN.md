@@ -16,12 +16,12 @@ colors:
   rust: "#8A2B1E"         # conflict, expired, errors
   snowOnInk: "#AFC0CB"    # secondary text on ink
 typography:
-  display: { fontFamily: "Geist", fontSize: "36px-60px", fontWeight: 400, lineHeight: 1.08, letterSpacing: "-0.025em" }
-  mapLabel: { fontFamily: "Geist", fontSize: "13px-14px", fontWeight: 500 }
-  heading: { fontFamily: "Geist", fontSize: "20px-28px", fontWeight: 400, lineHeight: 1.2, letterSpacing: "-0.015em" }
-  body: { fontFamily: "Geist", fontSize: "16px", fontWeight: 400, lineHeight: 1.55 }
-  small: { fontFamily: "Geist", fontSize: "14px", fontWeight: 400, lineHeight: 1.45 }
-  figure: { fontFamily: "Geist", fontSize: "24px-40px", fontWeight: 500, lineHeight: 1, fontFeature: "tnum" }
+  display: { fontFamily: "Funnel Display", fontSize: "36px-60px", fontWeight: 400, lineHeight: 1.08, letterSpacing: "-0.025em" }
+  mapLabel: { fontFamily: "Figtree", fontSize: "13px-14px", fontWeight: 500 }
+  heading: { fontFamily: "Funnel Display", fontSize: "20px-28px", fontWeight: 400, lineHeight: 1.2, letterSpacing: "-0.015em" }
+  body: { fontFamily: "Figtree", fontSize: "16px", fontWeight: 400, lineHeight: 1.55 }
+  small: { fontFamily: "Figtree", fontSize: "14px", fontWeight: 400, lineHeight: 1.45 }
+  figure: { fontFamily: "Figtree", fontSize: "24px-40px", fontWeight: 500, lineHeight: 1, fontFeature: "tnum" }
   code: { fontFamily: "Geist Mono", fontSize: "20px", fontWeight: 500, letterSpacing: "0.2em" }
 spacing: { base: 4, scale: [4, 8, 12, 16, 24, 32, 48, 64, 96, 128, 192] }
 rounded: { sm: "4px", md: "12px", lg: "20px", full: "9999px" }
@@ -80,7 +80,8 @@ Rules: ember means "a person is needed here" or "the main action". Glacier means
 
 | Face | Licence | Job |
 |---|---|---|
-| Geist (Vercel) | SIL OFL 1.1, Google Fonts | All text. Weight 400 for headings, 500 for emphasis and numbers |
+| Funnel Display | SIL OFL 1.1, Google Fonts | Headings, at 400 to 500 |
+| Figtree | SIL OFL 1.1, Google Fonts | All other text. 500 for emphasis and numbers |
 | Geist Mono (Vercel) | SIL OFL 1.1 | Small labels and delivery codes |
 
 Loaded with `next/font/google` (built into Next, no new package). Rules: IM Fell never below 40px except map labels in the SC cut; no italics; sentence case; no em dashes; at most four sizes per view; figures use `tabular-nums`. Inter and Space Grotesk from the scaffold are removed.
@@ -152,3 +153,4 @@ Short, plain, warm. "Claim bundle", "Bring kids' jackets". Numbers are real or f
 ## Decision log
 
 - 2026-12-19: Moved from the Frost Atlas map-first look to a list-first catalogue: white ground, ice blue, Geist at light weights, illustrated cards. The map stays as an optional view. Reason: judges and first-time users read a clean list faster than a map.
+- 2026-12-19: Type moved to Figtree (text) and Funnel Display (headings), Geist Mono kept for codes. Login and register became a two-step split screen with a CC0 photo column. Reason: the owner wanted the cleaner pairing and auth layout from a previous project.

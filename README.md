@@ -56,7 +56,7 @@ Next.js on AWS Amplify, Cognito, API Gateway, Lambda, DynamoDB (+ Streams), S3, 
 
 ## AI coding tools disclosure
 
-- Claude Code (Anthropic): planning docs, implementation help, tests. _Keep this list updated._
+- Claude Code (Anthropic): planning docs, implementation help, tests, the web UI (screens, code-drawn illustrations, the WebGL snowfall), and picking CC0 photos for the login panel. _Keep this list updated._
 
 ## Team
 
