@@ -51,8 +51,8 @@
   --color-rust: var(--rust);
   --color-rust-tint: var(--rust-tint);
   --color-snow-on-ink: var(--snow-on-ink);
-  --font-sans: var(--font-geist), system-ui, sans-serif;
-  --font-display: var(--font-geist), system-ui, sans-serif;
+  --font-sans: var(--font-figtree), system-ui, sans-serif;
+  --font-display: var(--font-funnel), var(--font-figtree), system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
   --shadow-sheet: var(--sheet-shadow);
   --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);

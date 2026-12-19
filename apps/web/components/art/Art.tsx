@@ -192,3 +192,105 @@ export function ItemArt({ kind, size, className = "" }: { kind: ItemKind; size: 
     </div>
   );
 }
+
+export type RoleArtKind = "donor" | "driver" | "org" | "team";
+
+function Van() {
+  return (
+    <g>
+      <Box x={-78} y={-34} z={16} w={104} d={68} h={74} top="#FFFFFF" left="#EEF4F8" right="#D3E1EA" stroke="#B9CCD8" />
+      <Box x={-74} y={-30} z={90} w={96} d={60} h={6} top="#FFFFFF" left="#F4F8FB" right="#E3EDF3" />
+      <Box x={26} y={-34} z={16} w={46} d={68} h={50} top="#2B6584" left="#1F5F8B" right="#174A6D" />
+      <polygon points={pts([iso(34, 34.5, 40), iso(62, 34.5, 40), iso(62, 34.5, 60), iso(34, 34.5, 60)])} fill="#CFE3EE" />
+      <polygon points={pts([iso(72.5, -24, 40), iso(72.5, 24, 40), iso(72.5, 24, 60), iso(72.5, -24, 60)])} fill="#CFE3EE" />
+      {[[-52, 34], [44, 34]].map(([x, y]) => {
+        const [cx, cy] = iso(x!, y!, 12);
+        return <g key={x}><ellipse cx={cx} cy={cy} rx={14} ry={14} fill="#33424D" /><ellipse cx={cx} cy={cy} rx={6} ry={6} fill="#C9D6DF" /></g>;
+      })}
+      {(() => {
+        const [cx, cy] = iso(-26, 34.5, 54);
+        return <g><circle cx={cx} cy={cy} r={15} fill="#1F5F8B" /><path d={`M${cx} ${cy - 9}v18M${cx - 8} ${cy - 4.5}l16 9M${cx + 8} ${cy - 4.5}l-16 9`} stroke="#fff" strokeWidth={2} strokeLinecap="round" /></g>;
+      })()}
+      <path d={`M${iso(90, 10, 6).join(" ")} l26 13 M${iso(96, -14, 6).join(" ")} l22 11`} stroke="#B9CCD8" strokeWidth={3} strokeLinecap="round" opacity={0.7} />
+    </g>
+  );
+}
+
+/** An open donation box with folded blankets standing in it. */
+function DonationBox() {
+  const X = 62, Y = 46, H = 74;
+  const face = (ps: P[], fill: string, stroke = "#A97F52") => <polygon points={pts(ps)} fill={fill} stroke={stroke} strokeWidth={1} strokeLinejoin="round" />;
+  const folds = [
+    { x: -56, top: 104, c: "#9FC6DC" },
+    { x: -20, top: 116, c: "#F0B37E" },
+    { x: 16, top: 98, c: "#A9CBB7" },
+  ];
+  return (
+    <g>
+      {/* back flaps, standing up behind the box */}
+      {face([iso(-X, -Y, H), iso(X, -Y, H), iso(X, -Y - 14, H + 34), iso(-X, -Y - 14, H + 34)], "#E2BE93")}
+      {face([iso(-X, -Y, H), iso(-X, Y, H), iso(-X - 14, Y, H + 34), iso(-X - 14, -Y, H + 34)], "#D9B285")}
+      {/* inside of the box */}
+      {face([iso(-X, -Y, H), iso(X, -Y, H), iso(X, Y, H), iso(-X, Y, H)], "#8F6A42")}
+      {folds.map((f) => (
+        <g key={f.x}>
+          <Box x={f.x} y={-38} z={H - 30} w={34} d={76} h={f.top - (H - 30)} top={shade(f.c, 1.08)} left={f.c} right={shade(f.c, 0.84)} />
+          <polyline points={pts([iso(f.x + 17, -38, f.top + 0.5), iso(f.x + 17, 38, f.top + 0.5)])} stroke={shade(f.c, 0.72)} strokeWidth={1.2} strokeDasharray="4 4" fill="none" />
+        </g>
+      ))}
+      {/* front walls hide the lower half of the blankets */}
+      {face([iso(-X, Y, 0), iso(X, Y, 0), iso(X, Y, H), iso(-X, Y, H)], "#D6AC7B")}
+      {face([iso(X, -Y, 0), iso(X, Y, 0), iso(X, Y, H), iso(X, -Y, H)], "#BE9262")}
+      {/* tape and a shipping label */}
+      <polygon points={pts([iso(-8, Y + 0.5, 0), iso(8, Y + 0.5, 0), iso(8, Y + 0.5, H), iso(-8, Y + 0.5, H)])} fill="#E8CBA4" opacity={0.85} />
+      <polygon points={pts([iso(X + 0.5, -24, 22), iso(X + 0.5, 20, 22), iso(X + 0.5, 20, 50), iso(X + 0.5, -24, 50)])} fill="#FBF8F2" />
+      {[30, 37, 44].map((z, i) => (
+        <polyline key={z} points={pts([iso(X + 1, -18, z), iso(X + 1, i === 2 ? 0 : 14, z)])} stroke="#B7C6D1" strokeWidth={2} strokeLinecap="round" />
+      ))}
+      {/* front flaps, folded open */}
+      {face([iso(-X, Y, H), iso(X, Y, H), iso(X, Y + 30, H - 18), iso(-X, Y + 30, H - 18)], "#E5C397")}
+      {face([iso(X, -Y, H), iso(X, Y, H), iso(X + 30, Y, H - 18), iso(X + 30, -Y, H - 18)], "#CFA474")}
+    </g>
+  );
+}
+
+function Clipboard() {
+  const line = (v: number, len: number) => pts([iso(-44, v, 8), iso(-44 + len, v, 8)]);
+  const tick = (v: number) => `M${iso(-62, v - 3, 8).join(" ")} L${iso(-56, v + 3, 8).join(" ")} L${iso(-50, v - 9, 8).join(" ")}`;
+  return (
+    <g>
+      <Box x={-76} y={-96} z={0} w={152} d={192} h={8} top="#FFFFFF" left="#E3EDF3" right="#D3E1EA" stroke="#B9CCD8" />
+      <Box x={-30} y={-104} z={8} w={60} d={20} h={10} top="#9FB8C8" left="#8FA6B5" right="#7D93A2" />
+      {[-60, -24, 12, 48].map((v, i) => (
+        <g key={v}>
+          <path d={tick(v)} fill="none" stroke={i < 3 ? "#2E6B4F" : "#C9D6DF"} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
+          <polyline points={line(v, i % 2 ? 80 : 104)} stroke="#B9CCD8" strokeWidth={3} strokeLinecap="round" />
+        </g>
+      ))}
+    </g>
+  );
+}
+
+const ROLE_GROUND: Record<RoleArtKind, string> = { donor: "#F7EDE4", driver: "#E6F0F7", org: "#E8F1F0", team: "#F4F0E2" };
+
+/** Illustration for a kind of account on the sign-in and sign-up screens. */
+export function RoleArt({ role, className = "" }: { role: RoleArtKind; className?: string }) {
+  const glowId = `role-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+  return (
+    <div className={`overflow-hidden ${className}`} style={{ background: ROLE_GROUND[role] }}>
+      <svg viewBox="0 0 400 300" aria-hidden="true" className="size-full transition-transform duration-300 motion-safe:group-hover:scale-[1.04] motion-reduce:transition-none">
+        <defs>
+          <radialGradient id={glowId}>
+            <stop offset="0" stopColor="#F0B37E" stopOpacity={0.55} />
+            <stop offset="1" stopColor="#F0B37E" stopOpacity={0} />
+          </radialGradient>
+        </defs>
+        <ellipse cx={200} cy={252} rx={140} ry={16} fill="#14212B" opacity={0.06} />
+        {role === "donor" && <DonationBox />}
+        {role === "driver" && <Van />}
+        {role === "org" && <Shelter seed={7} state="warm" glowId={glowId} />}
+        {role === "team" && <Clipboard />}
+      </svg>
+    </div>
+  );
+}

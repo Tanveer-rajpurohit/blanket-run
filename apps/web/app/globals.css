@@ -10,7 +10,7 @@ html {
 body {
   margin: 0;
   min-height: 100dvh;
-  font-family: var(--font-geist), system-ui, sans-serif;
+  font-family: var(--font-figtree), system-ui, sans-serif;
   color: var(--ink);
   background: var(--frost);
   -webkit-font-smoothing: antialiased;
@@ -67,7 +67,7 @@ p {
 }
 
 .ice-map .maplibregl-ctrl-attrib {
-  font-family: var(--font-geist), sans-serif;
+  font-family: var(--font-figtree), sans-serif;
   font-size: 11px;
   background: rgb(248 250 251 / 0.9);
 }
@@ -123,7 +123,7 @@ p {
 
 .ice-mark-label {
   max-width: 168px;
-  font-family: var(--font-geist), sans-serif;
+  font-family: var(--font-figtree), sans-serif;
   font-size: 13px;
   font-weight: 500;
   line-height: 1.15;
@@ -137,7 +137,7 @@ p {
 .ice-mark-tag {
   padding: 2px 6px;
   border-radius: 6px;
-  font-family: var(--font-geist), sans-serif;
+  font-family: var(--font-figtree), sans-serif;
   font-size: 12px;
   font-weight: 600;
   line-height: 1.2;
@@ -170,7 +170,7 @@ p {
     0 0 0 5px rgb(248 250 251 / 0.9),
     0 0 0 6px var(--glacier-tint),
     0 6px 16px rgb(20 33 43 / 0.18);
-  font-family: var(--font-geist), sans-serif;
+  font-family: var(--font-figtree), sans-serif;
   font-size: 17px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -292,5 +292,26 @@ p {
 @media (forced-colors: active) {
   html {
     scrollbar-color: auto;
+  }
+}
+
+/* Headings use the display face; weight comes from each heading's class. */
+h1,
+h2,
+h3 {
+  font-family: var(--font-funnel), var(--font-figtree), system-ui, sans-serif;
+}
+
+@keyframes art-drift {
+  to {
+    transform: translateY(-50%);
+  }
+}
+.animate-art-drift {
+  animation: art-drift 60s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-art-drift {
+    animation: none;
   }
 }

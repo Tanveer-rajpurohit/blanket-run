@@ -1,11 +1,14 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Figtree, Funnel_Display, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import QueryProvider from "@/components/providers/QueryProvider";
 import DemoProvider from "@/components/app/DemoProvider";
+import Snowfall from "@/components/app/Snowfall";
 
 // next/font downloads these at build time and serves them from our own origin.
-const geist = Geist({ subsets: ["latin"], variable: "--font-geist", display: "swap" });
+// Figtree for text, Funnel Display for headings, Geist Mono for codes. All SIL OFL 1.1.
+const figtree = Figtree({ subsets: ["latin"], variable: "--font-figtree", display: "swap" });
+const funnel = Funnel_Display({ subsets: ["latin"], variable: "--font-funnel", display: "swap" });
 const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono", display: "swap" });
 
 const title = "Blanket Run | Every blanket, the right shelter, tonight";
@@ -24,10 +27,11 @@ export const viewport: Viewport = { themeColor: "#ffffff", width: "device-width"
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${geist.variable} ${geistMono.variable}`}>
+    <html lang="en" className={`${figtree.variable} ${funnel.variable} ${geistMono.variable}`}>
       <body>
         <QueryProvider>
           <DemoProvider>{children}</DemoProvider>
+          <Snowfall />
         </QueryProvider>
       </body>
     </html>
