@@ -1,11 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { IBM_Plex_Mono, IM_Fell_English, IM_Fell_English_SC, Schibsted_Grotesk } from "next/font/google";
+import { IBM_Plex_Mono, Schibsted_Grotesk } from "next/font/google";
 import "./globals.css";
 import QueryProvider from "@/components/providers/QueryProvider";
 
 // next/font downloads these at build time and serves them from our own origin.
-const fell = IM_Fell_English({ weight: "400", subsets: ["latin"], variable: "--font-fell", display: "swap" });
-const fellSc = IM_Fell_English_SC({ weight: "400", subsets: ["latin"], variable: "--font-fell-sc", display: "swap" });
 const schibsted = Schibsted_Grotesk({ subsets: ["latin"], variable: "--font-schibsted", display: "swap" });
 const plexMono = IBM_Plex_Mono({ weight: "500", subsets: ["latin"], variable: "--font-plex-mono", display: "swap" });
 
@@ -21,11 +19,11 @@ export const metadata: Metadata = {
   robots: { index: process.env.NODE_ENV === "production" },
 };
 
-export const viewport: Viewport = { themeColor: "#eef2f4", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#ffffff", width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${fell.variable} ${fellSc.variable} ${schibsted.variable} ${plexMono.variable}`}>
+    <html lang="en" className={`${schibsted.variable} ${plexMono.variable}`}>
       <body>
         <QueryProvider>{children}</QueryProvider>
       </body>

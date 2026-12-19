@@ -4,7 +4,7 @@
 html {
   background: var(--frost);
   color-scheme: light;
-  scrollbar-color: var(--ink-faint) var(--frost);
+  scrollbar-color: var(--ice-soft) var(--frost);
   scrollbar-width: thin;
 }
 body {
@@ -25,7 +25,7 @@ p {
   text-wrap: pretty;
 }
 ::selection {
-  background: var(--ember-tint);
+  background: var(--ice-tint);
   color: var(--ink);
 }
 ::-webkit-scrollbar {
@@ -36,11 +36,11 @@ p {
   background: var(--frost);
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--ink-faint);
+  background: var(--ice-soft);
   border-radius: 8px;
 }
 :focus-visible {
-  outline: 2px solid var(--ember);
+  outline: 2px solid var(--ice);
   outline-offset: 3px;
 }
 .skip-link {
@@ -62,8 +62,8 @@ p {
 /* Frosted window edge around the map. */
 .ice-frost-edge {
   box-shadow:
-    inset 0 0 0 1px rgb(201 211 217 / 0.8),
-    inset 0 0 48px 8px rgb(248 250 251 / 0.85);
+    inset 0 0 0 1px rgb(214 226 234 / 0.9),
+    inset 0 0 48px 8px rgb(255 255 255 / 0.85);
 }
 
 .ice-map .maplibregl-ctrl-attrib {
@@ -98,7 +98,7 @@ p {
   outline: none;
 }
 .ice-mark:focus-visible .ice-mark-glyph {
-  outline: 2px solid var(--ember);
+  outline: 2px solid var(--ice);
   outline-offset: 4px;
   border-radius: 12px;
 }
@@ -123,10 +123,10 @@ p {
 
 .ice-mark-label {
   max-width: 168px;
-  font-family: var(--font-fell-sc), serif;
-  font-size: 14px;
-  line-height: 1.1;
-  letter-spacing: 0.04em;
+  font-family: var(--font-schibsted), sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.15;
   text-align: center;
   color: var(--ink);
   text-shadow:
@@ -178,7 +178,8 @@ p {
 }
 .ice-mark.is-cluster .ice-mark-label {
   margin-top: 4px;
-  font-size: 15px;
+  font-size: 14px;
+  font-weight: 700;
 }
 .ice-mark.is-cluster.is-warm .ice-mark-glyph {
   box-shadow:

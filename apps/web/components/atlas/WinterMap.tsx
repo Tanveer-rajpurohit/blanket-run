@@ -179,7 +179,7 @@ export default function WinterMap() {
 
         <header className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-4 p-4 md:p-8">
           <div className="pointer-events-auto rounded-2xl border border-line bg-frost-raised px-4 pt-3 pb-1 shadow-sheet">
-            <Link href="/" className="flex items-center gap-2 font-display text-2xl leading-none text-ink">
+            <Link href="/" className="flex items-center gap-2 text-xl font-extrabold leading-none tracking-tight text-ink">
               <BrandMark size={28} />
               Blanket Run
             </Link>
@@ -213,7 +213,7 @@ export default function WinterMap() {
               <div>
                 <p className="font-semibold text-ink">{mapFailed ? "The map tiles didn't load." : "The map didn't load."}</p>
                 <p className="mt-1 text-ink-muted">{mapFailed ? "The list beside it still works. Try again in a moment." : "Check your connection, then try again."}</p>
-                <button type="button" onClick={() => { setMapFailed(false); refetch(); }} className="mt-4 min-h-11 rounded-xl bg-ember px-5 font-semibold text-frost-raised hover:bg-ember-press active:scale-[0.98]">Try again</button>
+                <button type="button" onClick={() => { setMapFailed(false); refetch(); }} className="mt-4 min-h-11 rounded-xl bg-ice px-5 font-semibold text-white hover:bg-ice-press active:scale-[0.98]">Try again</button>
               </div>
             )}
           </div>
@@ -221,13 +221,13 @@ export default function WinterMap() {
 
         <div className="absolute right-4 bottom-12 z-10 flex flex-col overflow-hidden rounded-xl border border-ink bg-frost-raised shadow-sheet md:right-8">
           <button type="button" onClick={locate} aria-label="Use my location" title="Use my location" disabled={locating === "busy"}
-            className="grid size-12 place-items-center border-b border-line text-ink hover:bg-frost active:scale-[0.98] disabled:text-ink-faint">
+            className="grid size-12 place-items-center border-b border-line text-ink hover:bg-mist active:scale-[0.98] disabled:text-ink-faint">
             <svg viewBox="0 0 24 24" width={20} height={20} fill="none" aria-hidden="true"><circle cx={12} cy={12} r={4} stroke="currentColor" strokeWidth={1.75} /><path d="M12 2v4M12 18v4M2 12h4M18 12h4" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" /></svg>
           </button>
           <button type="button" onClick={() => send({ kind: "zoomBy", delta: 1.4 })} aria-label="Zoom in"
-            className="grid size-12 place-items-center border-b border-line text-2xl leading-none text-ink hover:bg-frost active:scale-[0.98]">+</button>
+            className="grid size-12 place-items-center border-b border-line text-2xl leading-none text-ink hover:bg-mist active:scale-[0.98]">+</button>
           <button type="button" onClick={() => send({ kind: "zoomBy", delta: -1.4 })} aria-label="Zoom out"
-            className="grid size-12 place-items-center text-2xl leading-none text-ink hover:bg-frost active:scale-[0.98]">−</button>
+            className="grid size-12 place-items-center text-2xl leading-none text-ink hover:bg-mist active:scale-[0.98]">−</button>
         </div>
         {locating === "denied" && (
           <p role="status" className="absolute bottom-12 left-4 z-10 max-w-[60%] rounded-xl border border-line bg-frost-raised px-3 py-2 text-sm text-ink shadow-sheet md:left-8">

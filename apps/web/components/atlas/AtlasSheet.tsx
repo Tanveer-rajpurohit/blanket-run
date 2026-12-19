@@ -93,7 +93,7 @@ function PlaceCard({ org, origin, originLabel, route, onClear, onFocus }: {
 
       {mode === "request" && (
         <div className="space-y-3">
-          <Link href={`/give/${org.id}`} className="flex min-h-13 w-full items-center justify-center rounded-xl bg-ember px-5 font-semibold text-frost-raised transition-colors duration-150 hover:bg-ember-press active:scale-[0.98]">
+          <Link href={`/give/${org.id}`} className="flex min-h-13 w-full items-center justify-center rounded-xl bg-ice px-5 font-semibold text-white transition-colors duration-150 hover:bg-ice-press active:scale-[0.98]">
             Offer blankets or jackets
           </Link>
           <p className="text-sm text-ink-muted">They accept your offer, then you both see contact details to plan the drop-off.</p>
@@ -141,7 +141,7 @@ export default function AtlasSheet(props: Props) {
         <PlaceCard org={selected} origin={origin} originLabel={originLabel} route={route} onClear={onClear} onFocus={onFocus} />
       ) : (
         <div className="space-y-8">
-          <h1 className="font-display text-[40px] leading-[1.02] text-ink lg:text-[48px]">Every blanket. The right shelter. Tonight.</h1>
+          <h1 className="text-[32px] font-extrabold leading-[1.05] tracking-[-0.02em] text-ink lg:text-[40px]">Every blanket. The right shelter. Tonight.</h1>
 
           <section aria-labelledby="needed-h">
             <div className="flex items-baseline justify-between gap-4">
@@ -177,7 +177,7 @@ export default function AtlasSheet(props: Props) {
                   const org = byId.get(p.id);
                   return (
                     <li key={p.id}>
-                      <button type="button" onClick={() => onFocus(p.id)} className="flex min-h-16 w-full items-center justify-between gap-4 py-3 text-left hover:bg-frost">
+                      <button type="button" onClick={() => onFocus(p.id)} className="flex min-h-16 w-full items-center justify-between gap-4 py-3 text-left hover:bg-mist">
                         <span>
                           <span className="block font-semibold text-ink">{p.name}</span>
                           <span className="block text-sm text-ink-muted">{org?.status === "VERIFIED" ? "Verified" : "Walk-in only"}, {p.area}</span>

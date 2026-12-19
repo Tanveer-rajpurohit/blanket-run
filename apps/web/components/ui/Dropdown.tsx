@@ -188,7 +188,7 @@ export default function Dropdown({
                 event.stopPropagation();
                 choose(index);
               }}
-              className={`flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-lg px-3 py-2.5 text-sm leading-6 ${option.disabled ? "cursor-not-allowed text-ink-muted" : active === index ? "bg-frost text-ink" : "text-ink"}`}
+              className={`flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-lg px-3 py-2.5 text-sm leading-6 ${option.disabled ? "cursor-not-allowed text-ink-muted" : active === index ? "bg-mist text-ink" : "text-ink"}`}
             >
               {option.label}
               {option.value === selected && (

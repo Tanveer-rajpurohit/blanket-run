@@ -1,14 +1,19 @@
 @import "tailwindcss";
 
-/* Frost Atlas tokens. Source of truth: DESIGN.md (colors). Components use the
-   semantic names below, never raw hex. */
+/* Ice tokens. Source of truth: DESIGN.md. White ground, one ice-blue accent,
+   ember only for "short tonight". Components use these names, never raw hex. */
 :root {
-  --frost: #eef2f4;
-  --frost-raised: #f8fafb;
+  --frost: #ffffff;
+  --frost-raised: #ffffff;
+  --mist: #f2f7fa;
+  --ice: #1f5f8b;
+  --ice-press: #174a6d;
+  --ice-tint: #e6f0f7;
+  --ice-soft: #9fc6dc;
   --ink: #14212b;
   --ink-muted: #4a5a66;
   --ink-faint: #7d8e99;
-  --line: #c9d3d9;
+  --line: #d6e2ea;
   --ember: #b23e12;
   --ember-press: #8a2b1e;
   --ember-tint: #f6e4da;
@@ -20,12 +25,17 @@
   --rust: #8a2b1e;
   --rust-tint: #f4e1dc;
   --snow-on-ink: #afc0cb;
-  --sheet-shadow: 0 1px 2px rgb(20 33 43 / 6%), 0 8px 24px rgb(20 33 43 / 8%);
+  --sheet-shadow: 0 1px 2px rgb(31 95 139 / 6%), 0 8px 24px rgb(31 95 139 / 8%);
 }
 
 @theme inline {
   --color-frost: var(--frost);
   --color-frost-raised: var(--frost-raised);
+  --color-mist: var(--mist);
+  --color-ice: var(--ice);
+  --color-ice-press: var(--ice-press);
+  --color-ice-tint: var(--ice-tint);
+  --color-ice-soft: var(--ice-soft);
   --color-ink: var(--ink);
   --color-ink-muted: var(--ink-muted);
   --color-ink-faint: var(--ink-faint);
@@ -42,8 +52,7 @@
   --color-rust-tint: var(--rust-tint);
   --color-snow-on-ink: var(--snow-on-ink);
   --font-sans: var(--font-schibsted), system-ui, sans-serif;
-  --font-display: var(--font-fell), Georgia, serif;
-  --font-atlas: var(--font-fell-sc), Georgia, serif;
+  --font-display: var(--font-schibsted), system-ui, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, monospace;
   --shadow-sheet: var(--sheet-shadow);
   --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
