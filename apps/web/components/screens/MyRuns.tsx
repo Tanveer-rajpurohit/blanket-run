@@ -1,14 +1,16 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
+import { distanceKm } from "@repo/domain";
 import AppShell from "@/components/app/AppShell";
 import { MyPickups } from "@/components/app/Pickups";
-import { Empty, TextLink } from "@/components/app/ui";
+import { Empty, MapPinIcon, TextLink } from "@/components/app/ui";
 import { ItemArt } from "@/components/art/Art";
 import { Button, Input } from "@/components/ui/Controls";
 import Toast from "@/components/ui/Toast";
 import { errorMessage, useDemo, type Run } from "@/lib/demo/store";
 import { hushSnow } from "@/lib/warm";
-import { itemWords } from "@/lib/words";
+import { itemWords, km } from "@/lib/words";
 
 function useMinuteClock() {
   const [now, setNow] = useState(() => Date.now());
@@ -53,7 +55,10 @@ export default function MyRuns() {
   );
 }
 
-const directions = (o: { lat: number; lon: number }) => `https://www.google.com/maps/dir/?api=1&destination=${o.lat},${o.lon}`;
+type Spot = { lat: number; lon: number };
+/** Turn-by-turn from wherever the phone is. Before pickup the shelter is the end and the drop point a stop on the way. */
+const routeUrl = (to: Spot, via?: Spot) =>
+  `https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=${to.lat},${to.lon}${via ? `&waypoints=${via.lat},${via.lon}` : ""}`;
 
 /** One delivery as three steps, with one thing to do at a time. */
 function RunCard({ run, onError }: { run: Run; onError: (m: string) => void }) {
@@ -111,15 +116,26 @@ function RunCard({ run, onError }: { run: Run; onError: (m: string) => void }) {
               <span className={`grid size-7 shrink-0 place-items-center rounded-full text-sm font-medium ${state === "done" ? "bg-moss text-white" : state === "now" ? "bg-ice text-white" : "bg-mist text-ink-muted"}`}>{state === "done" ? "✓" : s.n}</span>
               <div className="min-w-0 flex-1">
                 <p className={`font-medium ${state === "next" ? "text-ink-muted" : "text-ink"}`}>{s.title}</p>
-                {s.place && state !== "done" && (
-                  <p className="text-sm text-ink-muted">{s.place.address} · <a href={directions(s.place)} target="_blank" rel="noreferrer" className="font-medium text-ice underline underline-offset-4">Directions</a></p>
-                )}
+                {s.place && state !== "done" && <p className="text-sm text-ink-muted">{s.place.address}, {s.place.district}</p>}
                 {s.n === 3 && <p className="text-sm text-ink-muted">The shelter reads you a 4-digit code at the door. It proves the items arrived.</p>}
               </div>
             </li>
           );
         })}
       </ol>
+      {point && shelter && (
+        <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-line p-3">
+          <a href={step === 1 ? routeUrl(shelter, point) : routeUrl(shelter)} target="_blank" rel="noreferrer"
+            className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl border border-ice-soft bg-white px-4 font-medium text-ice hover:border-ice hover:bg-ice-tint active:scale-[0.98] sm:flex-none">
+            <MapPinIcon />
+            {step === 1 ? `Navigate to ${point.name}` : `Navigate to ${shelter.name}`}
+          </a>
+          <p className="text-sm text-ink-muted">
+            {step === 1 ? `Then ${km(distanceKm(point, shelter))} to the shelter.` : `${km(distanceKm(point, shelter))} from the pickup.`}{" "}
+            <Link href={`/map?place=${step === 1 ? point.id : shelter.id}`} className="font-medium text-ice underline underline-offset-4">See on our map</Link>
+          </p>
+        </div>
+      )}
       {run.status === "CLAIMED" && (
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <Button variant="primary" className="flex-1 sm:flex-none" onClick={() => act(() => pickup(run.id))}>I&apos;ve picked it up</Button>

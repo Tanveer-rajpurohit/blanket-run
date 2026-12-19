@@ -7,7 +7,7 @@ import type {
   CheckboxProps,
 } from "@/types/ui/type";
 import Dropdown from "./Dropdown";
-const focus = "outline-none focus-visible:outline-none focus:border-ice focus:ring-2 focus:ring-ice-tint";
+const focus = "outline-none focus-visible:outline-none focus:border-ice focus:ring-4 focus:ring-ice-tint";
 const field = `w-full min-w-0 rounded-xl border border-ink-faint bg-white px-4 py-3 text-base leading-6 text-ink placeholder:text-ink-faint ${focus}`;
 const variants = {
   plain: "",

@@ -135,7 +135,7 @@ export default function Dropdown({
           setActive(selectedIndex);
           setOpen((old) => !old);
         }}
-        className={`flex min-h-12 w-full min-w-0 items-center justify-between gap-4 rounded-lg border bg-frost-raised px-3 py-3 text-left text-base leading-6 text-ink outline-none focus:border-ink disabled:cursor-not-allowed disabled:text-ink-faint ${open ? "border-ink" : "border-ink-faint"}`}
+        className={`flex min-h-12 w-full min-w-0 items-center justify-between gap-4 rounded-xl border bg-white px-4 py-3 text-left text-base leading-6 text-ink outline-none focus:border-ice focus:ring-4 focus:ring-ice-tint disabled:cursor-not-allowed disabled:text-ink-faint ${open ? "border-ice" : "border-ink-faint"}`}
       >
         <span className="truncate">{options[selectedIndex]?.label}</span>
         <svg

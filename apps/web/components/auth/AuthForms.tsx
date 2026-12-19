@@ -46,10 +46,10 @@ function Field({ label, error, hint, type = "text", ...input }: { label: string;
       <label htmlFor={id} className="text-sm font-medium text-ink">{label}</label>
       <div className="relative">
         <input {...input} id={id} type={isPassword && shown ? "text" : type} aria-invalid={error ? true : undefined} aria-describedby={error ? `${id}-e` : hint ? `${id}-h` : undefined}
-          className={`min-h-12 w-full rounded-xl border bg-white px-4 text-base text-ink outline-none placeholder:text-ink-faint focus:border-ice focus:ring-2 focus:ring-ice-tint ${isPassword ? "pr-14" : ""} ${error ? "border-rust" : "border-ink-faint"}`} />
+          className={`min-h-12 w-full rounded-xl border bg-white px-4 text-base text-ink outline-none placeholder:text-ink-faint focus:border-ice focus:ring-4 focus:ring-ice-tint ${isPassword ? "pr-14" : ""} ${error ? "border-rust" : "border-ink-faint"}`} />
         {isPassword && (
           <button type="button" onClick={() => setShown((v) => !v)} aria-label={shown ? "Hide" : "Show"} aria-controls={id}
-            className="absolute top-1/2 right-1 grid size-11 -translate-y-1/2 place-items-center rounded-lg text-sm text-ink-muted hover:text-ink">
+            className="absolute top-1/2 right-1 grid h-10 min-w-11 -translate-y-1/2 place-items-center rounded-lg px-2 text-sm font-medium text-ice hover:bg-ice-tint focus-visible:outline-offset-0">
             {shown ? "Hide" : "Show"}
           </button>
         )}

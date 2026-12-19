@@ -1,4 +1,5 @@
 "use client";
+import { MapPinIcon } from "@/components/app/ui";
 import OfferChat from "@/components/app/OfferChat";
 import { hushSnow } from "@/lib/warm";
 import { Button } from "@/components/ui/Controls";
@@ -53,6 +54,16 @@ function PickupCard({ offer, canTake, onError }: { offer: Offer; canTake: boolea
         <dt className="text-ink-muted">To</dt><dd className="text-ink">{org?.name}, {org?.address}</dd>
         {isMine && <><dt className="text-ink-muted">Donor</dt><dd><a href={`tel:${offer.donorPhone}`} className="font-mono text-ice underline underline-offset-4">{offer.donorPhone}</a></dd></>}
       </dl>
+      {isMine && org && offer.status === "ACCEPTED" && (
+        <a href={offer.pickup!.collectedAt
+            ? `https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=${org.lat},${org.lon}`
+            : `https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=${encodeURIComponent(`${offer.pickup!.area}, ${org.city}`)}`}
+          target="_blank" rel="noreferrer"
+          className="mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-ice-soft bg-white px-4 font-medium text-ice hover:border-ice hover:bg-ice-tint active:scale-[0.98] sm:w-auto">
+          <MapPinIcon />
+          {offer.pickup!.collectedAt ? `Navigate to ${org.name}` : `Navigate to ${offer.donorName.split(" ")[0]}`}
+        </a>
+      )}
       <div className="mt-4 flex flex-wrap gap-2">
         {canTake && !offer.pickup!.driverId && <Button variant="primary" onClick={() => act(() => { takePickup(offer.id); hushSnow(`You're collecting from ${offer.donorName} for ${org?.name ?? "the shelter"}.`); })}>Take this pickup</Button>}
         {isMine && !offer.pickup!.collectedAt && offer.status === "ACCEPTED" && <Button variant="primary" onClick={() => act(() => markCollected(offer.id))}>I&apos;ve collected it</Button>}

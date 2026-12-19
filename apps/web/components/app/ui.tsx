@@ -48,7 +48,7 @@ export function Stepper({ label, value, onChange, min = 0, max = 500 }: { label:
         min={min}
         max={max}
         onChange={(e) => onChange(Math.min(max, Math.max(min, Number(e.target.value) || 0)))}
-        className="h-11 w-16 rounded-xl border border-line text-center text-lg font-medium tabular-nums text-ink outline-none focus:border-ice focus:ring-2 focus:ring-ice-tint [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+        className="h-11 w-16 rounded-xl border border-line text-center text-lg font-medium tabular-nums text-ink outline-none focus:border-ice focus:ring-4 focus:ring-ice-tint [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
       />
       <button type="button" className={btn} onClick={() => onChange(Math.min(max, value + 1))} disabled={value >= max} aria-label={`One more ${label}`}>+</button>
     </div>
@@ -120,4 +120,8 @@ export function Skeleton({ lines = 3 }: { lines?: number }) {
       {Array.from({ length: lines }, (_, i) => <div key={i} className="h-16 animate-pulse rounded-2xl bg-mist" />)}
     </div>
   );
+}
+
+export function MapPinIcon() {
+  return <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z" /><circle cx="12" cy="9.5" r="2.5" /></svg>;
 }

@@ -41,7 +41,7 @@ export default function AreaSearch({ onPick, autoFocus = false }: { onPick: (a: 
           else if (e.key === "Enter" && open && results[active]) { e.preventDefault(); pick(results[active]); }
           else if (e.key === "Escape") setOpen(false);
         }}
-        className="min-h-11 w-full rounded-xl border border-ink-faint bg-white px-4 text-base text-ink outline-none placeholder:text-ink-faint focus:border-ice focus:ring-2 focus:ring-ice-tint"
+        className="min-h-11 w-full rounded-xl border border-ink-faint bg-white px-4 text-base text-ink outline-none placeholder:text-ink-faint focus:border-ice focus:ring-4 focus:ring-ice-tint"
       />
       {open && (
         <ul id={`${id}-list`} role="listbox" className="absolute top-full right-0 left-0 z-30 mt-2 max-h-72 overflow-y-auto rounded-xl border border-line bg-white p-1 shadow-sheet">

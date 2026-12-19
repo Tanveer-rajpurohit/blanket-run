@@ -39,9 +39,12 @@ p {
   background: var(--ice-soft);
   border-radius: 8px;
 }
-:focus-visible {
-  outline: 2px solid var(--ice);
-  outline-offset: 3px;
+/* In the base layer so a field's own focus style (border + soft ring) replaces it instead of stacking. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--ice);
+    outline-offset: 3px;
+  }
 }
 .skip-link {
   position: absolute;
