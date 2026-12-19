@@ -1,0 +1,64 @@
+"use client";
+import OfferChat from "@/components/app/OfferChat";
+import { Button } from "@/components/ui/Controls";
+import { countsWords, timeWords } from "@/lib/demo/labels";
+import { errorMessage, useDemo, type Offer } from "@/lib/demo/store";
+
+/** Donors who asked for a driver, and the place already said yes. */
+export function OpenPickups({ canTake, onError }: { canTake: boolean; onError: (m: string) => void }) {
+  const offers = useDemo((s) => s.offers);
+  const open = offers.filter((o) => o.status === "ACCEPTED" && o.pickup && !o.pickup.driverId);
+  if (open.length === 0) return null;
+  return (
+    <section aria-labelledby="pickups" className="mb-10">
+      <h2 id="pickups" className="text-2xl font-normal text-ink">Pickups from donors</h2>
+      <p className="mt-1 text-ink-muted">These donors can&apos;t travel. Collect from them and drop at the place.</p>
+      <ul className="mt-4 grid gap-4 lg:grid-cols-2">
+        {open.map((o) => <PickupCard key={o.id} offer={o} canTake={canTake} onError={onError} />)}
+      </ul>
+    </section>
+  );
+}
+
+/** Pickups this driver took. */
+export function MyPickups({ onError }: { onError: (m: string) => void }) {
+  const session = useDemo((s) => s.session);
+  const offers = useDemo((s) => s.offers);
+  const mine = offers.filter((o) => o.pickup?.driverId && o.pickup.driverId === session?.id);
+  if (mine.length === 0) return null;
+  return (
+    <section aria-labelledby="my-pickups" className="mb-8">
+      <h2 id="my-pickups" className="text-lg font-medium text-ink">Pickups</h2>
+      <ul className="mt-3 space-y-4">{mine.map((o) => <PickupCard key={o.id} offer={o} canTake={false} onError={onError} />)}</ul>
+    </section>
+  );
+}
+
+function PickupCard({ offer, canTake, onError }: { offer: Offer; canTake: boolean; onError: (m: string) => void }) {
+  const org = useDemo((s) => s.orgs.find((o) => o.id === offer.orgId));
+  const session = useDemo((s) => s.session);
+  const takePickup = useDemo((s) => s.takePickup);
+  const markCollected = useDemo((s) => s.markCollected);
+  const isMine = offer.pickup?.driverId === session?.id;
+  const act = (fn: () => void) => {
+    try { fn(); } catch (e) { onError(errorMessage(e)); }
+  };
+  return (
+    <li className="rounded-2xl border border-line bg-white p-4 md:p-6">
+      <p className="font-mono text-xs tracking-wide text-ink-muted uppercase">Pickup by {timeWords(offer.dropOffBy)}</p>
+      <p className="mt-2 text-lg font-medium text-ink">{countsWords(offer.items)}</p>
+      <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+        <dt className="text-ink-muted">From</dt><dd className="text-ink">{offer.donorName}, {offer.pickup!.area}</dd>
+        <dt className="text-ink-muted">To</dt><dd className="text-ink">{org?.name}, {org?.address}</dd>
+        {isMine && <><dt className="text-ink-muted">Donor</dt><dd><a href={`tel:${offer.donorPhone}`} className="font-mono text-ice underline underline-offset-4">{offer.donorPhone}</a></dd></>}
+      </dl>
+      <div className="mt-4 flex flex-wrap gap-2">
+        {canTake && !offer.pickup!.driverId && <Button variant="primary" onClick={() => act(() => takePickup(offer.id))}>Take this pickup</Button>}
+        {isMine && !offer.pickup!.collectedAt && offer.status === "ACCEPTED" && <Button variant="primary" onClick={() => act(() => markCollected(offer.id))}>I&apos;ve collected it</Button>}
+        {isMine && offer.pickup!.collectedAt && offer.status === "ACCEPTED" && <p className="text-sm text-ink-muted">Collected. The place marks it received when you hand it over.</p>}
+        {offer.status === "RECEIVED" && <p className="text-sm font-medium text-moss">Delivered. Thank you.</p>}
+      </div>
+      {isMine && <OfferChat offer={offer} />}
+    </li>
+  );
+}

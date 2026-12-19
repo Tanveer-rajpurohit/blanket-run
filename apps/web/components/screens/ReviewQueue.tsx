@@ -102,7 +102,7 @@ function Detail({ org, onError }: { org: DemoOrg; onError: (m: string) => void }
         </dl>
       </Panel>
       <Panel title="Chat" id="review-chat">
-        <Thread orgId={org.id} me="coordinator" />
+        <Thread thread={`review:${org.id}`} people={[{ name: org.name, as: "org" }, { name: "Blanket Run team", as: "coordinator" }]} placeholder="Ask for what you need to verify them." />
       </Panel>
       <Panel title="Decision" id="decision">
         <Field label="Note to the organisation" htmlFor="review-note" hint="Required when sending back. Posted in the chat.">

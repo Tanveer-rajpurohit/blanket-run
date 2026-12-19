@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { canSeeOfferContact } from "@repo/domain";
 import AppShell from "@/components/app/AppShell";
+import OfferChat from "@/components/app/OfferChat";
 import { Empty, Status, TextLink } from "@/components/app/ui";
 import { Button } from "@/components/ui/Controls";
 import Toast from "@/components/ui/Toast";
@@ -38,7 +39,11 @@ export default function MyOffers() {
                   </div>
                   <Status tone={tone}>{label}</Status>
                 </div>
-                <p className="mt-3 text-sm text-ink-muted">Drop off by {timeWords(offer.dropOffBy)}</p>
+                <p className="mt-3 text-sm text-ink-muted">
+                  {offer.pickup
+                    ? `Pickup from ${offer.pickup.area} by ${timeWords(offer.dropOffBy)}. ${offer.pickup.collectedAt ? "Collected." : offer.pickup.driverName ? `${offer.pickup.driverName} is driving.` : offer.status === "ACCEPTED" ? "Waiting for a driver." : ""}`
+                    : `Drop off by ${timeWords(offer.dropOffBy)}`}
+                </p>
                 {showContact && org && (
                   <div className="mt-4 rounded-xl bg-mist p-4">
                     <p className="text-sm font-medium text-ink">{org.address}</p>
@@ -47,6 +52,7 @@ export default function MyOffers() {
                     </p>
                   </div>
                 )}
+                <OfferChat offer={offer} />
                 {(offer.status === "OFFERED" || offer.status === "ACCEPTED") && (
                   <Button variant="secondary" className="mt-4" onClick={() => { try { moveOffer(offer.id, "withdraw"); } catch (e) { setError(errorMessage(e)); } }}>
                     Withdraw offer

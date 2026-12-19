@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { distanceKm, type AtlasNeed } from "@repo/domain";
 import AppShell from "@/components/app/AppShell";
+import { OpenPickups } from "@/components/app/Pickups";
 import { Empty, ItemIcon, Stepper } from "@/components/app/ui";
 import { Button, Select } from "@/components/ui/Controls";
 import Toast from "@/components/ui/Toast";
@@ -40,6 +41,7 @@ export default function RunsBoard() {
           <Link href="/login?next=/board" className="font-medium text-ice underline underline-offset-4">Sign in as a volunteer</Link> to claim a run.
         </p>
       )}
+      <OpenPickups canTake={session?.role === "volunteer"} onError={setError} />
       {needs.length === 0 ? (
         <Empty title="Every shelter is covered right now.">New needs appear here the moment a shelter posts them.</Empty>
       ) : (

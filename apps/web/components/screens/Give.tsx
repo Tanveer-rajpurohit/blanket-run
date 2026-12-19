@@ -34,6 +34,9 @@ export default function Give({ orgId }: { orgId: string }) {
   const [when, setWhen] = useState(slots[0]!.value);
   const [phone, setPhone] = useState("");
   const [note, setNote] = useState("");
+  const [needsPickup, setNeedsPickup] = useState(false);
+  const [area, setArea] = useState("");
+  const [areaError, setAreaError] = useState("");
   const [error, setError] = useState("");
   const [phoneError, setPhoneError] = useState("");
   const [sentId, setSentId] = useState<string | null>(null);
@@ -56,8 +59,10 @@ export default function Give({ orgId }: { orgId: string }) {
     e.preventDefault();
     if (!PHONE.test(phone.trim())) return setPhoneError("Enter a phone number the place can call, like +91 98100 12345.");
     setPhoneError("");
+    if (needsPickup && area.trim().length < 3) return setAreaError("Tell the driver your area or a landmark.");
+    setAreaError("");
     try {
-      const offer = createOffer({ orgId, items, dropOffBy: when, phone: phone.trim(), note: note.trim() || undefined });
+      const offer = createOffer({ orgId, items, dropOffBy: when, phone: phone.trim(), note: note.trim() || undefined, pickupArea: needsPickup ? area.trim() : undefined });
       setSentId(offer.id);
     } catch (err) {
       setError(errorMessage(err));
@@ -128,7 +133,7 @@ export default function Give({ orgId }: { orgId: string }) {
             <p className="mt-3 text-sm text-ink-muted">Clean and dry, please. Shelters can't use wet or torn items.</p>
           </Panel>
           <div className="grid gap-6 sm:grid-cols-2">
-            <Field label="I can drop it off" htmlFor="when">
+            <Field label={needsPickup ? "Ready for pickup by" : "I can drop it off"} htmlFor="when">
               <Select id="when" value={when} onChange={(e) => setWhen(e.target.value)}>
                 {slots.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
               </Select>
@@ -136,6 +141,19 @@ export default function Give({ orgId }: { orgId: string }) {
             <Field label="Phone" htmlFor="phone" hint="Shared with the place only after it accepts." error={phoneError}>
               <Input id="phone" type="tel" autoComplete="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+91 98100 12345" aria-invalid={Boolean(phoneError)} />
             </Field>
+          </div>
+          <div className="rounded-xl border border-line p-4">
+            <label className="flex min-h-11 cursor-pointer items-center gap-3 text-ink">
+              <input type="checkbox" checked={needsPickup} onChange={(e) => setNeedsPickup(e.target.checked)} className="size-5 accent-[var(--color-ice)]" />
+              <span><span className="font-medium">I can&apos;t bring it. Send a driver.</span><span className="block text-sm text-ink-muted">A volunteer driver collects it once the place accepts. You&apos;ll all chat here.</span></span>
+            </label>
+            {needsPickup && (
+              <div className="mt-4">
+                <Field label="Pickup area" htmlFor="area" hint="Area and a landmark. Your full address goes in the chat, only to the driver who takes it." error={areaError}>
+                  <Input id="area" value={area} onChange={(e) => setArea(e.target.value)} placeholder="Lajpat Nagar 2, near the metro gate" aria-invalid={Boolean(areaError)} />
+                </Field>
+              </div>
+            )}
           </div>
           <Field label="Note for the place (optional)" htmlFor="note">
             <Textarea id="note" rows={3} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Two of the jackets are size XL." />

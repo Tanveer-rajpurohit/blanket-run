@@ -82,7 +82,7 @@ export default function OrgForm({ claimId }: { claimId?: string }) {
           ...contact,
         });
       }
-      if (contact.note) useDemo.getState().sendMessage(listing?.id ?? slug(form.name), contact.note);
+      if (contact.note) useDemo.getState().sendMessage(`review:${listing?.id ?? slug(form.name)}`, contact.note);
       router.push("/org");
     } catch (err) {
       setError(errorMessage(err));

@@ -2,6 +2,7 @@
 import { useState, type FormEvent } from "react";
 import { canSeeOfferContact, orgCan, type ItemKind, type ItemSize } from "@repo/domain";
 import AppShell from "@/components/app/AppShell";
+import OfferChat from "@/components/app/OfferChat";
 import Thread from "@/components/app/Thread";
 import { Empty, Field, ItemLine, Panel, Status, Stepper, TextLink } from "@/components/app/ui";
 import { Button, Select } from "@/components/ui/Controls";
@@ -72,7 +73,7 @@ function Review({ org, act }: { org: DemoOrg; act: (fn: () => void) => void }) {
         </dl>
       </Panel>
       <Panel title="Chat with the reviewer" id="chat">
-        <Thread orgId={org.id} me="org" />
+        <Thread thread={`review:${org.id}`} people={[{ name: org.name, as: "org" }, { name: "Blanket Run team", as: "coordinator" }]} placeholder="Share documents, timings, anything the reviewer asked for." />
       </Panel>
     </div>
   );
@@ -127,7 +128,7 @@ function Verified({ org, session, act }: { org: DemoOrg; session: Session; act: 
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
                         <p className="font-medium text-ink">{countsWords(o.items)}</p>
-                        <p className="text-sm text-ink-muted">{o.donorName}, by {timeWords(o.dropOffBy)}</p>
+                        <p className="text-sm text-ink-muted">{o.donorName}, {o.pickup ? `driver pickup from ${o.pickup.area}` : "dropping off"} by {timeWords(o.dropOffBy)}{o.pickup?.driverName ? `. Driver: ${o.pickup.driverName}` : ""}</p>
                       </div>
                       <Status tone={tone}>{label}</Status>
                     </div>
@@ -142,9 +143,10 @@ function Verified({ org, session, act }: { org: DemoOrg; session: Session; act: 
                           <Button variant="secondary" onClick={() => act(() => moveOffer(o.id, "decline"))}>Decline</Button>
                         </>
                       ) : (
-                        <Button variant="primary" onClick={() => act(() => moveOffer(o.id, "receive"))}>Items arrived</Button>
+                        <Button variant="primary" onClick={() => act(() => moveOffer(o.id, "receive"))}>Mark as received</Button>
                       )}
                     </div>
+                    <OfferChat offer={o} />
                   </li>
                 );
               })}

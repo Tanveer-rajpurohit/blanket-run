@@ -55,6 +55,8 @@ export interface Offer {
   note?: string;
   status: OfferStatus;
   history: { at: string; status: OfferStatus }[];
+  /** Set when the donor can't bring the items and asks for a driver. */
+  pickup?: { area: string; driverId?: string; driverName?: string; collectedAt?: string };
 }
 
 export interface Run {
@@ -74,10 +76,16 @@ export interface Run {
   history: { at: string; status: ClaimStatus }[];
 }
 
+/**
+ * Threads: `review:<orgId>` (place and team), `offer:<offerId>` (donor, place,
+ * and the driver once one takes the pickup), `run:<runId>` (driver, pickup
+ * place and shelter).
+ */
+export type Speaker = "coordinator" | "org" | "donor" | "driver";
 export interface Message {
   id: string;
-  orgId: string;
-  from: "coordinator" | "org";
+  thread: string;
+  from: Speaker;
   author: string;
   text: string;
   at: string;
@@ -92,13 +100,15 @@ interface DemoState {
   signIn: (s: Session) => void;
   signOut: () => void;
   reset: () => void;
-  createOffer: (input: { orgId: string; items: ItemCounts; dropOffBy: string; note?: string; phone: string }) => Offer;
+  createOffer: (input: { orgId: string; items: ItemCounts; dropOffBy: string; note?: string; phone: string; pickupArea?: string }) => Offer;
   moveOffer: (offerId: string, action: OfferAction) => void;
   signupOrg: (input: Omit<DemoOrg, "status" | "source" | "stock" | "needs" | "submittedAt">) => DemoOrg;
   claimListing: (orgId: string, contact: { contactName: string; phone: string; note?: string; darpanId?: string }) => void;
   reviewOrg: (orgId: string, action: "approve" | "reject", note?: string) => void;
   resubmitOrg: (orgId: string) => void;
-  sendMessage: (orgId: string, text: string) => void;
+  sendMessage: (thread: string, text: string) => void;
+  takePickup: (offerId: string) => void;
+  markCollected: (offerId: string) => void;
   postNeed: (input: { orgId: string; kind: ItemKind; size: ItemSize; total: number; neededBy: string }) => void;
   adjustStock: (input: { orgId: string; kind: ItemKind; size: ItemSize; delta: number }) => void;
   claimRun: (input: { needId: string; pointId: string; qty: number }) => Run;
@@ -121,13 +131,49 @@ const fail = (code: string, message: string): never => {
 function seedState() {
   const orgs: DemoOrg[] = demoOrgs.map((o) => ({
     ...demoToAtlas(o),
-    ...(o.source === "signup" ? { contactName: "Demo contact", phone: "+91 90000 00000" } : {}),
+    ...(o.source === "signup" ? { contactName: "Night manager" } : {}),
   }));
   const messages: Message[] = [
-    { id: "m1", orgId: "okhla", from: "org", author: "Okhla Phase 2 Shelter", text: "We run 40 beds from 8 pm. Our DUSIB letter is attached.", at: new Date(Date.now() - 4 * 36e5).toISOString() },
-    { id: "m2", orgId: "okhla", from: "coordinator", author: "Blanket Run", text: "Thanks. Can you share a phone number we can call back on, and the gate timings?", at: new Date(Date.now() - 3 * 36e5).toISOString() },
+    { id: "m1", thread: "review:okhla", from: "org", author: "Okhla Phase 2 Shelter", text: "We run 40 beds from 8 pm. Our DUSIB letter is attached.", at: new Date(Date.now() - 4 * 36e5).toISOString() },
+    { id: "m2", thread: "review:okhla", from: "coordinator", author: "Blanket Run", text: "Thanks. Can you share a phone number we can call back on, and the gate timings?", at: new Date(Date.now() - 3 * 36e5).toISOString() },
   ];
-  return { orgs, offers: [] as Offer[], runs: [] as Run[], messages };
+  // One donor who asked for a driver, already accepted by Seva, so the driver flow shows on first load.
+  const acceptedAt = new Date(Date.now() - 20 * 6e4).toISOString();
+  const offers: Offer[] = [
+    {
+      id: "offer-meera",
+      donorId: "donor-meera",
+      donorName: "Meera Shah",
+      donorPhone: "+91 98100 22334",
+      orgId: "seva",
+      items: { "blanket:adult": 6, "jacket:kids": 2 },
+      dropOffBy: new Date(Date.now() + 3 * 36e5).toISOString(),
+      status: "ACCEPTED",
+      history: [{ at: new Date(Date.now() - 40 * 6e4).toISOString(), status: "OFFERED" }, { at: acceptedAt, status: "ACCEPTED" }],
+      pickup: { area: "Lajpat Nagar 2, near the metro gate" },
+    },
+  ];
+  messages.push(
+    { id: "m3", thread: "offer:offer-meera", from: "org", author: "Seva Night Shelter", text: "Thank you, Meera. We'll find a driver for you tonight.", at: acceptedAt },
+    { id: "m4", thread: "offer:offer-meera", from: "donor", author: "Meera Shah", text: "Great. The bags are ready at the gate after 7.", at: new Date(Date.now() - 15 * 6e4).toISOString() },
+  );
+  return { orgs, offers, runs: [] as Run[], messages };
+}
+
+/** Who may read and write a thread. Mirrors canReadThread in @repo/domain, extended to offers and deliveries. */
+export function canPost(state: { offers: Offer[]; runs: Run[] }, thread: string, v: Viewer): boolean {
+  const [kind, id] = thread.split(":") as [string, string];
+  if (v.role === "coordinator") return true;
+  if (kind === "review") return v.role === "org" && v.orgId === id;
+  if (kind === "offer") {
+    const o = state.offers.find((x) => x.id === id);
+    return !!o && ((v.role === "donor" && v.id === o.donorId) || (v.role === "org" && v.orgId === o.orgId) || (v.role === "volunteer" && v.id === o.pickup?.driverId));
+  }
+  if (kind === "run") {
+    const r = state.runs.find((x) => x.id === id);
+    return !!r && ((v.role === "volunteer" && v.id === r.volunteerId) || (v.role === "org" && (v.orgId === r.pointId || v.orgId === r.shelterId)));
+  }
+  return false;
 }
 
 const countsKey = (kind: ItemKind, size: ItemSize) => `${kind}:${size}` as const;
@@ -154,7 +200,7 @@ export const useDemo = create<DemoState>()(
         signOut: () => set({ session: null }),
         reset: () => set({ ...seedState() }),
 
-        createOffer: ({ orgId, items, dropOffBy, note, phone }) => {
+        createOffer: ({ orgId, items, dropOffBy, note, phone, pickupArea }) => {
           const session = get().session;
           const org = orgOr404(orgId);
           assertCanOffer(org, viewerOf(session));
@@ -171,6 +217,7 @@ export const useDemo = create<DemoState>()(
             note,
             status: "OFFERED",
             history: [{ at: now(), status: "OFFERED" }],
+            ...(pickupArea ? { pickup: { area: pickupArea } } : {}),
           };
           set({ offers: [offer, ...get().offers] });
           return offer;
@@ -209,7 +256,7 @@ export const useDemo = create<DemoState>()(
           const org = orgOr404(orgId);
           const status = nextOrgStatus(org, action, viewerOf(get().session));
           updateOrg(orgId, (o) => ({ ...o, status, reviewNote: action === "reject" ? note : undefined }));
-          if (note) get().sendMessage(orgId, note);
+          if (note) get().sendMessage(`review:${orgId}`, note);
         },
 
         resubmitOrg: (orgId) => {
@@ -217,20 +264,31 @@ export const useDemo = create<DemoState>()(
           updateOrg(orgId, (o) => ({ ...o, status, reviewNote: undefined, submittedAt: now() }));
         },
 
-        sendMessage: (orgId, text) => {
+        sendMessage: (thread, text) => {
           const session = get().session;
           const v = viewerOf(session);
-          if (v.role !== "coordinator" && v.orgId !== orgId) fail("FORBIDDEN", "Only this organisation and coordinators can see this thread.");
-          const msg: Message = {
-            id: uid("msg"),
-            orgId,
-            from: v.role === "coordinator" ? "coordinator" : "org",
-            author: v.role === "coordinator" ? "Blanket Run" : orgOr404(orgId).name,
-            text: text.trim(),
-            at: now(),
-          };
+          if (!canPost(get(), thread, v)) fail("FORBIDDEN", "Only the people in this conversation can write here.");
+          const speaker: Speaker = v.role === "coordinator" ? "coordinator" : v.role === "volunteer" ? "driver" : v.role;
+          const author = speaker === "coordinator" ? "Blanket Run team" : speaker === "org" ? orgOr404(v.orgId ?? "").name : session!.name;
+          const msg: Message = { id: uid("msg"), thread, from: speaker, author, text: text.trim(), at: now() };
           if (!msg.text) fail("INVALID", "Write a message first.");
           set({ messages: [...get().messages, msg] });
+        },
+
+        takePickup: (offerId) => {
+          const session = get().session;
+          if (viewerOf(session).role !== "volunteer") fail("FORBIDDEN", "Sign in as a driver to take a pickup.");
+          const offer = get().offers.find((o) => o.id === offerId) ?? fail("NOT_FOUND", "That pickup is gone.");
+          if (offer.status !== "ACCEPTED" || !offer.pickup) fail("BAD_STATE", "This offer isn't waiting for a driver.");
+          if (offer.pickup!.driverId) fail("ALREADY_CLAIMED", "Another driver just took this pickup.");
+          set({ offers: get().offers.map((o) => (o.id === offerId ? { ...o, pickup: { ...o.pickup!, driverId: session!.id, driverName: session!.name } } : o)) });
+        },
+
+        markCollected: (offerId) => {
+          const session = get().session;
+          const offer = get().offers.find((o) => o.id === offerId) ?? fail("NOT_FOUND", "That pickup is gone.");
+          if (offer.pickup?.driverId !== session?.id) fail("FORBIDDEN", "Only the driver on this pickup can do this.");
+          set({ offers: get().offers.map((o) => (o.id === offerId ? { ...o, pickup: { ...o.pickup!, collectedAt: now() } } : o)) });
         },
 
         postNeed: ({ orgId, kind, size, total, neededBy }) => {
@@ -308,7 +366,9 @@ export const useDemo = create<DemoState>()(
     },
     {
       name: "blanket-run-demo",
-      version: 1,
+      version: 3,
+      // Older demo state (v1 review messages by orgId, v2 without the seeded pickup) is simply reseeded.
+      migrate: () => ({ session: null, ...seedState() }),
       storage: createJSONStorage(() => localStorage),
       // Rehydrated after mount (DemoProvider) so the first client render matches the server.
       skipHydration: true,

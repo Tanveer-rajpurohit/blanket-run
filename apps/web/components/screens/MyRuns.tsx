@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState, type FormEvent } from "react";
 import AppShell from "@/components/app/AppShell";
+import { MyPickups } from "@/components/app/Pickups";
 import { Empty, ItemIcon, Status, TextLink } from "@/components/app/ui";
 import { Button, Input } from "@/components/ui/Controls";
 import Toast from "@/components/ui/Toast";
@@ -23,11 +24,13 @@ export default function MyRuns() {
   const mine = runs.filter((r) => r.volunteerId === session?.id);
   const active = mine.filter((r) => r.status === "CLAIMED" || r.status === "PICKED_UP");
   const done = mine.filter((r) => !active.includes(r));
+  const hasPickups = useDemo((s) => s.offers.some((o) => o.pickup?.driverId === session?.id));
   const [error, setError] = useState("");
 
   return (
     <AppShell title="My runs" lead="Bundles you've claimed. Pick up, deliver, and ask the shelter for its code at the door." roles={["volunteer"]}>
-      {mine.length === 0 ? (
+      <MyPickups onError={setError} />
+      {mine.length === 0 && !hasPickups ? (
         <Empty title="No runs yet.">
           Pick one from the <TextLink href="/board">runs board</TextLink>.
         </Empty>
