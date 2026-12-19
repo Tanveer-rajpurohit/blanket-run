@@ -173,6 +173,8 @@ export function headingAt(track: Track, distance: number): number {
 export const ROUTE = makeTrack([[52, 388], [732, 388], [732, 1148], [1192, 1148], [1192, 2268], [1580, 2268]]);
 export const DROP_AT = 418;
 export const RIVAL = makeTrack([[1150, 412], [732, 412], [732, 792], [225, 792]]);
+/** From the street to the shelter door. */
+export const DOORSTEP = makeTrack([[1580, 2268], [1580, 2192]]);
 /** Where the other driver was going until the claim went to ours. */
 export const RIVAL_WISH = makeTrack([[1150, 412], [486, 412]]);
 

@@ -2,7 +2,7 @@
 import { DROP_AT, RIVAL, ROUTE, pointAt, type Pt } from "./city";
 
 /** Chapter lengths in screens. The page lays its text out with the same numbers. */
-export const CHAPTERS = { hero: 1.1, give: 1.4, ask: 1.7, race: 2.2, ride: 2.9, door: 3.1, dawn: 1.5 } as const;
+export const CHAPTERS = { hero: 1.1, give: 1.4, ask: 3.4, race: 2.2, ride: 2.9, door: 3.1, dawn: 1.5 } as const;
 const starts = Object.values(CHAPTERS).reduce<number[]>((s, v) => [...s, s[s.length - 1]! + v], [0]);
 const [, GIVE, ASK, RACE, RIDE, DOOR, DAWN, END] = starts as [number, number, number, number, number, number, number, number];
 export const SCREENS = END;
@@ -61,20 +61,24 @@ export interface Frame {
 export function frameAt(at: number, wide: boolean): Frame {
   const ours = track(at, [[RACE + 0.25, 0], [RACE + 1.25, DROP_AT], [RIDE + 0.1, DROP_AT], [RIDE + 0.5, DROP_AT + 150], [DOOR - 0.35, ROUTE.length - 170], [DOOR + 0.25, ROUTE.length]]);
   const ride = pointAt(ROUTE, ours);
+  // The line to the shelter, and how closely the camera rides along with its tip.
+  const route = track(at, [[ASK + 0.95, 0], [ASK + 2.5, 1]]);
+  const tip = pointAt(ROUTE, DROP_AT + (ROUTE.length - DROP_AT) * route);
+  const chase = track(at, [[ASK + 0.65, 0], [ASK + 1.1, 1], [RACE - 0.55, 1], [RACE + 0.1, 0]]);
   // The camera sits on a fixed spot, or rides with the scooter, or somewhere between.
   const follow = track(at, [[RACE + 1.2, 0], [RIDE - 0.1, 1], [DOOR - 0.1, 1], [DOOR + 0.4, 0]]);
-  const middle = wide ? 830 : 1010, level = wide ? 1250 : 1080;
-  const fx = track(at, [[0.35, 60], [GIVE + 0.1, 470], [ASK - 0.5, 470], [ASK + 0.35, middle], [RACE - 0.5, middle], [RACE + 0.2, 590], [DOOR - 0.1, 590], [DOOR, 1564], [DAWN - 0.4, 1564], [DAWN + 0.5, 1240]]);
+  const middle = wide ? 830 : 1010, level = wide ? 1330 : 1180;
+  const fx = track(at, [[0.35, 52], [GIVE + 0.1, 470], [ASK - 0.5, 470], [ASK + 0.35, middle], [RACE - 0.5, middle], [RACE + 0.2, 590], [DOOR - 0.1, 590], [DOOR, 1564], [DAWN - 0.4, 1564], [DAWN + 0.5, 1240]]);
   const fy = track(at, [[0.35, 384], [GIVE + 0.1, 352], [ASK - 0.5, 352], [ASK + 0.35, level], [RACE - 0.5, level], [RACE + 0.2, 500], [DOOR - 0.1, 500], [DOOR, 2232], [DAWN - 0.4, 2232], [DAWN + 0.5, 1980]]);
   const zoom = wide
-    ? track(at, [[0, 4.1], [0.35, 3.9], [GIVE + 0.1, 3.1], [ASK - 0.5, 3.1], [ASK + 0.35, 0.385], [RACE - 0.5, 0.385], [RACE + 0.2, 1.2], [RACE + 1, 1.35], [RIDE - 0.3, 3], [RIDE + 0.1, 3], [RIDE + 0.7, 1.75], [DOOR - 0.6, 1.95], [DOOR + 0.3, 3.1], [DAWN - 0.5, 3.1], [DAWN + 0.5, 0.62]])
-    : track(at, [[0, 2.5], [0.35, 2.4], [GIVE + 0.1, 2.05], [ASK - 0.5, 2.05], [ASK + 0.35, 0.215], [RACE - 0.5, 0.215], [RACE + 0.2, 0.62], [RACE + 1, 0.72], [RIDE - 0.3, 2], [RIDE + 0.1, 2], [RIDE + 0.7, 1.2], [DOOR - 0.6, 1.3], [DOOR + 0.3, 1.78], [DAWN - 0.5, 1.78], [DAWN + 0.5, 0.42]]);
+    ? track(at, [[0, 4.1], [0.35, 3.9], [GIVE + 0.1, 3.1], [ASK - 0.5, 3.1], [ASK + 0.35, 0.385], [ASK + 0.7, 0.385], [ASK + 1.15, 0.9], [RACE - 0.6, 0.9], [RACE - 0.2, 0.62], [RACE + 0.2, 1.2], [RACE + 1, 1.35], [RIDE - 0.3, 3], [RIDE + 0.1, 3], [RIDE + 0.7, 1.75], [DOOR - 0.6, 1.95], [DOOR + 0.3, 3.1], [DAWN - 0.5, 3.1], [DAWN + 0.5, 0.62]])
+    : track(at, [[0, 2.5], [0.35, 2.4], [GIVE + 0.1, 2.05], [ASK - 0.5, 2.05], [ASK + 0.35, 0.215], [ASK + 0.7, 0.215], [ASK + 1.15, 0.62], [RACE - 0.6, 0.62], [RACE - 0.2, 0.42], [RACE + 0.2, 0.62], [RACE + 1, 0.72], [RIDE - 0.3, 2], [RIDE + 0.1, 2], [RIDE + 0.7, 1.2], [DOOR - 0.6, 1.3], [DOOR + 0.3, 1.78], [DAWN - 0.5, 1.78], [DAWN + 0.5, 0.42]]);
   // Text sits on the left in some chapters and the right in others; the scooter keeps to the open side.
   const side = track(at, [[0.5, 1], [GIVE, -1], [ASK - 0.6, -1], [ASK + 0.1, 1], [RACE - 0.6, 1], [RACE + 0.1, -1], [RIDE - 0.6, -1], [RIDE + 0.3, 1], [DOOR - 0.7, 1], [DOOR + 0.1, -1], [DAWN - 0.7, -1], [DAWN + 0.2, 1]]);
   const dawn = track(at, [[DAWN - 0.8, 0], [DAWN + 0.1, 1]]);
   const loaded = 5 * ramp(at, RACE + 1.4, RIDE + 0.05);
   return {
-    focus: { x: fx + (ride.x - fx) * follow, y: fy + (ride.y - fy) * follow },
+    focus: { x: fx + (ride.x - fx) * follow + (tip.x - fx) * chase, y: fy + (ride.y - fy) * follow + (tip.y - fy) * chase },
     zoom,
     anchorX: wide ? 0.5 + side * 0.17 : 0.5,
     anchorY: wide ? 0.55 : 0.35,
@@ -85,7 +89,7 @@ export function frameAt(at: number, wide: boolean): Frame {
     load: loaded,
     pile: 2 + 5 * ramp(at, GIVE, GIVE + 0.55),
     hop: loaded,
-    route: ramp(at, ASK + 0.25, ASK + 0.95),
+    route,
     // Out of the way while the two drivers race, so only their own lines show.
     routeShown: 1 - ramp(at, RACE - 0.5, RACE - 0.1) + ramp(at, RIDE - 0.1, RIDE + 0.3),
     claimed: ramp(at, RACE + 1, RACE + 1.3),
@@ -103,5 +107,5 @@ export function frameAt(at: number, wide: boolean): Frame {
 }
 
 /** One resting view per chapter, for people who asked for less motion. */
-const STILLS = [0, GIVE + 0.3, ASK + 0.6, RACE + 1.12, RIDE + 1.2, DAWN - 0.8, DAWN + 0.5];
+const STILLS = [0, GIVE + 0.3, ASK + 2.6, RACE + 1.12, RIDE + 1.2, DAWN - 0.8, DAWN + 0.5];
 export const stillAt = (at: number) => STILLS[starts.filter((s) => s < END && at + 0.5 >= s).length - 1] ?? 0;

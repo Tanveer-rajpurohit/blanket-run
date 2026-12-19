@@ -397,6 +397,98 @@ h3 {
 .run-dawn a {
   pointer-events: auto;
 }
+.font-story {
+  font-family: var(--font-trial, var(--font-newsreader)), Georgia, serif;
+  font-optical-sizing: auto;
+}
+/* The way on: a stretch of road with a headlamp running down it. */
+.run-cue {
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 72px;
+  margin-top: 28px;
+  color: #ffe2b8;
+  font-size: 17px;
+  transition: color 150ms;
+}
+.run-cue:hover {
+  color: #fff;
+}
+.run-cue-road {
+  position: relative;
+  width: 26px;
+  height: 64px;
+  overflow: hidden;
+  border-radius: 13px;
+  background: repeating-linear-gradient(180deg, rgb(255 255 255 / 0.65) 0 7px, transparent 7px 15px) center 4px / 2px 100% no-repeat, rgb(255 255 255 / 0.12);
+}
+.run-cue-road::after {
+  content: "";
+  position: absolute;
+  left: 7px;
+  top: 0;
+  width: 12px;
+  height: 22px;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #ffc27a 45%, rgb(255 226 184 / 0.35));
+  animation: run-cue 2.2s cubic-bezier(0.6, 0, 0.3, 1) infinite;
+}
+@keyframes run-cue {
+  from {
+    transform: translateY(-24px);
+  }
+  to {
+    transform: translateY(66px);
+  }
+}
+/* The shelter's request: a handwritten card, taped up at a slight angle. */
+.run-note {
+  position: relative;
+  display: block;
+  width: min(100%, 370px);
+  margin-top: 34px;
+  padding: 30px 28px 20px;
+  color: #3a2618;
+  background: radial-gradient(120% 90% at 15% 0%, #fdf5e2 0%, #f3e4c4 62%, #e4cda3 100%);
+  border-radius: 2px 3px 14px 2px;
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.5) inset, 0 18px 34px -12px rgb(2 6 18 / 0.75);
+  transform: rotate(-2.2deg);
+  transition: transform 200ms ease-out;
+}
+.run-note:hover {
+  transform: rotate(-0.8deg) translateY(-3px);
+}
+.run-note::before {
+  content: "";
+  position: absolute;
+  top: -13px;
+  left: 50%;
+  width: 92px;
+  height: 27px;
+  margin-left: -46px;
+  background: rgb(255 214 150 / 0.62);
+  box-shadow: 0 1px 4px rgb(2 6 18 / 0.25);
+  transform: rotate(1.6deg);
+}
+.run-note-text {
+  display: block;
+  font-family: var(--font-hand), Georgia, serif;
+  font-size: 31px;
+  line-height: 35px;
+}
+.run-note-from {
+  display: block;
+  margin-top: 12px;
+  color: #6b4a2f;
+  font-size: 14px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .run-cue-road::after {
+    animation: none;
+    transform: translateY(21px);
+  }
+}
 .run-dawn {
   position: static;
   height: auto;

@@ -48,6 +48,9 @@ The landing page is one long scroll where **a bundle of blankets travels from a 
 - The city is drawn each frame on a 2D canvas, not SVG, so rooftops can lean with the camera and lamps can light the snow. No images, no 3D library. `city.ts` is the map, `scooter.ts` the riders, people and blankets, `scene.ts` the painting, `story.ts` the timeline: every camera move and event is a list of keys in screens scrolled.
 - Scrolling is the browser's own. The scene follows it with a short glide, so there is no Lenis or ScrollTrigger here.
 - Chapters: hero, the spare blanket, the shelter's need (live data), two drivers and one claim, the ride over the river, the door code, morning. The night turns to morning so the story ends on the app's white.
+- The need chapter pulls up over the city, then follows the line as it draws from the community hall to the shelter door.
+- The opening has one line and one way on ("Scroll to ride along"). The calls to action come at the end, once the story has been told.
+- Headlines are Newsreader, the shelter's note is Garamondt Italic. `app/page.tsx` can preview a trial headline font in development; it is never built or committed.
 - Chapter 6 (the AWS reveal) waits until the stack is live.
 
 ### Concept

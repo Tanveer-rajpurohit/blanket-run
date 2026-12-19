@@ -1,5 +1,5 @@
 /** Paints one frame of the city: ground, light, buildings, then whatever glows. */
-import { BRIDGE, CITY, DROP, DROP_AT, FIRE, OTHER_SHELTER, RIVAL, RIVAL_WISH, RIVER_HALF, ROUTE, SHELTER, STALL, STREETS_X, STREETS_Y, headingAt, pointAt, random, riverY, type Box, type Pt, type Rect, type Track } from "./city";
+import { BRIDGE, CITY, DOORSTEP, DROP, DROP_AT, FIRE, OTHER_SHELTER, RIVAL, RIVAL_WISH, RIVER_HALF, ROUTE, SHELTER, STALL, STREETS_X, STREETS_Y, headingAt, pointAt, random, riverY, type Box, type Pt, type Rect, type Track } from "./city";
 import { BLANKETS, OURS, THEIRS, blanket, person, scooter } from "./scooter";
 import type { Frame } from "./story";
 
@@ -13,14 +13,14 @@ const css = (c: RGB, k = 1) => `rgb(${Math.min(255, c[0] * k) | 0} ${Math.min(25
 const under = (c: RGB, light: RGB): RGB => [(c[0] * light[0]) / 255, (c[1] * light[1]) / 255, (c[2] * light[2]) / 255];
 const tint = (c: RGB, light: RGB, k = 1) => css(under(c, light), k);
 
-const NIGHT: RGB = [66, 84, 124];
+const NIGHT: RGB = [74, 88, 121];
 const MORNING: RGB = [250, 240, 234];
 const SUNRISE: RGB = [204, 158, 164];
 const SNOW: RGB = [240, 245, 249];
-const ASPHALT: RGB = [138, 148, 160];
-const WATER: RGB = [112, 150, 178];
+const ASPHALT: RGB = [122, 129, 139];
+const WATER: RGB = [86, 118, 142];
 const WALLS: RGB[] = [[226, 202, 168], [214, 160, 134], [196, 208, 212], [222, 184, 120], [178, 202, 186], [204, 176, 178]];
-const ROOFS: RGB[] = [[240, 245, 249], [228, 235, 242], [244, 244, 244], [214, 222, 230], [220, 208, 194], [204, 178, 164]];
+const ROOFS: RGB[] = [[238, 242, 246], [222, 228, 234], [236, 234, 230], [202, 208, 214], [214, 202, 188], [196, 172, 158]];
 const WASHING: RGB[] = [[214, 92, 74], [238, 196, 106], [104, 160, 196], [236, 236, 236]];
 const CAR_TONES = ["#b8c4cc", "#7f93a3", "#c4a08c", "#e6e9ec", "#6d8a80"];
 const COATS = ["#5b6b7c", "#6a6472", "#54697a", "#70695f", "#5d7078"];
@@ -85,6 +85,69 @@ function snowTexture() {
   return el;
 }
 
+/** A snow-laden fir from above: rings of needles, darker underneath, snow caught on the side the wind blows from. */
+function treeSprite(seed: number) {
+  const size = 160, mid = size / 2;
+  const el = document.createElement("canvas");
+  el.width = el.height = size;
+  const c = el.getContext("2d")!;
+  const rnd = random(seed);
+  const arms = Array.from({ length: 13 }, (_, i) => ({ a: (i / 13) * TAU + rnd() * 0.3, len: 0.78 + rnd() * 0.22 }));
+  c.lineCap = "round";
+  for (let ring = 0; ring < 5; ring++) {
+    const reach = (mid - 4) * (1 - ring * 0.19);
+    for (const arm of arms) {
+      const a = arm.a + ring * 0.83, len = reach * arm.len;
+      for (let k = 0; k < 15; k++) {
+        const t = 0.12 + (k / 15) * 0.88, x = mid + Math.cos(a) * len * t, y = mid + Math.sin(a) * len * t, twig = (1 - t * 0.72) * reach * 0.3;
+        const tone = 26 + ring * 11 + rnd() * 16;
+        c.strokeStyle = `rgb(${tone * 0.72} ${tone * 1.5} ${tone * 1.28})`;
+        c.lineWidth = 2.2;
+        c.beginPath();
+        c.moveTo(x + Math.cos(a + 0.9) * twig, y + Math.sin(a + 0.9) * twig);
+        c.lineTo(x, y);
+        c.lineTo(x + Math.cos(a - 0.9) * twig, y + Math.sin(a - 0.9) * twig);
+        c.stroke();
+        if (rnd() < 0.5) {
+          const r = (1 + rnd() * 2.6) * (1.2 - t * 0.5);
+          c.fillStyle = `rgb(236 243 249 / ${0.5 + rnd() * 0.45})`;
+          c.beginPath();
+          c.ellipse(x - 1.6, y - 1.6, r * 1.7, r, a, 0, TAU);
+          c.fill();
+        }
+      }
+    }
+  }
+  return el;
+}
+
+/** Fine speckle and worn patches. Tiles at the edges, and takes the colours it is given. */
+function grit(size: number, seed: number, specks: number, blots: string[]) {
+  const el = document.createElement("canvas");
+  el.width = el.height = size;
+  const c = el.getContext("2d")!;
+  const rnd = random(seed);
+  for (const color of blots)
+    for (let i = 0; i < 9; i++) {
+      // A melted or worn patch is many small overlapping ones, so its edge is ragged.
+      const x = rnd() * size, y = rnd() * size, spread = 10 + rnd() * 30;
+      for (let k = 0; k < 26; k++) {
+        const r = 2 + rnd() * 7, px = x + (rnd() + rnd() - 1) * spread * 1.5, py = y + (rnd() + rnd() - 1) * spread;
+        c.fillStyle = color;
+        for (const ox of [-size, 0, size]) for (const oy of [-size, 0, size]) {
+          c.beginPath();
+          c.ellipse(px + ox, py + oy, r * 1.5, r, 0, 0, TAU);
+          c.fill();
+        }
+      }
+    }
+  for (let i = 0; i < specks; i++) {
+    c.fillStyle = rnd() < 0.5 ? `rgb(20 28 40 / ${rnd() * 0.3})` : `rgb(255 255 255 / ${rnd() * 0.3})`;
+    c.fillRect(rnd() * size, rnd() * size, 0.6 + rnd(), 0.6 + rnd());
+  }
+  return el;
+}
+
 export function createScene(canvas: HTMLCanvasElement) {
   const ctx = canvas.getContext("2d", { alpha: false })!;
   const lightEl = document.createElement("canvas");
@@ -95,7 +158,58 @@ export function createScene(canvas: HTMLCanvasElement) {
   const flake = glowSprite(32, [[0, "rgb(255 255 255 / 1)"], [0.35, "rgb(255 255 255 / 0.75)"], [1, "rgb(255 255 255 / 0)"]]);
   const beam = beamSprite();
   const snow = ctx.createPattern(snowTexture(), "repeat")!;
+  const wear = ctx.createPattern(grit(512, 21, 2600, ["rgb(96 98 106 / 0.035)", "rgb(255 255 255 / 0.03)"]), "repeat")!;
+  const tarmac = ctx.createPattern(grit(512, 5, 9000, ["rgb(226 234 242 / 0.03)", "rgb(40 48 60 / 0.025)"]), "repeat")!;
+  const grain = ctx.createPattern(grit(256, 77, 15000, []), "repeat")!;
+  const fir = [3, 8, 15, 22].map(treeSprite);
+  const firNow = fir.map((s) => Object.assign(document.createElement("canvas"), { width: s.width, height: s.height }));
+  let firLight = "";
+  /** Firs are painted in daylight once, then dyed for the hour only when the light has changed. */
+  const dyeFirs = (color: string) => {
+    if (color === firLight) return;
+    firLight = color;
+    fir.forEach((s, i) => {
+      const c = firNow[i]!.getContext("2d")!;
+      c.globalCompositeOperation = "copy";
+      c.drawImage(s, 0, 0);
+      c.globalCompositeOperation = "multiply";
+      c.fillStyle = color;
+      c.fillRect(0, 0, s.width, s.height);
+      c.globalCompositeOperation = "destination-in";
+      c.drawImage(s, 0, 0);
+    });
+  };
+  // Ploughed snow along each kerb: straight against the pavement, ragged where it meets the road
+  const ploughed = (reach: number, seed: number) => {
+    const path = new Path2D(), r = random(seed);
+    const bank = (from: number, to: number, edge: number, side: 1 | -1, place: (along: number, across: number) => [number, number]) => {
+      let bulge = reach / 2, last: [number, number] = [from, edge];
+      path.moveTo(...place(from, edge - side * 4));
+      for (let v = from; v < to; v += 3 + r() * 6) {
+        bulge = Math.max(0.5, Math.min(reach, bulge + (r() - 0.5) * reach * 0.8));
+        // Curves through the halfway points, so the edge is rounded like melting snow
+        const next: [number, number] = [v, edge + side * bulge * Math.min(1, (v - from) / 14, (to - v) / 14)];
+        path.quadraticCurveTo(...place(...last), ...place((last[0] + next[0]) / 2, (last[1] + next[1]) / 2));
+        last = next;
+      }
+      path.lineTo(...place(to, edge - side * 4));
+      path.closePath();
+    };
+    const along = (roads: typeof STREETS_X, across: typeof STREETS_X, place: (a: number, b: number) => [number, number]) => {
+      for (const s of roads)
+        for (let i = 0; i < across.length - 1; i++) {
+          const from = across[i]!.at + across[i]!.half + 2, to = across[i + 1]!.at - across[i + 1]!.half - 2;
+          bank(from, to, s.at - s.half, 1, place);
+          bank(from, to, s.at + s.half, -1, place);
+        }
+    };
+    along(STREETS_Y, STREETS_X, (a, b) => [a, b]);
+    along(STREETS_X, STREETS_Y, (a, b) => [b, a]);
+    return path;
+  };
+  const slush = ploughed(9, 31), bankSnow = ploughed(5.5, 32);
   const rnd = random(99);
+  const ripples = Array.from({ length: 420 }, () => ({ x: rnd() * 5000 - 1300, off: (rnd() * 2 - 1) * (RIVER_HALF - 12), len: 8 + rnd() * 30, p: rnd() * TAU }));
   const flakes = Array.from({ length: 210 }, () => ({ x: rnd(), y: rnd(), d: rnd() ** 1.6, p: rnd() * TAU }));
   const floes = Array.from({ length: 90 }, () => {
     const n = 5 + Math.floor(rnd() * 3), r = 10 + rnd() * 26;
@@ -134,7 +248,9 @@ export function createScene(canvas: HTMLCanvasElement) {
     const amb = f.dawn < 0.5 ? mix(NIGHT, SUNRISE, f.dawn * 2) : mix(SUNRISE, MORNING, f.dawn * 2 - 1);
     const dark = 1 - f.dawn;
     /** Near enough for people and footprints, and near enough for what sits on the roofs. */
-    const close = z > 0.85, roofs = z > 0.5;
+    const close = z > 0.6, roofs = z > 0.3;
+    /** Roof detail comes in gradually, so nothing pops as the camera rises. */
+    const detail = clamp((z - 0.3) / 0.14);
     const flick = (seed: number) => (still ? 1 : 0.94 + 0.06 * Math.sin(time * (7 + seed * 5) + seed * 40));
     const disc = (x: number, y: number, r: number, color: string) => {
       ctx.fillStyle = color;
@@ -169,9 +285,20 @@ export function createScene(canvas: HTMLCanvasElement) {
     street(11, "#cdd8e1");
     street(3, "#ffffff");
     street(0, css(ASPHALT));
+    if (roofs) {
+      ctx.globalAlpha = detail;
+      ctx.fillStyle = tarmac;
+      for (const s of STREETS_Y) ctx.fillRect(view.x, s.at - s.half, view.w, s.half * 2);
+      for (const s of STREETS_X) ctx.fillRect(s.at - s.half, view.y, s.half * 2, view.h);
+      ctx.fillStyle = "rgb(190 202 214 / 0.6)";
+      ctx.fill(slush);
+      ctx.fillStyle = "#f2f6f9";
+      ctx.fill(bankSnow);
+      ctx.globalAlpha = 1;
+    }
     if (close) {
       // Two worn wheel lanes each way, and a centre line showing through
-      ctx.fillStyle = "rgb(88 98 112 / 0.5)";
+      ctx.fillStyle = "rgb(70 78 92 / 0.38)";
       for (const o of [-0.62, -0.26, 0.2, 0.56]) {
         for (const s of STREETS_Y) ctx.fillRect(view.x, s.at + o * s.half, view.w, 3.4);
         for (const s of STREETS_X) ctx.fillRect(s.at + o * s.half, view.y, 3.4, view.h);
@@ -200,7 +327,23 @@ export function createScene(canvas: HTMLCanvasElement) {
       bank(26, css(SNOW));
       bank(8, "#b9cad6");
       bank(0, css(WATER));
-      bank(-34, "#6790b0");
+      bank(-34, "#4c7390");
+      bank(-74, "#426784");
+      if (roofs) {
+        ctx.strokeStyle = "#c6dcea";
+        ctx.lineWidth = 0.9;
+        ctx.lineCap = "round";
+        for (const r of ripples) {
+          if (r.x < view.x - 40 || r.x > view.x + view.w + 40) continue;
+          const y = riverY(r.x) + r.off;
+          ctx.globalAlpha = detail * (still ? 0.2 : 0.2 + 0.16 * Math.sin(time * 1.3 + r.p));
+          ctx.beginPath();
+          ctx.moveTo(r.x - r.len / 2, y);
+          ctx.quadraticCurveTo(r.x, y - 2.4, r.x + r.len / 2, y + 0.6);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+      }
       ctx.fillStyle = "#e4eef4";
       for (const o of floes) {
         const x = ((o.x + (still ? 0 : time * 3)) % 5000) - 1300;
@@ -279,22 +422,18 @@ export function createScene(canvas: HTMLCanvasElement) {
 
     /* moon shadows */
     const boxes = CITY.boxes.filter(seesRect);
-    ctx.fillStyle = `rgb(50 78 120 / ${0.2 + 0.1 * dark})`;
+    // Cast into the light map, whose low resolution gives them soft edges
     const shadow = (b: Rect, up: number) => {
       const d = up * (0.55 + 0.5 * f.dawn);
-      ctx.beginPath();
-      ctx.moveTo(b.x + b.w, b.y);
-      ctx.lineTo(b.x + b.w + d, b.y + d);
-      ctx.lineTo(b.x + b.w + d, b.y + b.h + d);
-      ctx.lineTo(b.x + d, b.y + b.h + d);
-      ctx.lineTo(b.x, b.y + b.h);
-      ctx.lineTo(b.x + b.w, b.y + b.h);
-      ctx.fill();
+      light.beginPath();
+      light.moveTo(b.x - 4, b.y - 4);
+      light.lineTo(b.x + b.w + 4, b.y - 4);
+      light.lineTo(b.x + b.w + d, b.y + d);
+      light.lineTo(b.x + b.w + d, b.y + b.h + d);
+      light.lineTo(b.x + d, b.y + b.h + d);
+      light.lineTo(b.x - 4, b.y + b.h + 4);
+      light.fill();
     };
-    for (const b of boxes) shadow(b, b.z);
-    shadow(DROP, 40);
-    shadow(SHELTER, 48);
-    shadow(OTHER_SHELTER, 44);
 
     if (z > 0.5)
       for (const c of CITY.cars) {
@@ -330,6 +469,18 @@ export function createScene(canvas: HTMLCanvasElement) {
     light.fillStyle = css(amb);
     light.fillRect(0, 0, lightEl.width, lightEl.height);
     world(light, LIGHT_SCALE);
+    light.fillStyle = css(mix([amb[0] * 0.62, amb[1] * 0.65, amb[2] * 0.74], [168, 172, 198], f.dawn));
+    for (const b of boxes) shadow(b, b.z);
+    shadow(DROP, 40);
+    shadow(SHELTER, 48);
+    shadow(OTHER_SHELTER, 44);
+    if (roofs)
+      for (const t of CITY.trees) {
+        if (!sees(t.x, t.y, 60)) continue;
+        light.beginPath();
+        light.ellipse(t.x + t.r * 0.3, t.y + t.r * 0.3, t.r * 1.15, t.r * 0.95, Math.PI / 4, 0, TAU);
+        light.fill();
+      }
     light.globalCompositeOperation = "lighter";
     const shine = (x: number, y: number, r: number, power: number) => {
       if (power * dark < 0.01 || !sees(x, y, r)) return;
@@ -379,6 +530,7 @@ export function createScene(canvas: HTMLCanvasElement) {
       ctx.globalAlpha = 1;
     };
     line(ROUTE, Math.max(f.ours + 30, DROP_AT), DROP_AT + (ROUTE.length - DROP_AT) * f.route, "#9fdcff", 3.4, (0.4 + 0.6 * Math.min(1, 1 / z)) * dark * f.routeShown, [10, 11]);
+    line(DOORSTEP, 0, DOORSTEP.length * clamp((f.route - 0.96) / 0.04), "#ffd9a6", 3.4, dark * f.labels, [10, 11]);
     if (f.rivalShown > 0) {
       const open = f.rivalShown * (1 - f.claimed);
       line(RIVAL_WISH, f.rival + 26, RIVAL_WISH.length, "#ffc46b", 3, open, [8, 9]);
@@ -433,7 +585,20 @@ export function createScene(canvas: HTMLCanvasElement) {
         ctx.arc(ux, uy, ur, (i / 12) * TAU, ((i + 1) / 12) * TAU);
         ctx.fill();
       }
-      ctx.fillStyle = "#eef3f8";
+      // Cloth: a shadow in every fold, and the far side falling away from the light
+      ctx.strokeStyle = "rgb(30 14 16 / 0.28)";
+      ctx.lineWidth = 0.9 * z;
+      ctx.beginPath();
+      for (let i = 0; i < 12; i++) { ctx.moveTo(ux, uy); ctx.lineTo(ux + Math.cos((i / 12) * TAU) * ur, uy + Math.sin((i / 12) * TAU) * ur); }
+      ctx.stroke();
+      const fold = ctx.createRadialGradient(ux - ur * 0.35, uy - ur * 0.4, ur * 0.1, ux, uy, ur);
+      fold.addColorStop(0, "rgb(255 255 255 / 0.12)");
+      fold.addColorStop(0.55, "rgb(20 16 34 / 0.14)");
+      fold.addColorStop(1, "rgb(20 16 34 / 0.5)");
+      disc(ux, uy, ur, "transparent");
+      ctx.fillStyle = fold;
+      ctx.fill();
+      ctx.fillStyle = "rgb(228 235 243 / 0.9)";
       ctx.beginPath();
       ctx.ellipse(ux - ur * 0.18, uy - ur * 0.24, ur * 0.5, ur * 0.34, -0.4, 0, TAU);
       ctx.fill();
@@ -503,7 +668,7 @@ export function createScene(canvas: HTMLCanvasElement) {
     /* ---- buildings and trees, farthest from the eye first ---- */
     screen();
     const wallLight = mix([amb[0] * 0.92, amb[1] * 0.92, amb[2] * 0.98], amb, f.dawn);
-    const roofLight = mix([amb[0] * 1.16, amb[1] * 1.18, amb[2] * 1.22], amb, f.dawn);
+    const roofLight = mix([amb[0] * 1.14, amb[1] * 1.14, amb[2] * 1.14], amb, f.dawn);
     const quad = (x1: number, y1: number, up1: number, x2: number, y2: number, up2: number, color: string) => {
       // A wall: along the ground from one corner to the other, then straight up.
       ctx.fillStyle = color;
@@ -550,9 +715,9 @@ export function createScene(canvas: HTMLCanvasElement) {
         }
     };
     const roofTop = (r: Rect, up: number, color: RGB) => {
-      slab(r, up, tint([252, 253, 255], roofLight, 1.06 - 0.06 * f.dawn));
-      if (!roofs) return;
-      slab({ x: r.x + 4, y: r.y + 4, w: r.w - 8, h: r.h - 8 }, up, tint(color, roofLight, 0.78));
+      slab(r, up, tint([246, 249, 252], roofLight));
+      if (!roofs) return slab({ x: r.x + 3, y: r.y + 3, w: r.w - 6, h: r.h - 6 }, up, tint(color, roofLight, 0.88));
+      slab({ x: r.x + 4, y: r.y + 4, w: r.w - 8, h: r.h - 8 }, up, tint(color, roofLight, 0.62));
       const inner = { x: r.x + 7.5, y: r.y + 7.5, w: r.w - 11.5, h: r.h - 11.5 };
       // Moonlight falls across the roof, over the same wind-blown snow as the ground
       const shade = ctx.createLinearGradient(sx(r.x, up), sy(r.y, up), sx(r.x + r.w, up), sy(r.y + r.h, up));
@@ -564,19 +729,22 @@ export function createScene(canvas: HTMLCanvasElement) {
       ctx.save();
       ctx.translate(x, y);
       ctx.scale(k, k);
-      ctx.beginPath();
-      ctx.rect(0, 0, inner.w, inner.h);
-      ctx.clip();
-      ctx.translate(-((r.x * 7.3) % 400) - 60, -((r.y * 3.7) % 300) - 60);
-      ctx.globalAlpha = 0.2 + 0.35 * f.dawn;
+      // The same two textures everywhere, slid so that no two roofs match
+      const ox = (r.x * 7.3) % 512, oy = (r.y * 3.7) % 512;
+      ctx.translate(-ox, -oy);
+      ctx.globalAlpha = (0.3 + 0.2 * f.dawn) * detail;
       ctx.fillStyle = snow;
-      ctx.fillRect(0, 0, 760, 660);
+      ctx.fillRect(ox, oy, inner.w, inner.h);
+      ctx.globalAlpha = detail;
+      ctx.fillStyle = wear;
+      ctx.fillRect(ox, oy, inner.w, inner.h);
       ctx.restore();
     };
 
     const building = (b: Box) => {
       block(b, b.z, WALLS[b.wall]!);
       // Through the story the odd window is awake; by the end the whole city is warmer.
+      ctx.globalAlpha = 1;
       if (roofs) windows(b, b.z, Math.max(2, Math.round(b.w / 30)), (i) => (((b.seed >> (i % 17)) & 7) < 2 + f.given * 2 ? 0.95 : 0));
       roofTop(b, b.z, ROOFS[b.roof]!);
       if (!roofs) {
@@ -588,6 +756,28 @@ export function createScene(canvas: HTMLCanvasElement) {
           ctx.globalAlpha = 1;
         }
         return;
+      }
+      ctx.globalAlpha = detail;
+      if (!b.line && b.seed % 3 === 0 && b.w > 84 && b.h > 74) {
+        // Solar panels, half swept clear
+        const px = b.x + 14, py = b.y + b.h - 44;
+        if (b.tanks.every((t) => t.x > px + 58 || t.y < py - 12))
+          for (let i = 0; i < 6; i++) {
+            const cell = { x: px + (i % 3) * 16, y: py + Math.floor(i / 3) * 16, w: 14.6, h: 14.6 };
+            slab({ ...cell, x: cell.x + 2, y: cell.y + 2 }, b.z, tint([120, 126, 136], roofLight));
+            slab(cell, b.z + 4, tint([52, 70, 104], roofLight, 1.2));
+            slab({ ...cell, h: 4 + ((b.seed >> i) % 7) }, b.z + 4, tint([236, 241, 247], roofLight));
+            slab({ ...cell, x: cell.x + 7, w: 0.6 }, b.z + 4, tint([150, 164, 190], roofLight));
+          }
+      }
+      if (b.w > 60 && b.seed % 2) {
+        // Cooler unit by the parapet, with its fan
+        const unit = { x: b.x + b.w - 26, y: b.y + b.h - 24, w: 15, h: 13 };
+        if (b.tanks.every((t) => t.x < unit.x - 10 || t.y < unit.y - 10)) {
+          block(unit, b.z + 9, [176, 184, 192], b.z);
+          slab(unit, b.z + 9, tint([206, 213, 220], roofLight));
+          disc(sx(unit.x + 7.5, b.z + 9), sy(unit.y + 6.5, b.z + 9), 4.4 * z, tint([84, 92, 104], roofLight));
+        }
       }
       if (b.line) {
         // A washing line someone forgot to take in
@@ -605,6 +795,7 @@ export function createScene(canvas: HTMLCanvasElement) {
         slab(b.hut, b.z + 20, tint([250, 252, 255], roofLight, 1.06 - 0.06 * f.dawn));
       }
       for (const t of b.tanks) tank(t, 8, b.z, b.z + 13);
+      ctx.globalAlpha = 1;
     };
 
     const sign = (text: string, x: number, y: number, up: number, size: number, glow = 0) => {
@@ -625,7 +816,7 @@ export function createScene(canvas: HTMLCanvasElement) {
       roofTop(DROP, 40, [232, 238, 244]);
       if (close) {
         tank({ x: 396, y: 236 }, 10, 40, 56);
-        sign("DROP POINT", 470, 268, 40, 23);
+        sign("COMMUNITY HALL", 470, 268, 40, 16.5);
       }
       // Striped awning over the table
       const y = DROP.y + DROP.h;
@@ -650,7 +841,7 @@ export function createScene(canvas: HTMLCanvasElement) {
       slab(wing, 68, tint([252, 253, 255], roofLight, 1.08));
       tank({ x: 1690, y: 2038 }, 10, 48, 64);
       tank({ x: 1664, y: 2038 }, 10, 48, 64);
-      sign("NIGHT SHELTER", 1582, 2134, 48, 27, f.given);
+      if (z > 0.66) sign("NIGHT SHELTER", 1582, 2134, 48, 27, f.given);
     };
     const otherShelter = () => {
       block(OTHER_SHELTER, 44, [190, 206, 200]);
@@ -659,18 +850,18 @@ export function createScene(canvas: HTMLCanvasElement) {
       if (close) sign("SHELTER", 225, 690, 44, 22);
     };
     const pine = (x: number, y: number, r: number, seed: number) => {
-      for (let k = 0; k < 4; k++) {
-        const up = 4 + k * r * 0.62, rad = r * (1 - k * 0.22) * z * lift(up), cx = sx(x, up), cy = sy(y, up);
-        ctx.fillStyle = tint(k === 3 ? [250, 252, 255] : mix([52, 98, 92], [196, 220, 224], k * 0.3), roofLight, 1.05);
-        ctx.beginPath();
-        for (let i = 0; i < 18; i++) {
-          const a = (i / 18) * TAU + seed + k * 0.5, q = rad * (i % 2 ? 0.7 : 1);
-          ctx.lineTo(cx + Math.cos(a) * q, cy + Math.sin(a) * q);
-        }
-        ctx.fill();
+      // Three tiers of the same fir, each smaller and higher, so it leans with the camera
+      for (let k = 0; k < (close ? 3 : 1); k++) {
+        const up = 3 + k * r * 0.8, rad = r * 1.2 * (1 - k * 0.3) * z * lift(up);
+        ctx.save();
+        ctx.translate(sx(x, up), sy(y, up));
+        ctx.rotate(seed + k * 1.1);
+        ctx.drawImage(firNow[(seed + k) % 4]!, -rad, -rad, rad * 2, rad * 2);
+        ctx.restore();
       }
     };
 
+    dyeFirs(tint([255, 255, 255], roofLight, 1.12));
     const things: { d: number; paint: () => void }[] = [];
     const far = (x: number, y: number) => (x - eye.x) ** 2 + (y - eye.y) ** 2;
     const reach = (r: Rect) => far(Math.max(r.x, Math.min(eye.x, r.x + r.w)), Math.max(r.y, Math.min(eye.y, r.y + r.h)));
@@ -713,35 +904,48 @@ export function createScene(canvas: HTMLCanvasElement) {
     ctx.globalCompositeOperation = "source-over";
 
     /* the shelter asking, seen from across the city */
-    if (f.ping > 0 && !close) {
-      const x = sx(1570, 48), y = sy(2110, 48);
+    if (f.ping > 0 && f.labels > 0) {
+      const x = sx(1600, 48), y = sy(2068, 48);
       ctx.strokeStyle = "#ffb35c";
       ctx.lineWidth = 2.5;
       for (let i = 0; i < 3; i++) {
         const k = still ? (i + 1) / 3.5 : (time * 0.45 + i / 3) % 1;
-        ctx.globalAlpha = f.ping * (1 - k) * 0.9;
+        ctx.globalAlpha = f.ping * f.labels * (1 - k) * 0.9;
         ctx.beginPath();
         ctx.arc(x, y, 8 + k * 58, 0, TAU);
         ctx.stroke();
       }
-      ctx.globalAlpha = f.ping;
+      ctx.globalAlpha = f.ping * f.labels;
       disc(x, y, 7, "#ffb35c");
       disc(sx(470), sy(330), 7 * f.labels, "#9fdcff");
       ctx.globalAlpha = 1;
     }
-    if (f.labels > 0) {
-      ctx.globalAlpha = f.labels;
+    // Close enough to read the roofs, the labels step aside.
+    const named = f.labels * clamp((0.68 - z) / 0.1);
+    if (named > 0) {
+      ctx.globalAlpha = named;
       ctx.font = `600 15px ${font}`;
       ctx.textBaseline = "middle";
       ctx.textAlign = "center";
-      for (const [text, x, y, color] of [["Drop point", sx(470), sy(330) - 24, "#cdeeff"], ["Night shelter", sx(1570), sy(2110) + 30, "#ffd9a6"]] as const) {
-        const w = ctx.measureText(text).width + 22;
+      for (const [text, place, y, color] of [["Blankets wait here", sx(470), sy(330) - 24, "#cdeeff"], ["Night shelter", sx(1600), sy(2068) - 36, "#ffd9a6"]] as const) {
+        const w = ctx.measureText(text).width + 22, x = Math.max(w / 2 + 12, Math.min(W - w / 2 - 12, place));
         pill(x - w / 2, y - 14, w, 28, 8, "rgb(9 18 38 / 0.86)");
         ctx.fillStyle = color;
         ctx.fillText(text, x, y + 1);
       }
       ctx.globalAlpha = 1;
     }
+
+    /* ---- mist low over the streets, then a little film grain ---- */
+    for (let i = 0; i < 5; i++) {
+      const r = 420 + i * 70, x = ((i * 433 + (still ? 0 : time * (9 + i * 3))) % (W + r * 2)) - r;
+      ctx.globalAlpha = 0.055 * dark;
+      ctx.drawImage(flake, x - r, H * (0.15 + i * 0.19) - r * 0.45, r * 2, r * 0.9);
+    }
+    ctx.globalAlpha = 0.3 * (1 - 0.4 * f.dawn);
+    ctx.fillStyle = grain;
+    ctx.fillRect(0, 0, W, H);
+    ctx.globalAlpha = 1;
 
     /* ---- snow in the air, in front of everything ---- */
     if (drift.last) {
