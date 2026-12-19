@@ -14,7 +14,10 @@
     "ALLOWED_ORIGINS",
     "PORT",
     "API_URL",
-    "CONCURRENCY"
+    "CONCURRENCY",
+    "HOST",
+    "SEED_ON_START",
+    "DYNAMODB_TEST_ENDPOINT"
   ],
   "tasks": {
     "build": {
