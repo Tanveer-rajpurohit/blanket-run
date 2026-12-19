@@ -109,11 +109,11 @@ const offerMoves: Record<OfferAction, { from: OfferStatus[]; to: OfferStatus; by
   withdraw: { from: ["OFFERED", "ACCEPTED"], to: "WITHDRAWN", by: "donor" },
 };
 
-/** Next offer status, or throws RuleError. */
+/** Next offer status, or throws RuleError. A coordinator may answer for any place. */
 export function nextOfferStatus(offer: DonationOffer, action: OfferAction, by: Viewer): OfferStatus {
   const move = offerMoves[action];
   const allowed =
-    move.by === "org" ? isMemberOf(offer.orgId, by) : by.role === "donor" && by.id === offer.donorId;
+    move.by === "org" ? isMemberOf(offer.orgId, by) || isCoordinator(by) : by.role === "donor" && by.id === offer.donorId;
   if (!allowed)
     forbid(move.by === "org" ? "Only the receiving organisation can do this." : "Only the donor can withdraw this offer.");
   if (!move.from.includes(offer.status)) badState(`This offer is ${offer.status.toLowerCase()} and cannot be changed that way.`);

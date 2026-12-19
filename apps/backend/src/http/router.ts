@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { OfferAction } from "@repo/domain";
 import { AppError, notFound } from "../shared/errors.ts";
 import { identity, requireActor } from "../auth/identity.ts";
 import { config } from "../config.ts";
@@ -19,7 +20,7 @@ import {
   updateNeed,
 } from "../board/service.ts";
 import * as orgs from "../orgs/service.ts";
-import { createOffer, myOffers } from "../offers/service.ts";
+import { createOffer, moveOffer, myOffers, placeOffers } from "../offers/service.ts";
 
 const slug = z.string().regex(/^[\w-]{1,40}$/);
 const uuid = z.uuid();
@@ -85,7 +86,11 @@ const offerInput = z.object({
   note: z.string().trim().max(500).optional(),
   pickupArea: z.string().trim().min(1).max(120).optional(),
 });
+const declineReason = z.object({ reason: z.string().trim().min(1).max(120) });
 const reviewNote = z.object({ note: z.string().trim().min(4).max(500) });
+
+const offerActions: readonly string[] = ["accept", "decline", "receive", "withdraw"];
+const isOfferAction = (value: string): value is OfferAction => offerActions.includes(value);
 
 function parse<T>(schema: z.ZodType<T>, value: unknown): T {
   const out = schema.safeParse(value);
@@ -168,6 +173,7 @@ export async function handle(request: Request, path: string[]): Promise<Response
       if (!b && m === "POST") return reply(request, { org: await orgs.signup(actor, parse(signupInput, await json(request))) }, 201);
       if (b === "listings" && !c && m === "POST")
         return reply(request, { org: await orgs.addListing(actor, parse(listingInput, await json(request))) }, 201);
+      if (b && c === "offers" && m === "GET") return reply(request, { offers: await placeOffers(actor, parse(slug, b)) });
       if (b === "queue" && !c && m === "GET") return reply(request, { orgs: await orgs.queue(actor) });
       if (b && c && m === "POST") {
         const id = parse(slug, b);
@@ -180,6 +186,10 @@ export async function handle(request: Request, path: string[]): Promise<Response
     if (a === "offers" && !b) {
       if (m === "POST") return reply(request, { offer: await createOffer(actor, parse(offerInput, await json(request))) }, 201);
       if (m === "GET") return reply(request, { offers: await myOffers(actor) });
+    }
+    if (a === "offers" && b && c && m === "POST" && isOfferAction(c)) {
+      const reason = c === "decline" ? parse(declineReason, await json(request)).reason : undefined;
+      return reply(request, { offer: await moveOffer(actor, b, c, reason) });
     }
     if (a === "admin" && b === "sweep" && m === "POST") {
       if (actor.role !== "coordinator") throw new AppError(403, "FORBIDDEN", "Coordinators only.");

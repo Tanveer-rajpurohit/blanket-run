@@ -202,6 +202,30 @@ export async function createPlace(
   return place(input as unknown as Item);
 }
 
+/** The Update that changes one stock row by delta, creating the row when absent. */
+export function stockUpdate(pointId: string, kind: string, size: string, delta: number, now: string) {
+  return {
+    TableName: table(),
+    Key: stockKey(pointId, kind, size),
+    UpdateExpression:
+      "SET #t = :t, pointId = :p, kind = :k, #sz = :s, reserved = if_not_exists(reserved, :zero), GSI4PK = :g4, GSI4SK = :g4s, updatedAt = :now ADD qty :d",
+    ConditionExpression: delta < 0 ? "attribute_exists(PK) AND qty >= :abs" : undefined,
+    ExpressionAttributeNames: { "#t": "type", "#sz": "size" },
+    ExpressionAttributeValues: {
+      ":t": "STOCK",
+      ":p": pointId,
+      ":k": kind,
+      ":s": size,
+      ":zero": 0,
+      ":g4": "STOCK#ALL",
+      ":g4s": `${pointId}#${kind}#${size}`,
+      ":now": now,
+      ":d": delta,
+      ...(delta < 0 ? { ":abs": -delta } : {}),
+    },
+  };
+}
+
 /** Add or remove stock at a collection point. qty never goes negative. */
 export async function adjustStock(
   actor: Actor,
@@ -218,25 +242,7 @@ export async function adjustStock(
   try {
     const out = await doc().send(
       new UpdateCommand({
-        TableName: table(),
-        Key: stockKey(input.pointId, input.kind, input.size),
-        UpdateExpression:
-          "SET #t = :t, pointId = :p, kind = :k, #sz = :s, reserved = if_not_exists(reserved, :zero), GSI4PK = :g4, GSI4SK = :g4s, updatedAt = :now ADD qty :d",
-        ConditionExpression:
-          input.delta < 0 ? "attribute_exists(PK) AND qty >= :abs" : undefined,
-        ExpressionAttributeNames: { "#t": "type", "#sz": "size" },
-        ExpressionAttributeValues: {
-          ":t": "STOCK",
-          ":p": input.pointId,
-          ":k": input.kind,
-          ":s": input.size,
-          ":zero": 0,
-          ":g4": "STOCK#ALL",
-          ":g4s": `${input.pointId}#${input.kind}#${input.size}`,
-          ":now": now,
-          ":d": input.delta,
-          ...(input.delta < 0 ? { ":abs": -input.delta } : {}),
-        },
+        ...stockUpdate(input.pointId, input.kind, input.size, input.delta, now),
         ReturnValues: "ALL_NEW",
       }),
     );

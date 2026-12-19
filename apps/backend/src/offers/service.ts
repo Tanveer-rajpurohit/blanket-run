@@ -1,17 +1,21 @@
 import { randomUUID } from "node:crypto";
-import { PutCommand } from "@aws-sdk/lib-dynamodb";
+import { PutCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import {
   assertCanOffer,
   canSeeOfferContact,
+  nextOfferStatus,
+  type DonationOffer,
   type ItemCounts,
+  type OfferAction,
   type OfferStatus,
   type Organisation,
 } from "@repo/domain";
 import { doc, table } from "../db/client.ts";
 import type { Actor } from "../auth/identity.ts";
-import { asAppError, asViewer } from "../auth/places.ts";
+import { actsFor, asAppError, asViewer } from "../auth/places.ts";
 import { AppError, notFound } from "../shared/errors.ts";
-import { get, queryAll } from "../board/service.ts";
+import { TxCancelled, transact } from "../db/transact.ts";
+import { get, queryAll, stockUpdate } from "../board/service.ts";
 
 export interface OfferInput {
   orgId: string;
@@ -124,4 +128,85 @@ export async function myOffers(actor: Actor): Promise<OfferView[]> {
     ScanIndexForward: false,
   });
   return rows.map((row) => toView(row as OfferItem, actor));
+}
+
+/** A place's offers, newest first, for its members and coordinators. */
+export async function placeOffers(actor: Actor, orgId: string): Promise<OfferView[]> {
+  if (actor.role !== "coordinator" && !actsFor(actor, orgId))
+    throw new AppError(403, "FORBIDDEN", "Only this organisation's team can see its offers.");
+  const rows = await queryAll({
+    IndexName: "GSI3",
+    KeyConditionExpression: "GSI3PK = :p",
+    ExpressionAttributeValues: { ":p": `ORGOFFER#${orgId}` },
+    ScanIndexForward: false,
+  });
+  return rows.map((row) => toView(row as OfferItem, actor));
+}
+
+const offerKey = (id: string) => ({ PK: `OFFER#${id}`, SK: "META" });
+
+async function loadOffer(offerId: string): Promise<OfferItem> {
+  return ((await get(offerKey(offerId))) as OfferItem | undefined) ?? notFound("That offer was not found.");
+}
+
+function nextStatus(offer: OfferItem, action: OfferAction, actor: Actor) {
+  try {
+    return nextOfferStatus(offer as DonationOffer, action, asViewer(actor));
+  } catch (error) {
+    return asAppError(error);
+  }
+}
+
+/** The status-conditional Update for one move; the condition is what makes concurrent answers safe. */
+function moveUpdate(offer: OfferItem, to: OfferStatus, reason: string | undefined, now: string) {
+  const opensPickup = to === "ACCEPTED" && offer.pickup?.area;
+  const closesPickup = offer.status === "ACCEPTED";
+  const sets = ["#s = :to", "history = list_append(history, :entry)"];
+  if (reason) sets.push("declineReason = :reason");
+  if (opensPickup) sets.push("GSI1PK = :open", "GSI1SK = :slot");
+  return {
+    TableName: table(),
+    Key: offerKey(offer.id),
+    UpdateExpression: `SET ${sets.join(", ")}${closesPickup ? " REMOVE GSI1PK, GSI1SK" : ""}`,
+    ConditionExpression: "#s = :from",
+    ExpressionAttributeNames: { "#s": "status" },
+    ExpressionAttributeValues: {
+      ":to": to,
+      ":from": offer.status,
+      ":entry": [{ at: now, status: to }],
+      ...(reason ? { ":reason": reason } : {}),
+      ...(opensPickup ? { ":open": "PICKUP#OPEN", ":slot": `${offer.dropOffBy}#${offer.id}` } : {}),
+    },
+  };
+}
+
+function stockRaises(offer: OfferItem, now: string) {
+  return Object.entries(offer.items).map(([line, qty]) => {
+    const [kind = "", size = ""] = line.split(":");
+    return { Update: stockUpdate(offer.orgId, kind, size, qty, now) };
+  });
+}
+
+async function writeMove(offer: OfferItem, action: OfferAction, to: OfferStatus, reason?: string) {
+  const now = new Date().toISOString();
+  const update = moveUpdate(offer, to, reason, now);
+  if (action === "receive") await transact([{ Update: update }, ...stockRaises(offer, now)]);
+  else await doc().send(new UpdateCommand(update));
+}
+
+const isLostRace = (error: unknown) =>
+  error instanceof TxCancelled || (error as { name?: string }).name === "ConditionalCheckFailedException";
+
+/** Moves an offer along its lifecycle; a lost race answers with the rule for the status that won. */
+export async function moveOffer(actor: Actor, offerId: string, action: OfferAction, reason?: string): Promise<OfferView> {
+  const offer = await loadOffer(offerId);
+  const to = nextStatus(offer, action, actor);
+  try {
+    await writeMove(offer, action, to, reason);
+  } catch (error) {
+    if (!isLostRace(error)) throw error;
+    nextStatus(await loadOffer(offerId), action, actor);
+    throw error;
+  }
+  return toView(await loadOffer(offerId), actor);
 }

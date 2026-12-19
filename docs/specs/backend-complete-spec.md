@@ -45,19 +45,19 @@ Confirmed by the developer on 2026-12-19.
 
 ## Slice 2: The place answers an offer
 
-- [ ] A place member sees every offer made to their place, newest first
-- [ ] A coordinator sees any place's offers
-- [ ] A donor or a member of another place asking for a place's offers is refused with `FORBIDDEN`
-- [ ] The place accepts an offer and it becomes `ACCEPTED`, with the time added to its history
-- [ ] The place declines with a reason, the offer becomes `DECLINED`, and the donor sees that reason on their offer
-- [ ] Declining without a reason is refused with `INVALID`
-- [ ] The place does not see the donor's phone, and the donor does not see the place's phone, until the offer is accepted; after that both see it
-- [ ] The place marks an accepted offer received, it becomes `RECEIVED`, and the place's stock on the map goes up by exactly the offered items
-- [ ] Two "received" requests sent at the same moment raise stock once
-- [ ] Accept and decline sent at the same moment: one wins, the other is refused with `BAD_STATE`
-- [ ] Anyone but the receiving place (or a coordinator) answering is refused with `FORBIDDEN`: "Only the receiving organisation can do this."
-- [ ] The donor withdraws an offered or accepted offer and it becomes `WITHDRAWN`; another donor trying is refused with `FORBIDDEN`: "Only the donor can withdraw this offer."
-- [ ] A move the offer's status does not allow is refused with `BAD_STATE`, for example "This offer is declined and cannot be changed that way."
+- [x] A place member sees every offer made to their place, newest first
+- [x] A coordinator sees any place's offers
+- [x] A donor or a member of another place asking for a place's offers is refused with `FORBIDDEN`
+- [x] The place accepts an offer and it becomes `ACCEPTED`, with the time added to its history
+- [x] The place declines with a reason, the offer becomes `DECLINED`, and the donor sees that reason on their offer
+- [x] Declining without a reason is refused with `INVALID`
+- [x] The place does not see the donor's phone, and the donor does not see the place's phone, until the offer is accepted; after that both see it
+- [x] The place marks an accepted offer received, it becomes `RECEIVED`, and the place's stock on the map goes up by exactly the offered items
+- [x] Two "received" requests sent at the same moment raise stock once
+- [x] Accept and decline sent at the same moment: one wins, the other is refused with `BAD_STATE`
+- [x] Anyone but the receiving place (or a coordinator) answering is refused with `FORBIDDEN`: "Only the receiving organisation can do this."
+- [x] The donor withdraws an offered or accepted offer and it becomes `WITHDRAWN`; another donor trying is refused with `FORBIDDEN`: "Only the donor can withdraw this offer."
+- [x] A move the offer's status does not allow is refused with `BAD_STATE`, for example "This offer is declined and cannot be changed that way."
 
 ## Slice 3: A driver collects a donor's pickup
 
