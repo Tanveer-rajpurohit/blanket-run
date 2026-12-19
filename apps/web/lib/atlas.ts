@@ -1,4 +1,4 @@
-import type { CollectionPoint, LatLon, MapPlace, Need } from "@repo/domain";
+import type { CollectionPoint, MapPlace, Need } from "@repo/domain";
 import { demoAtlas, type AtlasData, type AtlasOrg } from "./atlas-data";
 import { apiGet, isMockMode } from "./api";
 
@@ -50,8 +50,3 @@ export const toNeeds = (orgs: readonly AtlasOrg[]): Need[] =>
         ver: 1,
       })),
     );
-
-export const centreOf = (places: readonly LatLon[]): LatLon => ({
-  lat: places.reduce((t, p) => t + p.lat, 0) / Math.max(1, places.length),
-  lon: places.reduce((t, p) => t + p.lon, 0) / Math.max(1, places.length),
-});

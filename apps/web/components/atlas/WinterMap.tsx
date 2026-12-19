@@ -2,38 +2,25 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import {
-  clusters,
-  defaultView,
-  nearest,
-  type LatLon,
-  type MapView,
-  zoomOut,
-} from "@repo/domain";
-import { centreOf, fetchAtlas, toDropPoints, toMapPlaces, toNeeds } from "@/lib/atlas";
+import { defaultView, distanceKm, nearest, screenClusters, type LatLon, type ZoomLevel } from "@repo/domain";
+import BrandMark from "@/components/ui/BrandMark";
+import { fetchAtlas, toDropPoints, toMapPlaces, toNeeds } from "@/lib/atlas";
 import type { AtlasOrg } from "@/lib/atlas-data";
-import AtlasPlate, { type PlateMark } from "./AtlasPlate";
 import AtlasSheet from "./AtlasSheet";
+import IceMap, { levelForZoom, zoomForLevel, type Camera, type CameraCommand } from "./IceMap";
+import type { IceMark } from "./marks";
 
 const FALLBACK = { fallbackCity: "Delhi", maxKm: 60 };
 const REGION_NAME = "Delhi NCR";
+const PADDING = { top: 120, bottom: 48, left: 16, right: 80 };
+/** Marks closer than this on screen are grouped, so none ever overlap. */
+const MARK_GAP_PX = 88;
 
-function usePlateSize() {
-  const ref = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState({ width: 400, height: 520 });
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const observer = new ResizeObserver(([entry]) => {
-      if (!entry) return;
-      const { width, height } = entry.contentRect;
-      if (width > 0 && height > 0) setSize({ width: Math.round(width), height: Math.round(height) });
-    });
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-  return [ref, size] as const;
-}
+type Target = "region" | "city" | "district";
+type CommandInput =
+  | { kind: "fit"; points: LatLon[]; minZoom: number; maxZoom: number }
+  | { kind: "fly"; to: LatLon; zoom: number }
+  | { kind: "zoomBy"; delta: number };
 
 function getPosition(): Promise<LatLon> {
   return new Promise((resolve, reject) =>
@@ -45,7 +32,7 @@ function getPosition(): Promise<LatLon> {
   );
 }
 
-/** For a shelter with a need, the nearest verified drop point holding that item. */
+/** For a shelter with an open need, the nearest verified drop point holding that item. */
 function suggestedRoute(org: AtlasOrg, orgs: readonly AtlasOrg[]) {
   const first = org.needs.find((n) => n.open > 0);
   if (org.status !== "VERIFIED" || !first) return null;
@@ -58,37 +45,48 @@ function suggestedRoute(org: AtlasOrg, orgs: readonly AtlasOrg[]) {
 
 export default function WinterMap() {
   const { data, isPending, isError, refetch } = useQuery({ queryKey: ["atlas"], queryFn: fetchAtlas, refetchInterval: 15_000 });
-  const [plateRef, plateSize] = usePlateSize();
-  const [view, setView] = useState<MapView | null>(null);
+  const [camera, setCamera] = useState<Camera>({ zoom: zoomForLevel.city, center: { lat: 28.6139, lon: 77.209 } });
+  const [command, setCommand] = useState<CameraCommand | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [you, setYou] = useState<LatLon | null>(null);
   const [locating, setLocating] = useState<"idle" | "busy" | "denied">("idle");
-  // Without the visitor's location we measure from the city centre, so start wider.
+  const [mapFailed, setMapFailed] = useState(false);
+  // Without the visitor's location we measure from the map centre, so start wide.
   const [radiusKm, setRadiusKm] = useState(10);
+  const commandId = useRef(0);
+  const framed = useRef(false);
+
+  const send = useCallback((c: CommandInput) => setCommand({ ...c, id: ++commandId.current }), []);
 
   const cities = useMemo(() => data?.cities ?? [], [data]);
   const orgs = useMemo(() => data?.orgs ?? [], [data]);
   const places = useMemo(() => toMapPlaces(orgs), [orgs]);
-  const current: MapView = view ?? defaultView(cities, undefined, FALLBACK);
+  const level: ZoomLevel = levelForZoom(camera.zoom);
 
-  // Use location only when the visitor already allowed it; never prompt on load.
+  const placesIn = useCallback(
+    (city?: string, district?: string) => orgs.filter((o) => (!city || o.city === city) && (!district || o.district === district)),
+    [orgs],
+  );
+
+  // Frame the visitor's city once data arrives: their location if already allowed, else Delhi.
   useEffect(() => {
-    if (!cities.length || !("permissions" in navigator)) return;
-    let cancelled = false;
+    if (!cities.length || framed.current) return;
+    framed.current = true;
+    const frameCity = (from?: LatLon) => {
+      const city = defaultView(cities, from, FALLBACK).city ?? FALLBACK.fallbackCity;
+      send({ kind: "fit", points: placesIn(city), minZoom: zoomForLevel.city, maxZoom: 12 });
+    };
+    if (!("permissions" in navigator)) return frameCity();
     navigator.permissions
       .query({ name: "geolocation" })
       .then(async (status) => {
-        if (status.state !== "granted" || cancelled) return;
+        if (status.state !== "granted") return frameCity();
         const pos = await getPosition();
-        if (cancelled) return;
         setYou(pos);
-        setView((v) => v ?? defaultView(cities, pos, FALLBACK));
+        frameCity(pos);
       })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [cities]);
+      .catch(() => frameCity());
+  }, [cities, placesIn, send]);
 
   const locate = useCallback(async () => {
     setLocating("busy");
@@ -96,81 +94,104 @@ export default function WinterMap() {
       const pos = await getPosition();
       setYou(pos);
       setSelectedId(null);
-      setView(defaultView(cities, pos, FALLBACK));
+      send({ kind: "fly", to: pos, zoom: 12.6 });
       setLocating("idle");
     } catch {
       setLocating("denied");
     }
-  }, [cities]);
+  }, [send]);
 
-  const marks: PlateMark[] = useMemo(() => {
-    const byId = new Map(orgs.map((o) => [o.id, o]));
-    return clusters(places, current.level, current).map((m) => {
-      const org = current.level === "district" ? byId.get(m.placeIds[0] ?? "") : undefined;
-      return org ? { ...m, place: { kind: org.housesPeople ? "shelter" : "point", status: org.status } } : m;
+  // Rounded so small pans don't regroup; marks only regroup when the zoom really changes.
+  const zoomStep = Math.round(camera.zoom * 4) / 4;
+  const marks: IceMark[] = useMemo(() => {
+    const statusOf = new Map(orgs.map((o) => [o.id, o.status]));
+    const kindOf = new Map(places.map((p) => [p.id, p.kind]));
+    return screenClusters(places, zoomStep, MARK_GAP_PX).map((c) => {
+      const id = c.placeIds.length === 1 ? c.placeIds[0]! : null;
+      return id ? { ...c, place: { kind: kindOf.get(id)!, status: statusOf.get(id)! } } : c;
     });
-  }, [places, orgs, current]);
+  }, [places, orgs, zoomStep]);
 
-  const focusPlaces = useMemo(
-    () =>
-      places.filter(
-        (p) =>
-          (current.level === "region" || p.city === current.city) &&
-          (current.level !== "district" || p.district === current.district),
-      ),
-    [places, current],
-  );
-  const origin: LatLon = you ?? (focusPlaces.length ? centreOf(focusPlaces) : (cities[0] ?? { lat: 28.6139, lon: 77.209 }));
-  const originLabel = you ? "you" : current.level === "district" ? current.district! : current.level === "city" ? `${current.city} centre` : REGION_NAME;
+  const warmth = useMemo(() => places.filter((p) => p.kind === "shelter" && p.short > 0), [places]);
+
+  // Where the visitor is looking: nearest city to the centre, and at street level the nearest place's district.
+  const here = useMemo(() => {
+    const c = camera.center;
+    const city = cities.map((x) => ({ name: x.name, km: distanceKm(c, x) })).sort((a, b) => a.km - b.km)[0];
+    const near = nearest(c, orgs, { limit: 1 })[0];
+    return {
+      city: level !== "region" && city && city.km < 40 ? city.name : undefined,
+      district: level === "district" && near && near.distanceKm < 4 ? near.district : undefined,
+    };
+  }, [camera.center, cities, orgs, level]);
+
+  const origin: LatLon = you ?? camera.center;
+  const originLabel = you ? "you" : (here.district ?? here.city ?? REGION_NAME);
 
   const selected = orgs.find((o) => o.id === selectedId) ?? null;
   const route = selected ? suggestedRoute(selected, orgs) : null;
 
-  const activate = (mark: PlateMark) => {
-    if (current.level === "region") setView({ level: "city", city: mark.label });
-    else if (current.level === "city") setView({ level: "district", city: current.city, district: mark.label });
-    else setSelectedId(mark.placeIds[0] ?? null);
-  };
-  const goIn = () => {
-    const target = marks.find((m) => !selectedId || m.placeIds.includes(selectedId)) ?? marks[0];
-    if (target && current.level !== "district") activate(target);
-  };
-  const goOut = () => {
-    setSelectedId(null);
-    const level = zoomOut(current.level);
-    setView(level === "region" ? { level } : { level, city: current.city });
-  };
-  const goTo = (next: MapView) => {
-    setSelectedId(null);
-    setView(next);
+  const activate = (mark: IceMark) => {
+    if (mark.place) {
+      setSelectedId(mark.placeIds[0] ?? null);
+      send({ kind: "fly", to: mark, zoom: Math.max(camera.zoom, 14) });
+      return;
+    }
+    // Open the group: frame its places, zooming in at least far enough for them to separate.
+    const pts = orgs.filter((o) => mark.placeIds.includes(o.id));
+    send({ kind: "fit", points: pts, minZoom: Math.min(16, camera.zoom + 1.5), maxZoom: 16 });
   };
   const focusOrg = (id: string) => {
     const org = orgs.find((o) => o.id === id);
     if (!org) return;
-    setView({ level: "district", city: org.city, district: org.district });
     setSelectedId(id);
+    send({ kind: "fly", to: org, zoom: Math.max(camera.zoom, 14) });
+  };
+  const goTo = (target: Target) => {
+    setSelectedId(null);
+    if (target === "region") send({ kind: "fit", points: orgs, minZoom: 8, maxZoom: zoomForLevel.region });
+    else if (target === "city") send({ kind: "fit", points: placesIn(here.city), minZoom: zoomForLevel.city, maxZoom: 12.2 });
+    else send({ kind: "fit", points: placesIn(here.city, here.district), minZoom: zoomForLevel.district, maxZoom: 15 });
   };
 
-  const plateKey = `${current.level}|${current.city ?? ""}|${current.district ?? ""}`;
-  const crumbs: { label: string; view: MapView }[] = [{ label: REGION_NAME, view: { level: "region" } }];
-  if (current.level !== "region") crumbs.push({ label: current.city!, view: { level: "city", city: current.city } });
-  if (current.level === "district") crumbs.push({ label: current.district!, view: current });
+  const crumbs: { label: string; target: Target }[] = [{ label: REGION_NAME, target: "region" }];
+  if (here.city) crumbs.push({ label: here.city, target: "city" });
+  if (here.district) crumbs.push({ label: here.district, target: "district" });
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-frost lg:grid lg:grid-cols-[minmax(0,1fr)_440px]">
-      <section aria-label="Map" className="relative min-h-0 flex-[1_1_56%] lg:h-dvh">
+    <div className="flex h-dvh flex-col overflow-hidden bg-frost lg:grid lg:grid-cols-[minmax(0,1fr)_448px]">
+      <section aria-label="Map" className="relative min-h-0 flex-[1_1_58%] lg:h-dvh">
+        {!isError && !mapFailed && (
+          <IceMap
+            marks={marks}
+            warmth={warmth}
+            selectedPlaceId={selectedId}
+            route={route}
+            you={you}
+            command={command}
+            padding={PADDING}
+            onCamera={setCamera}
+            onActivate={activate}
+            onError={() => setMapFailed(true)}
+          />
+        )}
+        <div aria-hidden="true" className="ice-frost-edge pointer-events-none absolute inset-0 z-[1]" />
+
         <header className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-4 p-4 md:p-8">
-          <div className="pointer-events-auto">
-            <Link href="/" className="font-display text-2xl leading-none text-ink">Blanket Run</Link>
-            <nav aria-label="Map level" className="mt-2">
+          <div className="pointer-events-auto rounded-2xl border border-line bg-frost-raised px-4 pt-3 pb-1 shadow-sheet">
+            <Link href="/" className="flex items-center gap-2 font-display text-2xl leading-none text-ink">
+              <BrandMark size={28} />
+              Blanket Run
+            </Link>
+            <nav aria-label="Map level">
               <ol className="flex flex-wrap items-center gap-x-2 text-sm text-ink-muted">
                 {crumbs.map((c, i) => (
                   <li key={c.label} className="flex items-center gap-2">
                     {i > 0 && <span aria-hidden="true">/</span>}
                     {i === crumbs.length - 1 ? (
-                      <span aria-current="page" className="font-semibold text-ink">{c.label}</span>
+                      <span aria-current="location" className="inline-flex min-h-11 items-center font-semibold text-ink">{c.label}</span>
                     ) : (
-                      <button type="button" onClick={() => goTo(c.view)} className="min-h-11 underline decoration-line underline-offset-4 hover:text-ink hover:decoration-ink">
+                      <button type="button" onClick={() => goTo(c.target)} className="min-h-11 underline decoration-line underline-offset-4 hover:text-ink hover:decoration-ink">
                         {c.label}
                       </button>
                     )}
@@ -179,44 +200,38 @@ export default function WinterMap() {
               </ol>
             </nav>
           </div>
-          <Link href="/login" className="pointer-events-auto inline-flex min-h-11 items-center rounded-xl border border-ink bg-frost-raised px-4 text-sm font-semibold text-ink transition-colors duration-150 hover:bg-ink hover:text-frost-raised active:scale-[0.98]">
+          <Link href="/login" className="pointer-events-auto inline-flex min-h-11 items-center rounded-xl border border-ink bg-frost-raised px-4 text-sm font-semibold text-ink shadow-sheet transition-colors duration-150 hover:bg-ink hover:text-frost-raised active:scale-[0.98]">
             Sign in
           </Link>
         </header>
 
-        <div ref={plateRef} className="absolute inset-0">
-          {isPending ? (
-            <div className="grid h-full place-items-center text-ink-muted" role="status">Drawing the map…</div>
-          ) : isError ? (
-            <div className="grid h-full place-items-center p-8 text-center" role="alert">
+        {(isPending || isError || mapFailed) && (
+          <div className="absolute inset-0 z-[2] grid place-items-center p-8 text-center" role={isPending ? "status" : "alert"}>
+            {isPending ? (
+              <p className="text-ink-muted">Laying down the ice…</p>
+            ) : (
               <div>
-                <p className="font-semibold text-ink">The map didn&apos;t load.</p>
-                <p className="mt-1 text-ink-muted">Check your connection, then try again.</p>
-                <button type="button" onClick={() => refetch()} className="mt-4 min-h-11 rounded-xl bg-ember px-5 font-semibold text-frost-raised hover:bg-ember-press active:scale-[0.98]">Try again</button>
+                <p className="font-semibold text-ink">{mapFailed ? "The map tiles didn't load." : "The map didn't load."}</p>
+                <p className="mt-1 text-ink-muted">{mapFailed ? "The list beside it still works. Try again in a moment." : "Check your connection, then try again."}</p>
+                <button type="button" onClick={() => { setMapFailed(false); refetch(); }} className="mt-4 min-h-11 rounded-xl bg-ember px-5 font-semibold text-frost-raised hover:bg-ember-press active:scale-[0.98]">Try again</button>
               </div>
-            </div>
-          ) : (
-            <div key={plateKey} className="plate-enter h-full">
-              <AtlasPlate width={plateSize.width} height={plateSize.height} level={current.level} marks={marks}
-                selectedId={selectedId ? marks.find((m) => m.placeIds.includes(selectedId))?.id ?? null : null}
-                onActivate={activate} route={route} you={you} />
-            </div>
-          )}
-        </div>
+            )}
+          </div>
+        )}
 
         <div className="absolute right-4 bottom-12 z-10 flex flex-col overflow-hidden rounded-xl border border-ink bg-frost-raised shadow-sheet md:right-8">
-          <button type="button" onClick={locate} aria-label="Use my location" title="Use my location"
-            className="grid size-12 place-items-center border-b border-line text-ink hover:bg-frost active:scale-[0.98] disabled:text-ink-faint" disabled={locating === "busy"}>
+          <button type="button" onClick={locate} aria-label="Use my location" title="Use my location" disabled={locating === "busy"}
+            className="grid size-12 place-items-center border-b border-line text-ink hover:bg-frost active:scale-[0.98] disabled:text-ink-faint">
             <svg viewBox="0 0 24 24" width={20} height={20} fill="none" aria-hidden="true"><circle cx={12} cy={12} r={4} stroke="currentColor" strokeWidth={1.75} /><path d="M12 2v4M12 18v4M2 12h4M18 12h4" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" /></svg>
           </button>
-          <button type="button" onClick={goIn} disabled={current.level === "district"} aria-label="Zoom in"
-            className="grid size-12 place-items-center border-b border-line text-2xl leading-none text-ink hover:bg-frost active:scale-[0.98] disabled:text-ink-faint disabled:hover:bg-transparent">+</button>
-          <button type="button" onClick={goOut} disabled={current.level === "region"} aria-label="Zoom out"
-            className="grid size-12 place-items-center text-2xl leading-none text-ink hover:bg-frost active:scale-[0.98] disabled:text-ink-faint disabled:hover:bg-transparent">−</button>
+          <button type="button" onClick={() => send({ kind: "zoomBy", delta: 1.4 })} aria-label="Zoom in"
+            className="grid size-12 place-items-center border-b border-line text-2xl leading-none text-ink hover:bg-frost active:scale-[0.98]">+</button>
+          <button type="button" onClick={() => send({ kind: "zoomBy", delta: -1.4 })} aria-label="Zoom out"
+            className="grid size-12 place-items-center text-2xl leading-none text-ink hover:bg-frost active:scale-[0.98]">−</button>
         </div>
         {locating === "denied" && (
-          <p role="status" className="absolute bottom-12 left-4 z-10 max-w-[60%] rounded-xl bg-frost-raised px-3 py-2 text-sm text-ink shadow-sheet md:left-8">
-            Location is off. Showing {current.city ?? REGION_NAME}. You can still zoom and tap places.
+          <p role="status" className="absolute bottom-12 left-4 z-10 max-w-[60%] rounded-xl border border-line bg-frost-raised px-3 py-2 text-sm text-ink shadow-sheet md:left-8">
+            Location is off. You can still move the map and tap places.
           </p>
         )}
       </section>

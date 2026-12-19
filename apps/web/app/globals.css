@@ -57,29 +57,226 @@ p {
   top: 16px;
 }
 
-/* Signature: the ink route draws from drop point to shelter. */
-@keyframes ink-route {
-  from {
-    stroke-dashoffset: var(--route-length, 600);
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
+/* ---------- Winter Map: a frozen city with warm points ---------- */
+
+/* Frosted window edge around the map. */
+.ice-frost-edge {
+  box-shadow:
+    inset 0 0 0 1px rgb(201 211 217 / 0.8),
+    inset 0 0 48px 8px rgb(248 250 251 / 0.85);
 }
-/* Zoom between atlas plates. */
-@keyframes plate-in {
-  from {
-    opacity: 0;
-    transform: scale(0.96);
+
+.ice-map .maplibregl-ctrl-attrib {
+  font-family: var(--font-schibsted), sans-serif;
+  font-size: 11px;
+  background: rgb(248 250 251 / 0.9);
+}
+.ice-map .maplibregl-ctrl-bottom-right {
+  right: 72px;
+}
+
+.ice-mark {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  color: var(--ink);
+  transform-origin: 50% 20px;
+  transition: transform 150ms var(--ease-out-expo);
+}
+.ice-mark:hover {
+  transform: translateY(-2px);
+}
+.ice-mark:active {
+  transform: scale(0.96);
+}
+.ice-mark:focus-visible {
+  outline: none;
+}
+.ice-mark:focus-visible .ice-mark-glyph {
+  outline: 2px solid var(--ember);
+  outline-offset: 4px;
+  border-radius: 12px;
+}
+.ice-mark.is-selected {
+  transform: translateY(-4px) scale(1.12);
+}
+.ice-mark-glyph {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 40px;
+}
+.ice-mark.is-selected .ice-mark-glyph::after {
+  content: "";
+  position: absolute;
+  bottom: -6px;
+  width: 28px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgb(20 33 43 / 0.28);
+}
+
+.ice-mark-label {
+  max-width: 168px;
+  font-family: var(--font-fell-sc), serif;
+  font-size: 14px;
+  line-height: 1.1;
+  letter-spacing: 0.04em;
+  text-align: center;
+  color: var(--ink);
+  text-shadow:
+    0 0 3px var(--frost),
+    0 0 3px var(--frost),
+    0 0 6px var(--frost);
+}
+.ice-mark-tag {
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-family: var(--font-schibsted), sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ice-mark-tag.is-warm {
+  background: var(--ember);
+  color: var(--frost-raised);
+}
+.ice-mark-tag.is-cool {
+  background: var(--frost-raised);
+  color: var(--glacier);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.ice-mark-tag.is-plain {
+  background: var(--frost-raised);
+  color: var(--ink-muted);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+/* Clusters: a disk of ice with a crystalline rim. */
+.ice-mark.is-cluster .ice-mark-glyph {
+  width: var(--disk, 44px);
+  height: var(--disk, 44px);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffffff 0 30%, #dceaf1 75%, #c4dce8);
+  box-shadow:
+    0 0 0 1.5px var(--ink),
+    0 0 0 5px rgb(248 250 251 / 0.9),
+    0 0 0 6px var(--glacier-tint),
+    0 6px 16px rgb(20 33 43 / 0.18);
+  font-family: var(--font-schibsted), sans-serif;
+  font-size: 17px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.ice-mark.is-cluster .ice-mark-label {
+  margin-top: 4px;
+  font-size: 15px;
+}
+.ice-mark.is-cluster.is-warm .ice-mark-glyph {
+  box-shadow:
+    0 0 0 1.5px var(--ink),
+    0 0 0 5px rgb(248 250 251 / 0.9),
+    0 0 0 6px var(--ember-soft),
+    0 0 28px 6px rgb(240 179 126 / 0.55);
+}
+
+/* Shelters: lanterns. Lit when verified, burning ember when short tonight. */
+.ice-mark.is-lantern svg {
+  overflow: visible;
+  filter: drop-shadow(0 3px 4px rgb(20 33 43 / 0.25));
+}
+.ice-mark.is-lantern .l-handle {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.6;
+}
+.ice-mark.is-lantern .l-cap {
+  fill: var(--ink);
+}
+.ice-mark.is-lantern .l-glass {
+  fill: var(--frost-raised);
+  stroke: var(--ink);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.ice-mark.is-lantern .l-flame {
+  fill: var(--ember-soft);
+}
+.ice-mark.is-lantern.is-warm .l-glass {
+  fill: var(--ember);
+}
+.ice-mark.is-lantern.is-warm .ice-mark-glyph::before {
+  content: "";
+  position: absolute;
+  inset: -14px -18px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(240 179 126 / 0.7), rgb(240 179 126 / 0) 70%);
+  animation: lantern-breathe 2.6s ease-in-out infinite;
+}
+.ice-mark.is-frost .l-glass,
+.ice-mark.is-frost .c-hex {
+  fill: var(--frost-raised);
+  stroke: var(--ink-faint);
+  stroke-dasharray: 3 3;
+}
+.ice-mark.is-frost .l-cap {
+  fill: var(--ink-faint);
+}
+.ice-mark.is-frost .l-handle {
+  stroke: var(--ink-faint);
+}
+.ice-mark.is-frost .l-flame {
+  display: none;
+}
+@keyframes lantern-breathe {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.92);
   }
-  to {
+  50% {
     opacity: 1;
-    transform: scale(1);
+    transform: scale(1.06);
   }
 }
-.plate-enter {
-  animation: plate-in 400ms var(--ease-out-expo) both;
-  transform-origin: var(--zoom-origin, 50% 50%);
+
+/* Drop points: ice crystals. */
+.ice-mark.is-crystal svg {
+  filter: drop-shadow(0 3px 4px rgb(20 33 43 / 0.22));
+}
+.ice-mark.is-crystal .c-hex {
+  fill: var(--glacier);
+  stroke: var(--ink);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.ice-mark.is-crystal .c-flake {
+  fill: none;
+  stroke: var(--frost-raised);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+}
+.ice-mark.is-crystal.is-frost .c-flake {
+  stroke: var(--ink-faint);
+}
+
+/* You are here. */
+.ice-you {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow:
+    0 0 0 3px var(--frost-raised),
+    0 0 0 4px var(--ink);
 }
 
 @media (prefers-reduced-motion: reduce) {

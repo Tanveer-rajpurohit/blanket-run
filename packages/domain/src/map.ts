@@ -101,3 +101,71 @@ export function clusters(
     };
   }).sort((a, b) => b.short - a.short);
 }
+
+/** Web Mercator pixel position at a map zoom (512px tiles, as MapLibre draws them). */
+function toPixels(p: LatLon, zoom: number): [number, number] {
+  const world = 512 * 2 ** zoom;
+  const sin = Math.sin((p.lat * Math.PI) / 180);
+  return [((p.lon + 180) / 360) * world, (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * world];
+}
+
+function groupLabel(members: readonly MapPlace[]): { label: string; level: ZoomLevel } {
+  if (members.length === 1) return { label: members[0]!.name, level: "district" };
+  const districts = new Set(members.map((m) => `${m.city}/${m.district}`));
+  if (districts.size === 1) return { label: members[0]!.district, level: "district" };
+  const counts = new Map<string, number>();
+  for (const m of members) counts.set(m.city, (counts.get(m.city) ?? 0) + 1);
+  const cities = [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([c]) => c);
+  if (cities.length === 1) return { label: cities[0]!, level: "city" };
+  const label = cities.length === 2 ? `${cities[0]} and ${cities[1]}` : `${cities[0]}, ${cities[1]} and ${cities.length - 2} more`;
+  return { label, level: "region" };
+}
+
+/**
+ * Groups places whose marks would overlap on screen at this zoom. A place
+ * that stands alone keeps its exact position; a group sits at its members'
+ * average and is named after the district or city they share. Merging
+ * repeats until no two groups are closer than radiusPx.
+ */
+export function screenClusters(places: readonly MapPlace[], zoom: number, radiusPx: number): MapCluster[] {
+  type Group = { members: MapPlace[]; lat: number; lon: number; px: [number, number] };
+  const groups: Group[] = places.map((p) => ({ members: [p], lat: p.lat, lon: p.lon, px: toPixels(p, zoom) }));
+  for (;;) {
+    let best: [number, number] | null = null;
+    let bestD = radiusPx;
+    for (let i = 0; i < groups.length; i++)
+      for (let j = i + 1; j < groups.length; j++) {
+        const d = Math.hypot(groups[i]!.px[0] - groups[j]!.px[0], groups[i]!.px[1] - groups[j]!.px[1]);
+        if (d < bestD) {
+          bestD = d;
+          best = [i, j];
+        }
+      }
+    if (!best) break;
+    const [i, j] = best;
+    const members = [...groups[i]!.members, ...groups[j]!.members];
+    const lat = members.reduce((t, m) => t + m.lat, 0) / members.length;
+    const lon = members.reduce((t, m) => t + m.lon, 0) / members.length;
+    groups.splice(j, 1);
+    groups[i] = { members, lat, lon, px: toPixels({ lat, lon }, zoom) };
+  }
+  return groups
+    .map(({ members, lat, lon }) => {
+      const sum = (f: (p: MapPlace) => number) => members.reduce((t, p) => t + f(p), 0);
+      const ids = members.map((m) => m.id).sort();
+      const { label, level } = groupLabel(members);
+      return {
+        id: ids.length === 1 ? `place:${ids[0]}` : `group:${ids.join("+")}`,
+        label,
+        level,
+        lat,
+        lon,
+        points: sum((p) => (p.kind === "point" ? 1 : 0)),
+        shelters: sum((p) => (p.kind === "shelter" ? 1 : 0)),
+        waiting: sum((p) => p.waiting),
+        short: sum((p) => p.short),
+        placeIds: ids,
+      };
+    })
+    .sort((a, b) => b.short - a.short);
+}
