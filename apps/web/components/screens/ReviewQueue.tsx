@@ -90,13 +90,13 @@ function Detail({ org, onError }: { org: DemoOrg; onError: (m: string) => void }
         </div>
         <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
           <dt className="text-ink-muted">Contact</dt><dd className="text-ink">{org.contactName ?? "Not given"}</dd>
-          <dt className="text-ink-muted">Phone</dt><dd><a href={`tel:${org.phone ?? ""}`} className="font-mono text-ice underline underline-offset-4">{org.phone ?? "Not given"}</a></dd>
+          <dt className="text-ink-muted">Phone</dt><dd>{org.phone ? <a href={`tel:${org.phone}`} className="font-mono text-ice underline underline-offset-4">{org.phone}</a> : <span className="text-ink-muted">Not given</span>}</dd>
           <dt className="text-ink-muted">Darpan ID</dt><dd className="font-mono text-ink">{org.darpanId ?? "Not given"}</dd>
           <dt className="text-ink-muted">Kind</dt><dd className="text-ink">{[org.housesPeople && "Night shelter", org.takesDonations && "Drop point"].filter(Boolean).join(" and ")}</dd>
           <dt className="text-ink-muted">Pin</dt>
           <dd>
-            <a href={`https://www.openstreetmap.org/?mlat=${org.lat}&mlon=${org.lon}#map=17/${org.lat}/${org.lon}`} target="_blank" rel="noreferrer" className="font-mono text-ice underline underline-offset-4">
-              {org.lat.toFixed(4)}, {org.lon.toFixed(4)}
+            <a href={`https://www.openstreetmap.org/?mlat=${org.lat}&mlon=${org.lon}#map=17/${org.lat}/${org.lon}`} target="_blank" rel="noreferrer" className="text-ice underline underline-offset-4">
+              {org.address}, {org.district}. Open on the map
             </a>
           </dd>
         </dl>

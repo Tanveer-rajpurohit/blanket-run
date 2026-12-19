@@ -24,7 +24,7 @@ const rows: { glyph: ReactNode; title: string; body: string }[] = [
   { glyph: <Glyph kind="lantern" state="is-lit" />, title: "Night shelter", body: "People sleep here." },
   { glyph: <Glyph kind="crystal" state="is-verified" />, title: "Drop point", body: "Bring blankets and jackets here." },
   { glyph: <Glyph kind="lantern" state="is-warm" />, title: "Glowing orange", body: "Short of items tonight." },
-  { glyph: <Glyph kind="crystal" state="is-frost" />, title: "Pale outline", body: "Not checked yet. Walk in only." },
+  { glyph: <Glyph kind="crystal" state="is-frost" />, title: "Pale outline", body: "Not verified yet. Walk in only." },
   { glyph: <Glyph kind="group" state="is-cool" />, title: "Number in a circle", body: "Several places. Tap to zoom in." },
 ];
 

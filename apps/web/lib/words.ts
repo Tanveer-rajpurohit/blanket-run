@@ -10,8 +10,14 @@ export function untilWords(iso: string, now = Date.now()): string {
   const mins = Math.round((Date.parse(iso) - now) / 60000);
   if (mins <= 0) return "needed now";
   if (mins < 60) return `in ${mins} min`;
-  const time = new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
-  return `by ${time}`;
+  return `by ${halfHourWords(iso)}`;
 }
 
 export const km = (n: number) => (n < 1 ? `${Math.round(n * 1000)} m` : `${n.toFixed(1)} km`);
+
+/** Deadlines read as "7:00 pm" or "7:30 pm": rounded down to the half hour, so the time shown is never later than the real one. */
+export function halfHourWords(iso: string): string {
+  const d = new Date(iso);
+  d.setMinutes(d.getMinutes() < 30 ? 0 : 30, 0, 0);
+  return d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+}

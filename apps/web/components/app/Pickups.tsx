@@ -1,5 +1,6 @@
 "use client";
 import OfferChat from "@/components/app/OfferChat";
+import { hushSnow } from "@/lib/warm";
 import { Button } from "@/components/ui/Controls";
 import { countsWords, timeWords } from "@/lib/demo/labels";
 import { errorMessage, useDemo, type Offer } from "@/lib/demo/store";
@@ -53,7 +54,7 @@ function PickupCard({ offer, canTake, onError }: { offer: Offer; canTake: boolea
         {isMine && <><dt className="text-ink-muted">Donor</dt><dd><a href={`tel:${offer.donorPhone}`} className="font-mono text-ice underline underline-offset-4">{offer.donorPhone}</a></dd></>}
       </dl>
       <div className="mt-4 flex flex-wrap gap-2">
-        {canTake && !offer.pickup!.driverId && <Button variant="primary" onClick={() => act(() => takePickup(offer.id))}>Take this pickup</Button>}
+        {canTake && !offer.pickup!.driverId && <Button variant="primary" onClick={() => act(() => { takePickup(offer.id); hushSnow(`You're collecting from ${offer.donorName} for ${org?.name ?? "the shelter"}.`); })}>Take this pickup</Button>}
         {isMine && !offer.pickup!.collectedAt && offer.status === "ACCEPTED" && <Button variant="primary" onClick={() => act(() => markCollected(offer.id))}>I&apos;ve collected it</Button>}
         {isMine && offer.pickup!.collectedAt && offer.status === "ACCEPTED" && <p className="text-sm text-ink-muted">Collected. The place marks it received when you hand it over.</p>}
         {offer.status === "RECEIVED" && <p className="text-sm font-medium text-moss">Delivered. Thank you.</p>}

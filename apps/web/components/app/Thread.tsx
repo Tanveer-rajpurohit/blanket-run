@@ -52,7 +52,7 @@ export default function Thread({ thread, people, placeholder }: { thread: string
         </p>
       )}
       <ul ref={list} className="max-h-72 space-y-3 overflow-y-auto" aria-live="polite">
-        {messages.length === 0 && <li className="text-sm text-ink-muted">No messages yet. Say hello and agree a time.</li>}
+        {messages.length === 0 && <li className="text-sm text-ink-muted">No messages yet. Start the conversation.</li>}
         {messages.map((m) => {
           const mine = m.from === me;
           return (

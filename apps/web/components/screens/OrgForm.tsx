@@ -12,7 +12,7 @@ import { errorMessage, useDemo } from "@/lib/demo/store";
 type Kind = "shelter" | "point" | "both";
 const kinds: { value: Kind; title: string; body: string }[] = [
   { value: "shelter", title: "Night shelter", body: "People sleep here. You post what you're short of." },
-  { value: "point", title: "Drop point", body: "Donors bring items here and volunteers collect them." },
+  { value: "point", title: "Drop point", body: "Donors bring items here and drivers collect them." },
   { value: "both", title: "Both", body: "You take donations and shelter people." },
 ];
 const DARPAN = /^[A-Z]{2}\/\d{4}\/\d{7}$/;
@@ -57,7 +57,7 @@ export default function OrgForm({ claimId }: { claimId?: string }) {
     const next: typeof errors = {};
     if (!listing && form.name.trim().length < 3) next.name = "Enter the name people know your place by.";
     if (!listing && form.district.trim().length < 2) next.district = "Enter the area or district.";
-    if (!listing && form.address.trim().length < 8) next.address = "Enter a street address a volunteer could find.";
+    if (!listing && form.address.trim().length < 8) next.address = "Enter a street address a driver could find.";
     if (form.contactName.trim().length < 2) next.contactName = "Enter who the reviewer should speak to.";
     if (!PHONE.test(form.phone.trim())) next.phone = "Enter a phone number, like +91 98100 12345.";
     if (form.darpanId && !DARPAN.test(form.darpanId.trim().toUpperCase())) next.darpanId = "Darpan IDs look like DL/2019/0234567.";
@@ -92,8 +92,8 @@ export default function OrgForm({ claimId }: { claimId?: string }) {
   return (
     <AppShell
       roles={["org"]}
-      title={listing ? `Claim ${listing.name}` : "Register your organisation"}
-      lead={listing ? `This place is on the map from public data. Claim it to accept offers and post needs once a coordinator verifies you.` : "A coordinator checks every organisation before donors can send offers. Until then, your place shows as walk-in only."}
+      title={listing ? `Claim ${listing.name}` : "Add your place"}
+      lead={listing ? `This place is on the map from public data. Claim it to accept offers and post needs once our team verifies you.` : "Our team checks each place, usually within a day. Until then donors can still walk in."}
     >
       <form onSubmit={submit} noValidate className="space-y-8">
         {listing ? (

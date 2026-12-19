@@ -1,6 +1,11 @@
 "use client";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { HUSH_EVENT, HUSH_TOTAL_MS, hushPace } from "@/lib/warm";
+
+/** When the last hush began (performance.now ms). Shared by both layers so they stop together. */
+const hush = { at: -Infinity };
+const paceNow = (now: number) => hushPace(now - hush.at);
 
 /*
  * Two layers:
@@ -101,12 +106,16 @@ function startField(canvas: HTMLCanvasElement): (() => void) | null {
 
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-  const start = performance.now();
+  let simTime = 0;
+  let lastDraw = performance.now();
   let frame = 0;
   const draw = () => {
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.uniform1f(time, (performance.now() - start) / 1000);
+    const now = performance.now();
+    simTime += (Math.min(50, now - lastDraw) / 1000) * paceNow(now);
+    lastDraw = now;
+    gl.uniform1f(time, simTime);
     gl.drawArrays(gl.POINTS, 0, count);
     if (!document.hidden) frame = requestAnimationFrame(draw);
   };
@@ -314,7 +323,7 @@ function startDrift(flakes: HTMLCanvasElement, drift: HTMLCanvasElement, animate
   let last = performance.now();
   let frame = 0;
   const tick = (now: number) => {
-    const dt = Math.min(0.05, (now - last) / 1000);
+    const dt = Math.min(0.05, (now - last) / 1000) * paceNow(now);
     last = now;
     const cap = capFor(w);
     ctx.clearRect(0, 0, w, h);
@@ -368,6 +377,21 @@ function startDrift(flakes: HTMLCanvasElement, drift: HTMLCanvasElement, animate
 
 /** Snow on every page except the full-screen map and sign-in. Lives in the root layout so the drift survives navigation. */
 export default function Snowfall() {
+  const [message, setMessage] = useState("");
+  useEffect(() => {
+    let timer = 0;
+    const onHush = (e: Event) => {
+      hush.at = performance.now();
+      setMessage((e as CustomEvent<string>).detail);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setMessage(""), HUSH_TOTAL_MS - 1200);
+    };
+    window.addEventListener(HUSH_EVENT, onHush);
+    return () => {
+      window.removeEventListener(HUSH_EVENT, onHush);
+      window.clearTimeout(timer);
+    };
+  }, []);
   const path = usePathname();
   const field = useRef<HTMLCanvasElement>(null);
   const flakes = useRef<HTMLCanvasElement>(null);
@@ -391,6 +415,10 @@ export default function Snowfall() {
       <canvas ref={field} aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 h-full w-full" />
       <canvas ref={flakes} aria-hidden="true" className="pointer-events-none fixed inset-0 z-20 h-full w-full" />
       <canvas ref={drift} aria-hidden="true" className="pointer-events-none fixed inset-x-0 bottom-0 z-20 w-full" />
+      <p role="status" aria-live="polite"
+        className={`pointer-events-none fixed inset-x-0 top-28 z-30 mx-auto w-fit max-w-[90vw] rounded-xl bg-white px-5 py-3 text-center text-ink shadow-sheet transition-[opacity,transform] duration-500 ease-out ${message ? "translate-y-0 opacity-100" : "-translate-y-2 opacity-0"}`}>
+        {message && <><span className="block font-medium">The snow stopped for a moment.</span><span className="block text-sm text-ink-muted">{message}</span></>}
+      </p>
     </>
   );
 }

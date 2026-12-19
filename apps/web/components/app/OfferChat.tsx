@@ -9,6 +9,7 @@ import { useDemo, type Offer, type Speaker } from "@/lib/demo/store";
  */
 export default function OfferChat({ offer }: { offer: Offer }) {
   const org = useDemo((s) => s.orgs.find((o) => o.id === offer.orgId));
+  const me = useDemo((s) => s.session);
   const count = useDemo((s) => s.messages.filter((m) => m.thread === `offer:${offer.id}`).length);
   if (offer.status !== "ACCEPTED" && offer.status !== "RECEIVED") return null;
   const people: { name: string; as: Speaker }[] = [
@@ -16,7 +17,8 @@ export default function OfferChat({ offer }: { offer: Offer }) {
     { name: org?.name ?? "The place", as: "org" },
     ...(offer.pickup?.driverName ? [{ name: offer.pickup.driverName, as: "driver" as const }] : []),
   ];
-  const title = offer.pickup?.driverName ? "Chat with the donor, place and driver" : "Chat about this offer";
+  const others = people.filter((p) => !(p.as === "donor" && me?.id === offer.donorId) && !(p.as === "org" && me?.orgId === offer.orgId) && !(p.as === "driver" && me?.id === offer.pickup?.driverId));
+  const title = `Chat with ${others.map((p) => p.name).join(" and ")}`;
   return (
     <details className="group mt-4 rounded-xl border border-line">
       <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 text-sm font-medium text-ink hover:bg-mist">

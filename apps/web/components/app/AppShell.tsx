@@ -26,13 +26,22 @@ const ctaFor: Record<Role, { href: string; label: string }> = {
 const initials = (name: string) =>
   name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "?";
 
-const roleName: Record<Role, string> = { donor: "Donor", volunteer: "Volunteer", org: "Organisation", coordinator: "Coordinator" };
+/** One-click role switching for judges and testers: each view lands on that role's home. */
+const DEMO_VIEWS: { role: Role; label: string; home: string; session: { id: string; name: string; orgId?: string } }[] = [
+  { role: "donor", label: "Donor (Meera)", home: "/me", session: { id: "donor-meera", name: "Meera Shah" } },
+  { role: "volunteer", label: "Driver (Ravi)", home: "/board", session: { id: "vol-ravi", name: "Ravi Singh" } },
+  { role: "org", label: "Shelter (Seva)", home: "/org", session: { id: "org-seva", name: "Seva Night Shelter", orgId: "seva" } },
+  { role: "coordinator", label: "Blanket Run team", home: "/admin", session: { id: "coordinator", name: "Blanket Run team" } },
+];
+
+const roleName: Record<Role, string> = { donor: "Donor", volunteer: "Driver", org: "Shelter or drop point", coordinator: "Blanket Run team" };
 
 /** Header and frame for every signed-in page. `roles` gates the page; others see a sign-in prompt. */
 export default function AppShell({ title, lead, roles, children, wide = false, action, hideTitle = false }: { title: string; lead?: ReactNode; roles?: Role[]; children: ReactNode; wide?: boolean; action?: ReactNode; hideTitle?: boolean }) {
   const hydrated = useHydrated();
   const session = useDemo((s) => s.session);
   const signOut = useDemo((s) => s.signOut);
+  const signIn = useDemo((s) => s.signIn);
   const path = usePathname();
   const router = useRouter();
   const allowed = !roles || (session && roles.includes(session.role));
@@ -71,7 +80,13 @@ export default function AppShell({ title, lead, roles, children, wide = false, a
               <div className="absolute right-0 z-40 mt-2 w-56 rounded-xl border border-line bg-white p-2 shadow-sheet">
                 <p className="px-3 pt-2 text-sm text-ink">{session.name}</p>
                 <p className="px-3 pb-2 text-xs text-ink-muted">{roleName[session.role]}</p>
-                <Link href="/login" className="flex min-h-11 items-center rounded-lg px-3 text-sm text-ink hover:bg-mist">Switch role</Link>
+                <p className="mt-1 border-t border-line px-3 pt-3 pb-1 font-mono text-xs tracking-wide text-ink-muted">VIEW THE DEMO AS</p>
+                {DEMO_VIEWS.filter((v) => v.role !== session.role).map((v) => (
+                  <button key={v.role} type="button" onClick={() => { signIn({ ...v.session, role: v.role }); router.push(v.home); }} className="flex min-h-11 w-full items-center rounded-lg px-3 text-left text-sm text-ink hover:bg-mist">
+                    {v.label}
+                  </button>
+                ))}
+                <div className="my-1 border-t border-line" />
                 <button type="button" onClick={() => { signOut(); router.push("/"); }} className="flex min-h-11 w-full items-center rounded-lg px-3 text-left text-sm text-ink hover:bg-mist">
                   Sign out
                 </button>

@@ -33,10 +33,10 @@ const mapsUrl = (o: AtlasOrg) => `https://www.google.com/maps/search/?api=1&quer
 
 function StatusLine({ org }: { org: AtlasOrg }) {
   if (org.status === "VERIFIED")
-    return <span className="font-medium text-moss">Checked by our team</span>;
+    return <span className="font-medium text-moss">Verified by our team</span>;
   if (org.status === "PENDING") return <span className="text-ink-muted">Being checked by our team</span>;
   if (org.status === "REJECTED") return <span className="text-ink-muted">Not checked</span>;
-  return <span className="text-ink-muted">Not checked yet. You can still walk in.</span>;
+  return <span className="text-ink-muted">Not verified yet. You can still walk in.</span>;
 }
 
 function PlaceCard({ org, origin, originLabel, route, onClear, onFocus }: {
@@ -59,7 +59,7 @@ function PlaceCard({ org, origin, originLabel, route, onClear, onFocus }: {
 
       {org.status === "VERIFIED" && open.length > 0 && (
         <section aria-labelledby="needs-h">
-          <h3 id="needs-h" className="text-sm font-medium text-ink-muted">Short of tonight</h3>
+          <h3 id="needs-h" className="text-sm font-medium text-ink-muted">Needed tonight</h3>
           <ul className="mt-2 divide-y divide-line border-y border-line">
             {open.map((n) => (
               <li key={n.id} className="flex items-baseline justify-between gap-4 py-3">

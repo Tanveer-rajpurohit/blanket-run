@@ -26,7 +26,7 @@ function Wordmark({ className = "" }: { className?: string }) {
 export default function AuthShell({ children }: { children: ReactNode }) {
   const loop = [...PHOTOS, ...PHOTOS];
   return (
-    <div className="min-h-dvh bg-white lg:grid lg:h-dvh lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:overflow-hidden">
+    <div className="min-h-dvh bg-white lg:grid lg:h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:overflow-hidden">
       <main className="relative flex min-h-dvh flex-col lg:min-h-0">
         <div className="relative h-40 shrink-0 overflow-hidden lg:hidden">
           <Image src={PHOTOS[0]!.src} alt="" fill priority sizes="100vw" className="object-cover" />
@@ -49,7 +49,7 @@ export default function AuthShell({ children }: { children: ReactNode }) {
         <div className="animate-art-drift flex flex-col items-center gap-12 py-10">
           {loop.map((photo, i) => (
             <figure key={`${photo.src}-${i}`} className={`${photo.width} overflow-hidden rounded-xl`}>
-              <Image src={photo.src} alt="" width={photo.w} height={photo.h} sizes="(min-width: 1024px) 30vw, 0px" className="h-auto w-full object-cover" priority={i === 0} />
+              <Image src={photo.src} alt="" width={photo.w} height={photo.h} sizes="(min-width: 1024px) 38vw, 0px" className="h-auto w-full object-cover" priority={i === 0} />
             </figure>
           ))}
         </div>

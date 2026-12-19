@@ -6,7 +6,7 @@ import OfferChat from "@/components/app/OfferChat";
 import { Empty, Status, TextLink } from "@/components/app/ui";
 import { Button } from "@/components/ui/Controls";
 import Toast from "@/components/ui/Toast";
-import { countsWords, offerLabel, timeWords } from "@/lib/demo/labels";
+import { countsWords, offerStage, timeWords } from "@/lib/demo/labels";
 import { errorMessage, useDemo } from "@/lib/demo/store";
 
 export default function MyOffers() {
@@ -21,14 +21,14 @@ export default function MyOffers() {
   return (
     <AppShell title="My offers" lead="Everything you've offered, and where each one stands." roles={["donor"]}>
       {mine.length === 0 ? (
-        <Empty title="No offers yet.">
+        <Empty title="No offers yet." photo="knit">
           Find a verified place on the <TextLink href="/">map</TextLink> and offer what you have.
         </Empty>
       ) : (
         <ul className="space-y-4">
           {mine.map((offer) => {
             const org = orgs.find((o) => o.id === offer.orgId);
-            const [label, tone] = offerLabel[offer.status];
+            const [label, tone] = offerStage(offer);
             const showContact = viewer && canSeeOfferContact(offer, viewer);
             return (
               <li key={offer.id} className="rounded-2xl border border-line p-4 md:p-6">
@@ -52,6 +52,7 @@ export default function MyOffers() {
                     </p>
                   </div>
                 )}
+                {offer.status === "DECLINED" && offer.declineReason && <p className="mt-2 text-sm text-ink">{org?.name ?? "The place"} said: &ldquo;{offer.declineReason}.&rdquo; Try another place nearby.</p>}
                 <OfferChat offer={offer} />
                 {(offer.status === "OFFERED" || offer.status === "ACCEPTED") && (
                   <Button variant="secondary" className="mt-4" onClick={() => { try { moveOffer(offer.id, "withdraw"); } catch (e) { setError(errorMessage(e)); } }}>

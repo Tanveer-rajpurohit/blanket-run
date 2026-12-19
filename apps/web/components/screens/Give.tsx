@@ -1,5 +1,7 @@
 "use client";
+import Image from "next/image";
 import Link from "next/link";
+import { hushSnow } from "@/lib/warm";
 import { useMemo, useState, type FormEvent } from "react";
 import { donateMode, type ItemCounts, type ItemKind, type ItemSize } from "@repo/domain";
 import AppShell from "@/components/app/AppShell";
@@ -45,7 +47,7 @@ export default function Give({ orgId }: { orgId: string }) {
     return (
       <AppShell title="Place not found">
         <Empty title="This place is not on Blanket Run.">
-          <TextLink href="/">Back to the map</TextLink>
+          <TextLink href="/">Back to all places</TextLink>
         </Empty>
       </AppShell>
     );
@@ -64,6 +66,7 @@ export default function Give({ orgId }: { orgId: string }) {
     try {
       const offer = createOffer({ orgId, items, dropOffBy: when, phone: phone.trim(), note: note.trim() || undefined, pickupArea: needsPickup ? area.trim() : undefined });
       setSentId(offer.id);
+      hushSnow(`You offered ${total} ${total === 1 ? "item" : "items"} to ${org.name}. Someone sleeps warmer tonight.`);
     } catch (err) {
       setError(errorMessage(err));
     }
@@ -72,9 +75,10 @@ export default function Give({ orgId }: { orgId: string }) {
   if (sentId) {
     return (
       <AppShell title="Offer sent" lead={`${org.name} will accept or decline it. Once they accept, you'll both see each other's phone number.`}>
+        <div className="grid items-start gap-6 md:grid-cols-[1fr_0.8fr]">
         <Panel>
           <ol className="space-y-4">
-            {["Offer sent", "Place accepts", "You drop it off", "Place confirms it arrived"].map((step, i) => (
+            {(needsPickup ? ["Offer sent", `${org.name} accepts`, "A driver collects it from you", `${org.name} confirms it arrived`] : ["Offer sent", `${org.name} accepts`, "You drop it off", `${org.name} confirms it arrived`]).map((step, i) => (
               <li key={step} className="flex items-center gap-3">
                 <span className={`grid size-8 place-items-center rounded-full text-sm font-medium ${i === 0 ? "bg-ice text-white" : "bg-mist text-ink-muted"}`}>{i + 1}</span>
                 <span className={i === 0 ? "font-medium text-ink" : "text-ink-muted"}>{step}</span>
@@ -82,9 +86,11 @@ export default function Give({ orgId }: { orgId: string }) {
             ))}
           </ol>
         </Panel>
+        <Image src="/images/auth/tea-on-blanket.webp" alt="A cup of tea on a fluffy blanket" width={675} height={900} sizes="(min-width: 768px) 30vw, 100vw" className="hidden h-auto w-full rounded-2xl object-cover md:block" />
+        </div>
         <div className="mt-6 flex flex-wrap gap-3">
           <Link href="/me" className="inline-flex min-h-12 items-center rounded-xl bg-ice px-5 font-medium text-white hover:bg-ice-press active:scale-[0.98]">See my offers</Link>
-          <Link href="/" className="inline-flex min-h-12 items-center rounded-xl border border-ice-soft px-5 font-medium text-ice hover:border-ice hover:bg-ice-tint active:scale-[0.98]">Back to the map</Link>
+          <Link href="/" className="inline-flex min-h-12 items-center rounded-xl border border-ice-soft px-5 font-medium text-ice hover:border-ice hover:bg-ice-tint active:scale-[0.98]">Find another place</Link>
         </div>
       </AppShell>
     );
@@ -145,7 +151,7 @@ export default function Give({ orgId }: { orgId: string }) {
           <div className="rounded-xl border border-line p-4">
             <label className="flex min-h-11 cursor-pointer items-center gap-3 text-ink">
               <input type="checkbox" checked={needsPickup} onChange={(e) => setNeedsPickup(e.target.checked)} className="size-5 accent-[var(--color-ice)]" />
-              <span><span className="font-medium">I can&apos;t bring it. Send a driver.</span><span className="block text-sm text-ink-muted">A volunteer driver collects it once the place accepts. You&apos;ll all chat here.</span></span>
+              <span><span className="font-medium">I can&apos;t bring it. Send a driver.</span><span className="block text-sm text-ink-muted">A driver collects it once the place accepts. You&apos;ll all chat here.</span></span>
             </label>
             {needsPickup && (
               <div className="mt-4">

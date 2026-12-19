@@ -57,6 +57,7 @@ export interface Offer {
   history: { at: string; status: OfferStatus }[];
   /** Set when the donor can't bring the items and asks for a driver. */
   pickup?: { area: string; driverId?: string; driverName?: string; collectedAt?: string };
+  declineReason?: string;
 }
 
 export interface Run {
@@ -101,7 +102,8 @@ interface DemoState {
   signOut: () => void;
   reset: () => void;
   createOffer: (input: { orgId: string; items: ItemCounts; dropOffBy: string; note?: string; phone: string; pickupArea?: string }) => Offer;
-  moveOffer: (offerId: string, action: OfferAction) => void;
+  moveOffer: (offerId: string, action: OfferAction, reason?: string) => void;
+  closeNeed: (orgId: string, needId: string) => void;
   signupOrg: (input: Omit<DemoOrg, "status" | "source" | "stock" | "needs" | "submittedAt">) => DemoOrg;
   claimListing: (orgId: string, contact: { contactName: string; phone: string; note?: string; darpanId?: string }) => void;
   reviewOrg: (orgId: string, action: "approve" | "reject", note?: string) => void;
@@ -223,10 +225,10 @@ export const useDemo = create<DemoState>()(
           return offer;
         },
 
-        moveOffer: (offerId, action) => {
+        moveOffer: (offerId, action, reason) => {
           const offer = get().offers.find((o) => o.id === offerId) ?? fail("NOT_FOUND", "Offer not found.");
           const to = nextOfferStatus(offer, action, viewerOf(get().session));
-          set({ offers: get().offers.map((o) => (o.id === offerId ? { ...o, status: to, history: [...o.history, { at: now(), status: to }] } : o)) });
+          set({ offers: get().offers.map((o) => (o.id === offerId ? { ...o, status: to, history: [...o.history, { at: now(), status: to }], ...(reason ? { declineReason: reason } : {}) } : o)) });
           // Received items join the place's stock, so they can go out on runs.
           if (to === "RECEIVED")
             for (const [key, qty] of Object.entries(offer.items)) {
@@ -297,7 +299,21 @@ export const useDemo = create<DemoState>()(
           if (v.role !== "coordinator" && v.orgId !== orgId) fail("FORBIDDEN", "You can only post needs for your own shelter.");
           if (org.status !== "VERIFIED" || !org.housesPeople) fail("FORBIDDEN", "Only verified shelters can post needs.");
           if (total < 1 || total > 500) fail("INVALID", "Ask for between 1 and 500 items.");
-          updateOrg(orgId, (o) => ({ ...o, needs: [...o.needs, { id: uid("need"), kind, size, total, open: total, neededBy }] }));
+          // One open need per item: asking again adds to it and keeps the sooner deadline.
+          const same = org.needs.find((n) => n.open > 0 && n.kind === kind && n.size === size);
+          updateOrg(orgId, (o) => ({
+            ...o,
+            needs: same
+              ? o.needs.map((n) => (n.id === same.id ? { ...n, total: n.total + total, open: n.open + total, neededBy: Date.parse(neededBy) < Date.parse(n.neededBy) ? neededBy : n.neededBy } : n))
+              : [...o.needs, { id: uid("need"), kind, size, total, open: total, neededBy }],
+          }));
+        },
+
+        closeNeed: (orgId, needId) => {
+          const v = viewerOf(get().session);
+          if (v.role !== "coordinator" && v.orgId !== orgId) fail("FORBIDDEN", "You can only close needs for your own shelter.");
+          // Runs already on the way still arrive; only the unclaimed part closes.
+          updateOrg(orgId, (o) => ({ ...o, needs: o.needs.map((n) => (n.id === needId ? { ...n, total: n.total - n.open, open: 0 } : n)) }));
         },
 
         adjustStock: ({ orgId, kind, size, delta }) => {

@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { ItemKind, ItemSize } from "@repo/domain";
@@ -80,11 +81,20 @@ export function Panel({ title, children, action, id }: { title?: string; childre
   );
 }
 
-export function Empty({ title, children }: { title: string; children?: ReactNode }) {
+const EMPTY_PHOTOS = {
+  knit: { src: "/images/auth/knitted-winter-wear.webp", alt: "A pile of knitted socks and caps" },
+  lamps: { src: "/images/auth/lamps-in-snow.webp", alt: "Two street lamps in falling snow" },
+} as const;
+
+export function Empty({ title, children, photo }: { title: string; children?: ReactNode; photo?: keyof typeof EMPTY_PHOTOS }) {
+  const pic = photo ? EMPTY_PHOTOS[photo] : null;
   return (
-    <div className="rounded-2xl border border-dashed border-ice-soft bg-mist px-4 py-8 text-center">
+    <div className="overflow-hidden rounded-2xl border border-dashed border-ice-soft bg-mist text-center">
+      {pic && <Image src={pic.src} alt={pic.alt} width={900} height={600} sizes="(min-width: 768px) 48rem, 100vw" className="h-40 w-full object-cover md:h-56" />}
+      <div className="px-4 py-8">
       <p className="font-medium text-ink">{title}</p>
       {children && <div className="mt-1 text-sm text-ink-muted">{children}</div>}
+      </div>
     </div>
   );
 }

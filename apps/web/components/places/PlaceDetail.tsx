@@ -63,14 +63,14 @@ export default function PlaceDetail({ id }: { id: string }) {
             <div><dt>Area</dt><dd className="text-ink">{org.district}, {org.city}</dd></div>
             <div><dt>Address</dt><dd className="text-ink">{org.address}</dd></div>
             <div><dt>How to give</dt><dd className="text-ink">{howToGive(org)}</dd></div>
-            <div><dt>Checked by our team</dt><dd className={checked ? "font-medium text-moss" : "text-ink-muted"}>{checked ? "Yes" : org.status === "PENDING" ? "Being checked" : "Not yet"}</dd></div>
+            <div><dt>Verified by our team</dt><dd className={checked ? "font-medium text-moss" : "text-ink-muted"}>{checked ? "Yes" : org.status === "PENDING" ? "Being verified" : "Not yet"}</dd></div>
           </dl>
 
           {needs.length > 0 && (
             <section aria-labelledby="needs-h" className="my-8">
-              <h2 id="needs-h" className="text-base font-medium text-ink">Short of tonight</h2>
+              <h2 id="needs-h" className="text-base font-medium text-ink">Needed tonight</h2>
               <ul className="divide-y divide-line">
-                {needs.map((n) => <ItemLine key={n.id} kind={n.kind} size={n.size} qty={n.open} tone="ember" aside={untilWords(n.neededBy)} />)}
+                {needs.map((n) => <ItemLine key={n.id} kind={n.kind} size={n.size} qty={n.open} tone="ember" aside={`needed ${untilWords(n.neededBy).replace(/^needed /, "")}`} />)}
               </ul>
             </section>
           )}
@@ -102,7 +102,7 @@ export default function PlaceDetail({ id }: { id: string }) {
           {mode === "none" && shelter && (
             <div className="rounded-xl bg-mist p-5 text-sm leading-relaxed">
               <h2 className="mb-2 text-base font-medium text-ink">How to help here</h2>
-              <p className="text-ink-muted">This shelter doesn&apos;t take drop-offs at the gate. Give to a drop point nearby, and a volunteer brings the items here.</p>
+              <p className="text-ink-muted">This shelter doesn&apos;t take drop-offs at the gate. Give to a drop point nearby, and a driver brings the items here.</p>
               {giveAt && (
                 <Link href={`/places/${giveAt.id}`} className={`${primary} mt-4`}>
                   Give at {giveAt.name}, {km(distanceKm(org, giveAt))} away
