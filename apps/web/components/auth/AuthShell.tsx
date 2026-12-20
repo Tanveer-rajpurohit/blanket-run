@@ -29,7 +29,7 @@ export default function AuthShell({ children }: { children: ReactNode }) {
     <div className="min-h-dvh bg-white lg:grid lg:h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:overflow-hidden">
       <main className="relative flex min-h-dvh flex-col lg:min-h-0">
         <div className="relative h-40 shrink-0 overflow-hidden lg:hidden">
-          <Image src={PHOTOS[0]!.src} alt="" fill priority sizes="100vw" className="object-cover" />
+          <Image src={PHOTOS[0]!.src} alt="" fill priority sizes="(min-width: 1024px) 0px, 100vw" className="object-cover" />
           <div className="absolute inset-x-4 top-4 flex items-center justify-between">
             <Link href="/" aria-label="Back to the home page" className="grid size-11 place-items-center rounded-lg bg-white text-ink active:scale-95">
               <svg width={20} height={20} viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" /></svg>

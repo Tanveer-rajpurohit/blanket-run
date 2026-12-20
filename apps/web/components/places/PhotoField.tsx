@@ -32,8 +32,13 @@ export default function PhotoField({ file, onChange, error, label = "Photo of th
     <div className="space-y-2">
       <label htmlFor="place-photo" className="block text-sm font-medium text-ink">{label}</label>
       <p id="place-photo-hint" className="text-sm text-ink-muted">The gate or the board outside works best. JPEG, PNG or WebP, up to 5 MB.</p>
-      <input id="place-photo" type="file" accept={TYPES.join(",")} onChange={pick} aria-describedby="place-photo-hint" aria-invalid={Boolean(message)}
-        className="block min-h-12 w-full rounded-xl border border-ink-faint bg-white p-2 text-sm text-ink file:mr-3 file:min-h-9 file:rounded-lg file:border-0 file:bg-ice-tint file:px-4 file:font-medium file:text-ice" />
+      {/* The native input stays for keyboards and screen readers; the box below is its themed face. */}
+      <input id="place-photo" type="file" accept={TYPES.join(",")} onChange={pick} aria-describedby="place-photo-hint" aria-invalid={Boolean(message)} className="peer sr-only" />
+      <label htmlFor="place-photo" aria-hidden="true"
+        className={`flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-xl border bg-white p-2 text-sm peer-focus-visible:border-ice peer-focus-visible:ring-4 peer-focus-visible:ring-ice-tint ${message ? "border-rust" : "border-ink-faint"}`}>
+        <span className="inline-flex min-h-9 items-center rounded-lg bg-ice-tint px-4 font-medium text-ice transition-colors duration-150 hover:bg-ice hover:text-white">{file ? "Change photo" : "Choose a photo"}</span>
+        <span className="min-w-0 truncate text-ink-muted">{file ? file.name : "No photo yet"}</span>
+      </label>
       {message && <p className="text-sm font-medium text-rust" role="alert">{message}</p>}
       {file && preview && <Image src={preview} alt="The photo you picked" width={800} height={600} unoptimized className="aspect-[4/3] w-full max-w-sm rounded-xl object-cover" />}
     </div>
