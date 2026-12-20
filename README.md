@@ -115,6 +115,8 @@ On this local setup any email and a password of 8+ characters logs in, as the ro
 | Donor | `meera@example.org` | places to give to |
 | Blanket Run team | `team@example.org` | places waiting for review |
 
+To test every place from one login, sign in as a shelter or drop point and pick the place from "act as any place" on My place. This switch exists only in this local demo mode.
+
 Any seeded place signs in as `owner-<place id>`, for example `owner-noida-62`. The API seeds only an empty table. If your DynamoDB volume already holds an older table, the place owners above won't exist: start on a fresh table with `TABLE_NAME=BlanketRunDemo docker compose up --build`.
 
 Browser tests start their own web app and API:

@@ -4,6 +4,7 @@ import { canSeeOfferContact, orgCan, type ItemKind, type ItemSize } from "@repo/
 import { ItemArt } from "@/components/art/Art";
 import AppShell from "@/components/app/AppShell";
 import OfferChat from "@/components/app/OfferChat";
+import TestPlaceSwitcher from "@/components/app/TestPlaceSwitcher";
 import Thread from "@/components/app/Thread";
 import { Empty, Field, ItemLine, Panel, Status, Stepper, TextLink } from "@/components/app/ui";
 import { Button, Select } from "@/components/ui/Controls";
@@ -30,6 +31,7 @@ export default function OrgDashboard() {
 
   return (
     <AppShell wide roles={["org"]} title={org?.name ?? "My place"} lead={org ? `${org.address}. ${org.district}, ${org.city}.` : undefined}>
+      <TestPlaceSwitcher />
       {!org || !session ? (
         <Empty title="This account isn't linked to a place yet.">
           <TextLink href="/orgs/new">Add your place</TextLink>, or find your place on the <TextLink href="/places">map</TextLink> and claim it.
