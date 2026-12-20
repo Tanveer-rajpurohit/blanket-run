@@ -16,7 +16,7 @@ const PHOTOS = [
 function Wordmark({ className = "" }: { className?: string }) {
   return (
     <span className={`flex items-center gap-2 text-2xl tracking-tight ${className}`}>
-      <BrandMark size={26} className="text-current" />
+      <BrandMark size={26} className="text-current!" />
       blanket run
     </span>
   );

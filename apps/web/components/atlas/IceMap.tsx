@@ -145,8 +145,8 @@ export default function IceMap({ marks, warmth, selectedPlaceId, route, you, rea
           firstLabel,
         );
         m.addSource("reach", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-        m.addLayer({ id: "reach-fill", type: "fill", source: "reach", paint: { "fill-color": "#1f5f8b", "fill-opacity": 0.07 } }, firstLabel);
-        m.addLayer({ id: "reach-edge", type: "line", source: "reach", paint: { "line-color": "#1f5f8b", "line-width": 1.5, "line-opacity": 0.6 } }, firstLabel);
+        m.addLayer({ id: "reach-fill", type: "fill", source: "reach", paint: { "fill-color": "#1d3a6e", "fill-opacity": 0.07 } }, firstLabel);
+        m.addLayer({ id: "reach-edge", type: "line", source: "reach", paint: { "line-color": "#1d3a6e", "line-width": 1.5, "line-opacity": 0.6 } }, firstLabel);
         m.addSource("route", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
         m.addLayer({
           id: "route",

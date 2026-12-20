@@ -1,19 +1,20 @@
 @import "tailwindcss";
 
-/* Ice tokens. Source of truth: DESIGN.md. White ground, one ice-blue accent,
-   ember only for "short tonight". Components use these names, never raw hex. */
+/* Tokens. Source of truth: DESIGN.md. White ground, one night-blue accent taken
+   from the landing's sky, ember only for "short tonight". Components use these
+   names, never raw hex. The "ice" names stay so screens keep their classes. */
 :root {
   --frost: #ffffff;
   --frost-raised: #ffffff;
-  --mist: #f2f7fa;
-  --ice: #1f5f8b;
-  --ice-press: #174a6d;
-  --ice-tint: #e6f0f7;
-  --ice-soft: #9fc6dc;
+  --mist: #f3f5fa;
+  --ice: #1d3a6e;
+  --ice-press: #142a52;
+  --ice-tint: #e8edf6;
+  --ice-soft: #a9b8d6;
   --ink: #14212b;
   --ink-muted: #4a5a66;
   --ink-faint: #7d8e99;
-  --line: #d6e2ea;
+  --line: #dbe1ec;
   --ember: #8f5a12;
   --ember-press: #6f450d;
   --ember-tint: #f8eedd;
@@ -32,7 +33,7 @@
   --lamp-ink: #2a1805;
   --wool: #fbf5ea;
   --wool-line: #ecdfc6;
-  --sheet-shadow: 0 1px 2px rgb(31 95 139 / 6%), 0 8px 24px rgb(31 95 139 / 8%);
+  --sheet-shadow: 0 1px 2px rgb(12 24 50 / 6%), 0 8px 24px rgb(12 24 50 / 8%);
 }
 
 @theme inline {

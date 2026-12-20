@@ -59,6 +59,8 @@ Every team got the same brief, so most boards will be dark dashboards with glowi
 
 ## Colors
 
+**Live tokens:** `packages/tailwind-config/shared-styles.css` is the source of truth; the frontmatter above records the first direction. Since 2026-12-20 the primary accent (`--ice`) is night blue `#1d3a6e` (11.15:1 on white, 9.50 on its tint `#e8edf6`), with press `#142a52`, so the app matches the landing's sky.
+
 One ground (frost) covers 80% of every public screen. Ink is the second ground only in **run mode** (an active claim, used at night outdoors), the single deliberate contrast band.
 
 | Pair | Ratio | Use |
@@ -157,3 +159,4 @@ Short, plain, warm. "Claim bundle", "Bring kids' jackets". Numbers are real or f
 - 2026-12-19: Type moved to Figtree (text) and Funnel Display (headings), Geist Mono kept for codes. Login and register became a two-step split screen with a CC0 photo column. Reason: the owner wanted the cleaner pairing and auth layout from a previous project.
 - 2026-12-20: Headings moved from Funnel Display to Livvic. No serif and no handwriting faces anywhere. Reason: the owner wants soft, round type with feeling.
 - 2026-12-20: Places moved to the landing's night blue and lamp amber for shelters, a pale wool band for drop points, and photos instead of drawings. Reason: the owner wants real pictures, warmer colour and a clear break between who needs and who collects.
+- 2026-12-20: The steel-blue accent `#1f5f8b` became night blue `#1d3a6e` across every app screen, and the drawn item and role art became photos (the place set plus two Pexels jacket photos). Reason: the owner saw two blues and two picture styles between Places and the role screens; one blue and one photo style read as one product.
