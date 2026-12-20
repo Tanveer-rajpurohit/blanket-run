@@ -76,9 +76,9 @@ describe("a donor offers items to a place", () => {
     );
   });
 
-  it("refuses an offer to a place that does not take donations", async () => {
-    const res = await newDonor().post("offers", offerBody(places.shelter));
-    expectError(res, "FORBIDDEN", "This place does not take donations.", 403);
+  it("takes an offer made straight to a verified shelter", async () => {
+    const { offer } = expectOk(await newDonor().post("offers", offerBody(places.shelter)), 201);
+    assert.equal(offer.status, "OFFERED");
   });
 
   for (const [label, client] of [
