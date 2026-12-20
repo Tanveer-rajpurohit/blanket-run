@@ -4,7 +4,23 @@ A live volunteer board that gets every donated blanket and jacket to the shelter
 
 Built for **Winter Hacks 2026** (WeMakeDevs x AWS Builder Center), Dec 17-20, 2026.
 
-> Status: the web app, the API and the AWS stack (CDK) are built and tested locally, from sign-up to delivery. Next: deploy to AWS. See [docs/07-build-plan.md](docs/07-build-plan.md).
+> Status: live on AWS. Web app on Amplify, API on API Gateway and Lambda, data in DynamoDB, sign-in with Cognito. See [docs/03-aws-architecture.md](docs/03-aws-architecture.md).
+
+## Live demo
+
+**https://main.d2de9amcr7fd7b.amplifyapp.com**
+
+On the login page, pick the role first, then sign in. The passwords for these accounts are in the hackathon submission, not in this public repo.
+
+| Role | Email | Sees |
+|---|---|---|
+| Blanket Run team | `team@blanketrun.test` | places waiting for review, every delivery |
+| Shelter | `seva@blanketrun.test` | Seva Night Shelter: needs, door code, offers |
+| Shelter | `rain-basera@blanketrun.test` | Rain Basera |
+| Drop point | `hauz-khas@blanketrun.test` | Hauz Khas Donation Hub, with stock |
+| Drop point | `lajpat-nagar@blanketrun.test` | Lajpat Nagar Community Hall, with stock |
+
+Donors and drivers create their own account on the register page (any email, a password of 8 or more characters). The places, stock and needs are demo data at real Delhi NCR localities; the names are illustrative.
 
 ## Docs
 
@@ -79,9 +95,18 @@ pnpm test:e2e                           # 9 flows, each at phone and desktop siz
 
 ## AWS stack
 
-Built in `infra/` with AWS CDK: Cognito (user pool, app client, `coordinator` group, PreSignUp Lambda), API Gateway HTTP API with a Cognito JWT authorizer, Lambda (API and a lease sweeper on EventBridge), DynamoDB (single table, four GSIs, Streams), S3 (private place-photo bucket, presigned uploads), CloudWatch logs.
+Live in ap-south-1 (Mumbai), deployed from `infra/` with AWS CDK, plus Amplify Hosting for the web app:
 
-Not built yet: hosting the web app on AWS, live board updates over WebSocket, and notifications.
+- **Amplify Hosting**: the Next.js app, rebuilt on every push to `main`
+- **Cognito**: user pool, app client, `coordinator` group, PreSignUp Lambda
+- **API Gateway** HTTP API with a Cognito JWT authorizer
+- **Lambda**: the API, a lease sweeper, the sign-up check
+- **DynamoDB**: single table, four GSIs, TTL, Streams, point-in-time backup; the atomic claim
+- **S3**: private place-photo bucket, presigned uploads
+- **EventBridge**: runs the sweeper every minute
+- **CloudWatch Logs**, **IAM** (one role per function), **CloudFormation** (via CDK)
+
+Not built: live updates over WebSocket and notifications. What each service does: [docs/03-aws-architecture.md](docs/03-aws-architecture.md). Cost: [docs/11-aws-costs.md](docs/11-aws-costs.md).
 
 ## AI coding tools disclosure
 

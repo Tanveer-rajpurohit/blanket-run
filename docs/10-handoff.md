@@ -65,11 +65,12 @@ pnpm check-types && pnpm lint
 
 ## What's left, in order
 
-Only AWS. Everything else is built, tested and documented.
+Deployed on 2026-12-20: the CDK stacks in ap-south-1, Amplify Hosting from `main` of `Tanveer-rajpurohit/blanket-run` (a fork, because Amplify needs the repo owner to link it), the team account and four place accounts in Cognito, and seed data in the live table (`pnpm --filter backend seed:aws`). On the live API a request with no token or a forged token gets 401, and a place account gets 403 on the team's review queue. Live link and accounts: the README's "Live demo".
 
-1. **Deploy** to AWS ([08-backend.md](08-backend.md#deploy)), then build the web app with the live variables in [09](09-ui-and-api-contract.md).
-2. **Check Cognito by hand** on the deployed stack: sign up, log in, and confirm a write with no token or a forged token is refused.
-3. **Make one test account per role** for judges, with the team account made as in [08-backend.md](08-backend.md#team-accounts), and list them in the README.
+1. **Submission**: demo video and writeup ([06-demo-and-submission.md](06-demo-and-submission.md)).
+2. **After judging**: `pnpm --filter infra destroy`, delete the Amplify app, delete the `claude` IAM access key.
+
+Keep the fork in step: Amplify builds only the fork's `main`, so push there too (`git push <fork remote> main`). AWS CLI v1 downloads any argument that starts with `https://`; pass such values inside `--cli-input-json`.
 
 Done on 2026-12-20 and no longer on this list: the error-body test (`tests/api/auth.test.mjs`, "error bodies": no stack, table key or table name in any refusal), and a client timeout of 20 s on every API and Cognito call, longer than the Lambda's 15 s.
 

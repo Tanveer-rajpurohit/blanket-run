@@ -1,5 +1,28 @@
 # 03 · AWS architecture (heavy on purpose)
 
+## Live on AWS (deployed 2026-12-20)
+
+Account region **ap-south-1 (Mumbai)**. Deployed with CDK from `infra/` (stacks `BlanketRunData`, `BlanketRunAuth`, `BlanketRunApi`) and Amplify Hosting from the `main` branch.
+
+| Service | What it does in Blanket Run |
+|---|---|
+| **Amplify Hosting** | Builds and serves the Next.js web app (server rendering on Amplify compute, CloudFront in front). Rebuilds on every push to `main`. Standard build machine. |
+| **Cognito** | User pool with email sign-in. Donors, drivers and places sign up themselves; the `coordinator` group is the Blanket Run team, created by hand only. A PreSignUp Lambda refuses any role a person may not pick. ID tokens last 12 hours. |
+| **API Gateway (HTTP API)** | The front door at `/api/*`. A Cognito JWT authorizer guards every write; five public GET routes serve the map and boards. CORS for the web app. |
+| **Lambda** | `ApiFunction`: one router for every endpoint, the same code the local server runs (Node 22, ARM, 512 MB). `SweeperFunction`: releases claims whose lease ran out. `PreSignUpFunction`: checks the role at sign-up. |
+| **DynamoDB** | One on-demand table, four GSIs, TTL, point-in-time backup and Streams. The atomic claim is a `TransactWriteItems` with conditions, so two drivers can never take the same items. |
+| **S3** | Private bucket for place photos. Browsers upload and view with presigned links; public access is blocked and HTTPS is enforced. |
+| **EventBridge** | A schedule that runs the sweeper every minute. |
+| **CloudWatch Logs** | Every Lambda's logs, kept for one week. |
+| **IAM** | One role per Lambda, scoped to the table, and to `orgs/*` in the photo bucket for the API only. |
+| **CloudFormation (CDK)** | The whole backend as code: `pnpm --filter infra deploy` builds it, `pnpm --filter infra destroy` removes it. |
+
+Not deployed, although planned in the table below: Bedrock, the WebSocket API and stream fan-out (the map refreshes every 15 seconds instead), SNS, SES, Step Functions (the EventBridge sweeper does the lease job), Amazon Location (the map uses OpenFreeMap tiles, no key, no per-tile bill), CloudWatch dashboards and alarms, X-Ray, WAF and Secrets Manager. DynamoDB Streams are switched on but nothing reads them yet.
+
+Cost for the judging week: [11-aws-costs.md](11-aws-costs.md).
+
+## Original plan
+
 Region: **ap-south-1 (Mumbai)**, closest to our users. `[verify]` Before building each piece, confirm the service and model exist in ap-south-1 in the console. Fall back to us-east-1 for any single service that is missing (Bedrock model, Location).
 
 ## Diagram
