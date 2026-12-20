@@ -59,7 +59,7 @@ export default function AppShell({ title, lead, roles, children, wide = false, a
   return (
     <div className={`min-h-dvh ${night ? "bg-night" : "bg-white"}`}>
       <a className="skip-link" href="#content">Skip to content</a>
-      <header className={`${night ? "border-white/10 bg-night" : "border-line bg-white"} sticky top-0 z-30 flex min-h-20 flex-wrap items-center gap-x-3 gap-y-1 border-b px-5 pt-3 pb-1 lg:flex-nowrap lg:gap-10 lg:px-[4vw] lg:py-5`}>
+      <header className={`${night ? "border-transparent bg-night" : "border-line bg-white"} sticky top-0 z-30 flex min-h-20 flex-wrap items-center gap-x-3 gap-y-1 border-b px-5 pt-3 pb-1 lg:flex-nowrap lg:gap-10 lg:px-[4vw] lg:py-5`}>
         <Link href="/" className={`flex items-center gap-2 text-xl font-medium tracking-tight whitespace-nowrap sm:text-2xl ${night ? "text-white" : "text-ice"}`} aria-label="Blanket Run, home">
           <BrandMark size={24} className={night ? "text-lamp!" : ""} />
           blanket run

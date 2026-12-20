@@ -13,7 +13,7 @@ import { useWhere } from "@/lib/where";
 import { itemWords } from "@/lib/words";
 import FilterPanel from "./FilterPanel";
 import { NearYouBar } from "./NearYou";
-import PlaceCard from "./PlaceCard";
+import PlaceRow from "./PlaceRow";
 
 const PAGE = 12;
 const showWords = { all: "", short: "Short tonight", ready: "Has items to deliver", "walk-in": "Walk in only" } as const;
@@ -69,6 +69,8 @@ export default function Places() {
       <section aria-labelledby="shelters-h" className="relative bg-night pb-16 lg:pb-24">
         <div className="absolute inset-x-0 top-0 h-[320px] overflow-hidden lg:left-auto lg:h-[560px] lg:w-[62%]" aria-hidden="true">
           <Image src="/images/places/under-one-blanket.webp" alt="" fill priority sizes="(min-width: 1024px) 62vw, 100vw" className="object-cover object-[78%_25%] lg:object-[60%_25%]" />
+          {/* Melts the photo into the header, so there is no edge between them. */}
+          <div className="absolute inset-x-0 top-0 z-10 h-28 bg-linear-to-b from-night via-night/60 to-transparent lg:h-48" />
           <div className="absolute inset-0 bg-linear-to-t from-night via-night/70 to-night/20 lg:via-night/10 lg:to-transparent" />
           <div className="absolute inset-y-0 left-0 w-2/3 bg-linear-to-r from-night to-transparent max-lg:hidden" />
         </div>
@@ -118,7 +120,7 @@ export default function Places() {
                 <Button variant="secondary" className="mt-5" onClick={() => setF(emptyFilter)}>Show every place</Button>
               </div>
             ) : shelters.length > 0 ? (
-              <PlaceList places={shelters} className="grid gap-5 md:grid-cols-2 lg:grid-cols-3 lg:gap-6">{(o, i) => <PlaceCard night org={o} km={kmTo(o)} eager={i < 3} />}</PlaceList>
+              <PlaceList places={shelters} className="grid lg:grid-cols-2 lg:gap-x-12">{(o, i) => <PlaceRow night org={o} km={kmTo(o)} eager={i < 3} />}</PlaceList>
             ) : (
               <p className="text-snow-on-ink">No night shelters match. The drop points below do.</p>
             )}
@@ -133,18 +135,18 @@ export default function Places() {
               <h2 id="points-h" className="text-3xl leading-[1.1] font-medium tracking-[-0.02em] text-ink lg:text-5xl">Got a blanket to spare? Drop it here.</h2>
               <p className="mt-3 text-lg text-ink-muted">Nobody sleeps at these places. They collect what people give, and drivers carry it on to the shelters.</p>
             </div>
-            <PlaceList places={points} className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{(o) => <PlaceCard org={o} km={kmTo(o)} />}</PlaceList>
+            <PlaceList places={points} className="grid lg:grid-cols-2 lg:gap-x-12">{(o) => <PlaceRow org={o} km={kmTo(o)} />}</PlaceList>
           </section>
         )}
-        <div className="grid overflow-hidden rounded-2xl bg-white shadow-sheet md:grid-cols-[1.2fr_1fr]">
-          <div className="flex flex-col justify-center gap-6 p-6 md:p-12">
+        <div className="grid items-center gap-8 border-t border-wool-line pt-12 md:grid-cols-[1.2fr_1fr]">
+          <div className="flex flex-col gap-6">
             <div>
               <h2 className="text-3xl font-medium tracking-tight text-ink">Run a shelter or a drop point?</h2>
               <p className="mt-3 max-w-md text-ink-muted">Post what you&apos;re short of. Donors offer it, drivers carry it, and you read a code at the door when it arrives.</p>
             </div>
             <Link href="/orgs/new" className="inline-flex min-h-12 w-fit items-center rounded-xl bg-night px-5 font-medium text-white hover:bg-night-raised active:scale-[0.98]">Add your place</Link>
           </div>
-          <Image src="/images/auth/warming-hands.webp" alt="Someone warming their hands at a stove" width={900} height={600} sizes="(min-width: 768px) 40vw, 100vw" className="h-56 w-full object-cover md:h-80" />
+          <Image src="/images/auth/warming-hands.webp" alt="Someone warming their hands at a stove" width={900} height={600} sizes="(min-width: 768px) 40vw, 100vw" className="h-56 w-full rounded-2xl object-cover md:h-80" />
         </div>
       </div>
     </AppShell>
