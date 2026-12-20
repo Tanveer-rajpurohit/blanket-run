@@ -34,7 +34,9 @@ export default defineConfig({
       },
     },
     {
-      command: `pnpm --filter web exec next dev --port ${WEB_PORT}`,
+      // Next is started directly: through pnpm it outlives the run on Linux and CI never finishes.
+      command: `node node_modules/next/dist/bin/next dev --port ${WEB_PORT}`,
+      cwd: "apps/web",
       url: `http://localhost:${WEB_PORT}/login`,
       timeout: 120_000,
       env: {
