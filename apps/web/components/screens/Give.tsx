@@ -82,12 +82,22 @@ export default function Give({ orgId }: { orgId: string }) {
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (!PHONE.test(phone.trim())) return setPhoneError("Enter a phone number the place can call, like +91 98100 12345.");
+    // The message sits by its field, which may be scrolled away from the button: bring that field into view.
+    const showField = (id: string) => document.getElementById(id)?.focus();
+    if (!PHONE.test(phone.trim())) {
+      setPhoneError("Enter a phone number the place can call, like +91 98100 12345.");
+      return showField("phone");
+    }
     setPhoneError("");
-    if (needsPickup && area.trim().length < 3) return setAreaError("Tell the driver your area or a landmark.");
+    // A pin far from any area we know still tells the driver where to go.
+    const pickupArea = area.trim() || (pin ? `Pinned spot ${pin.lat.toFixed(4)}, ${pin.lon.toFixed(4)}` : "");
+    if (needsPickup && pickupArea.length < 3) {
+      setAreaError("Tell the driver your area or a landmark, or pin it on the map.");
+      return showField("area");
+    }
     setAreaError("");
     void run(async () => {
-      const offer = await createOffer({ orgId, items, dropOffBy: when, phone: phone.trim(), note: note.trim() || undefined, pickupArea: needsPickup ? area.trim() : undefined, pickupPin: needsPickup && pin ? pin : undefined });
+      const offer = await createOffer({ orgId, items, dropOffBy: when, phone: phone.trim(), note: note.trim() || undefined, pickupArea: needsPickup ? pickupArea : undefined, pickupPin: needsPickup && pin ? pin : undefined });
       setSentId(offer.id);
       hushSnow(`You offered ${total} ${total === 1 ? "item" : "items"} to ${org.name}. Someone sleeps warmer tonight.`);
     });
