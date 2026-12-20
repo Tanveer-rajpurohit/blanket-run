@@ -12,6 +12,9 @@ export class ApiError extends Error {
   }
 }
 
+/** Longer than the API Lambda's 15 s limit, so the client never gives up on a request the server can still finish. */
+export const REQUEST_TIMEOUT_MS = 20_000;
+
 const baseUrl = () => (process.env.NEXT_PUBLIC_API_URL ?? "").replace(/\/$/, "");
 
 /** Mock data is used when asked for, or when no API is configured. */
@@ -32,8 +35,10 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
         ...(authHeader ? { authorization: authHeader } : {}),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
-  } catch {
+  } catch (e) {
+    if (e instanceof DOMException && e.name === "TimeoutError") throw new ApiError(0, "TIMEOUT", "Blanket Run is taking too long to answer. Try again in a moment.");
     throw new ApiError(0, "OFFLINE", "Can't reach Blanket Run. Check your connection and try again.");
   }
   const data: unknown = await response.json().catch(() => null);

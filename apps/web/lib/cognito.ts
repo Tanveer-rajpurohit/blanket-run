@@ -1,5 +1,6 @@
 /** Sign-up and sign-in against the Cognito API. Plain fetch, so no extra library ships to the browser. */
 import { RuleError } from "@repo/domain";
+import { REQUEST_TIMEOUT_MS } from "./api";
 
 const region = process.env.NEXT_PUBLIC_AWS_REGION || "ap-south-1";
 const clientId = process.env.NEXT_PUBLIC_COGNITO_CLIENT_ID ?? "";
@@ -20,6 +21,7 @@ async function call<T>(action: string, body: object): Promise<T> {
       method: "POST",
       headers: { "content-type": "application/x-amz-json-1.1", "x-amz-target": `AWSCognitoIdentityProviderService.${action}` },
       body: JSON.stringify({ ClientId: clientId, ...body }),
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
   } catch {
     throw new RuleError("OFFLINE", "Can't reach Blanket Run. Check your connection and try again.");
