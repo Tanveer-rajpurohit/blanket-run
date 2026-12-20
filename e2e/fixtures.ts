@@ -57,12 +57,15 @@ async function api(who: string, path: string, body: object = {}) {
   expect(res.ok, `${path}: ${await res.clone().text()}`).toBe(true);
 }
 
-/** A verified place and the account that runs it, made through the API so each spec tests one flow. */
+/**
+ * A verified place and the account that runs it, made through the API so each spec tests one flow.
+ * Pinned in Dwarka, away from every seeded place, so test places never crowd the map's nearby list.
+ */
 export async function verifiedPlace(kind: "shelter" | "point", stock = 0) {
   const id = unique(kind);
   const owner = unique("owner");
   await api(`org:${owner}`, "orgs", {
-    id, name: `Place ${id}`, city: "Delhi", district: "Saket", address: "Gate 2, Press Enclave Road", lat: 28.5245, lon: 77.2066,
+    id, name: `Place ${id}`, city: "Delhi", district: "Dwarka", address: "Gate 2, Sector 10 Market", lat: 28.5823, lon: 77.05,
     takesDonations: kind === "point", housesPeople: kind === "shelter", contactName: "Night manager", phone: PLACE_PHONE,
   });
   await api("coordinator:team", `orgs/${id}/approve`);
