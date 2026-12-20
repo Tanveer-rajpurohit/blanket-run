@@ -193,6 +193,58 @@ async function writeMove(offer: OfferItem, action: OfferAction, to: OfferStatus,
   if (action === "receive") await transact([{ Update: update }, ...stockRaises(offer, now)]);
   else await doc().send(new UpdateCommand(update));
 }
+/**
+ * Items given straight to a shelter come off what it still asks for. Only the
+ * unclaimed part counts, so runs already on their way are left alone.
+ */
+async function needFills(offer: OfferItem, now: string) {
+  const fills = await Promise.all(
+    Object.entries(offer.items).map(async ([line, qty]) => {
+      const [kind = "", size = ""] = line.split(":");
+      const lock = await get({ PK: `OPENNEED#${offer.orgId}#${kind}#${size}`, SK: "META" });
+      const need = lock && (await get({ PK: `NEED#${lock.needId}`, SK: "META" }));
+      const n = need?.status === "OPEN" ? Math.min(qty, need.open) : 0;
+      if (!need || n < 1) return [];
+      return [
+        {
+          Update: {
+            TableName: table(),
+            Key: { PK: need.PK, SK: need.SK },
+            UpdateExpression:
+              "SET delivered = :delivered, #open = :open, nrev = nrev + :one, updatedAt = :now",
+            ConditionExpression: "nrev = :seen",
+            ExpressionAttributeNames: { "#open": "open" },
+            ExpressionAttributeValues: {
+              ":delivered": need.delivered + n,
+              ":open": need.open - n,
+              ":one": 1,
+              ":seen": need.nrev,
+              ":now": now,
+            },
+          },
+        },
+      ];
+    }),
+  );
+  return fills.flat();
+}
+
+/** A drop point's gift becomes stock; a shelter-only place uses it, so its needs shrink instead. */
+async function receive(offer: OfferItem, to: OfferStatus) {
+  const org = await loadOrganisation(offer.orgId);
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const now = new Date().toISOString();
+    const effects = org.takesDonations ? stockRaises(offer, now) : await needFills(offer, now);
+    try {
+      return await transact([{ Update: moveUpdate(offer, to, undefined, now) }, ...effects]);
+    } catch (error) {
+      // The offer's own condition lost: someone else moved it. Otherwise a need moved; recompute.
+      if (!(error instanceof TxCancelled) || error.failed(0)) throw error;
+    }
+  }
+  throw new AppError(409, "BUSY", "Too many updates at once. Try again.");
+}
+
 
 const isLostRace = (error: unknown) =>
   error instanceof TxCancelled || (error as { name?: string }).name === "ConditionalCheckFailedException";

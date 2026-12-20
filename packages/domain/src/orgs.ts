@@ -69,15 +69,15 @@ export type OrgCapability = "receive-requests" | "post-needs" | "receive-runs" |
 
 export function orgCan(org: Organisation, capability: OrgCapability): boolean {
   if (org.status !== "VERIFIED") return false;
-  if (capability === "receive-requests") return org.takesDonations;
+  if (capability === "receive-requests") return org.takesDonations || org.housesPeople;
   if (capability === "post-needs") return org.housesPeople;
   return true;
 }
 
-/** How a donor can give to this place. */
+/** How a donor can give to this place. A shelter takes offers only once verified; we don't send anyone to walk in to one we haven't checked. */
 export function donateMode(org: Organisation): "request" | "walk-in" | "none" {
-  if (!org.takesDonations) return "none";
-  return org.status === "VERIFIED" ? "request" : "walk-in";
+  if (org.status === "VERIFIED") return org.takesDonations || org.housesPeople ? "request" : "none";
+  return org.takesDonations ? "walk-in" : "none";
 }
 
 export type OfferStatus = "OFFERED" | "ACCEPTED" | "RECEIVED" | "DECLINED" | "WITHDRAWN";

@@ -21,6 +21,8 @@ One table, `BlanketRunTable`, on-demand billing, Streams `NEW_AND_OLD_IMAGES`, T
 | Claim (added keys) | `CLAIM#<id>` | `META` | `GSI1` `SHELTERCLAIM#<shelterId>` / `<createdAt>#<id>` (claims at a shelter) |
 | Later (Stage 2-3) | `CONN#<id>`, `RL#...` | | WebSocket connections, rate limits |
 
+A donor's offer received by a shelter that is not a drop point adds `min(qty, open)` to `delivered` in the same transaction as `ACCEPTED -> RECEIVED`, and creates no stock.
+
 Need invariant: `open = max(0, total - claimed - delivered)`. A closed need also keeps `total = claimed + delivered`, so a run given back never reopens it. `claim` only needs the cheap condition `open >= n`; release, deliver and shelter edits recompute `open` from a read and write it back with `nrev = :seen`, retrying on conflict.
 
 ## GSIs (as built)

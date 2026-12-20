@@ -90,10 +90,11 @@ describe("organisation verification", () => {
 });
 
 describe("what an organisation can do", () => {
-  it("only a verified drop point can receive donation requests", () => {
+  it("only a verified drop point or shelter can receive donation requests", () => {
     assert.equal(orgCan(org(), "receive-requests"), true);
     assert.equal(orgCan(org({ status: "PENDING" }), "receive-requests"), false);
-    assert.equal(orgCan(org({ takesDonations: false }), "receive-requests"), false);
+    assert.equal(orgCan(org({ takesDonations: false }), "receive-requests"), true);
+    assert.equal(orgCan(org({ takesDonations: false, housesPeople: false }), "receive-requests"), false);
   });
 
   it("only a verified organisation that houses people can post needs", () => {
@@ -112,7 +113,8 @@ describe("what an organisation can do", () => {
     for (const status of ["UNCLAIMED", "PENDING", "REJECTED"]) {
       assert.equal(donateMode(org({ status })), "walk-in", status);
     }
-    assert.equal(donateMode(org({ takesDonations: false })), "none");
+    assert.equal(donateMode(org({ takesDonations: false })), "request");
+    assert.equal(donateMode(org({ takesDonations: false, status: "UNCLAIMED" })), "none");
   });
 
   it("contact details are never shown for an unverified organisation", () => {

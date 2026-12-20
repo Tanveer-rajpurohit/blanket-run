@@ -68,7 +68,7 @@ function Review({ org, act }: { org: DemoOrg; act: Act }) {
           <dt className="text-ink-muted">Phone</dt><dd className="font-mono text-ink">{org.phone ?? "Not given"}</dd>
           <dt className="text-ink-muted">Darpan ID</dt><dd className="font-mono text-ink">{org.darpanId ?? "Not given"}</dd>
           <dt className="text-ink-muted">Shelters people</dt><dd className="text-ink">{org.housesPeople ? "Yes" : "No"}</dd>
-          <dt className="text-ink-muted">Takes donations</dt><dd className="text-ink">{org.takesDonations ? "Yes" : "No"}</dd>
+          <dt className="text-ink-muted">Drop point</dt><dd className="text-ink">{org.takesDonations ? "Yes" : "No"}</dd>
         </dl>
         <div className="mt-6"><PlacePhoto org={org} act={act} /></div>
       </Panel>

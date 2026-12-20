@@ -15,8 +15,8 @@ Review evidence: NGO Darpan ID, registration certificate photo (private S3), cal
 
 ### One organisation, two switches
 
-- `takesDonations`: it is a drop point.
-- `housesPeople`: it can post needs.
+- `takesDonations`: it is a drop point. Gifts it receives become stock.
+- `housesPeople`: it can post needs. Once verified, donors can also offer to it directly; a received gift reduces its open need.
 
 A place can have both. NGO to NGO giving is a volunteer run from an organisation with stock to an organisation with a need.
 

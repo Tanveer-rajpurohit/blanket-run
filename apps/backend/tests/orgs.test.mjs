@@ -174,6 +174,20 @@ describe("review", () => {
     assert.deepEqual(o.stock.map((s) => [s.kind, s.size, s.qty]), [["jacket", "kids", 7]]);
   });
 
+  it("a gift received by a shelter comes off its need and never becomes stock", async () => {
+    const offers = await import("../src/offers/service.ts");
+    const l = listing();
+    await orgs.signup(orgUser(l.id), { ...l, ...contact });
+    await orgs.approve(coordinator, l.id);
+    await board.createNeed(coordinator, { shelterId: l.id, kind: "blanket", size: "adult", total: 9, neededBy: later() });
+    const offer = await offers.createOffer(donor, { orgId: l.id, items: { "blanket:adult": 4, "jacket:kids": 2 }, dropOffBy: later(), phone: contact.phone });
+    await offers.moveOffer(orgUser(l.id), offer.id, "accept");
+    const results = await Promise.allSettled([1, 2, 3].map(() => offers.moveOffer(orgUser(l.id), offer.id, "receive")));
+    assert.equal(results.filter((r) => r.status === "fulfilled").length, 1);
+    const o = await atlasOrg(l.id);
+    assert.deepEqual([o.needs[0].open, o.needs[0].total, o.stock], [5, 9, []]);
+  });
+
   it("two coordinators approving and rejecting at once change it only once", async () => {
     const l = listing();
     await orgs.signup(orgUser(l.id), { ...l, ...contact });

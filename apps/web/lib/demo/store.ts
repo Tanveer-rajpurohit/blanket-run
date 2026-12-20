@@ -250,7 +250,12 @@ function mockStore(set: Update, get: () => DemoState): DemoState {
       if (to === "RECEIVED")
         for (const [key, qty] of Object.entries(offer.items)) {
           const [kind, size] = key.split(":") as [ItemKind, ItemSize];
-          if (qty) updateOrg(offer.orgId, (o) => addStock(o, kind, size, qty));
+          if (!qty) continue;
+          updateOrg(offer.orgId, (o) =>
+            o.takesDonations
+              ? addStock(o, kind, size, qty)
+              : { ...o, needs: o.needs.map((n) => (n.kind === kind && n.size === size ? { ...n, open: Math.max(0, n.open - qty) } : n)) },
+          );
         }
     },
 
