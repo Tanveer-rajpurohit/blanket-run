@@ -100,7 +100,10 @@ const photoInput = z.object({
 const photoKey = z.object({ key: z.string().max(200) });
 const offerInput = z.object({
   orgId: slug,
-  items: z.record(z.string().regex(/^(blanket|jacket):(adult|kids)$/), qty),
+  // A donor may bring just one kind of item: kinds left at zero are dropped, and the service refuses an empty offer.
+  items: z
+    .record(z.string().regex(/^(blanket|jacket):(adult|kids)$/), z.number().int().min(0).max(500))
+    .transform((items) => Object.fromEntries(Object.entries(items).filter(([, n]) => n > 0))),
   dropOffBy: when,
   phone: contactInput.shape.phone,
   note: z.string().trim().max(500).optional(),

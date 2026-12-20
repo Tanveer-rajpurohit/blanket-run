@@ -31,6 +31,14 @@ function windows(now = new Date()) {
   return [...tonight, { value: at(1, 11), label: "Tomorrow, before 11 am" }, { value: at(1, 19), label: "Tomorrow, before 7 pm" }];
 }
 
+/** Sets one item's count; a count of zero removes the item, so an offer lists only what the donor brings. */
+function withCount(items: ItemCounts, key: keyof ItemCounts, n: number): ItemCounts {
+  const next = { ...items };
+  if (n > 0) next[key] = n;
+  else delete next[key];
+  return next;
+}
+
 export default function Give({ orgId }: { orgId: string }) {
   const org = useDemo((s) => s.orgs.find((o) => o.id === orgId));
   const session = useDemo((s) => s.session);
@@ -144,7 +152,7 @@ export default function Give({ orgId }: { orgId: string }) {
                       <span className="grid size-10 place-items-center rounded-xl bg-mist text-ice"><ItemIcon kind={kind} /></span>
                       <span className="font-medium text-ink first-letter:uppercase">{label}</span>
                     </span>
-                    <Stepper label={label} value={items[key] ?? 0} onChange={(n) => setItems({ ...items, [key]: n })} max={200} />
+                    <Stepper label={label} value={items[key] ?? 0} onChange={(n) => setItems(withCount(items, key, n))} max={200} />
                   </li>
                 );
               })}

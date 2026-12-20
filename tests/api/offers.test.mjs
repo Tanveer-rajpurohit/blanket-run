@@ -92,8 +92,19 @@ describe("a donor offers items to a place", () => {
     });
   }
 
+  it("takes an offer of a single kind of item and drops the kinds left at zero", async () => {
+    const body = offerBody(places.dropPoint, { items: { "blanket:adult": 4, "blanket:kids": 0, "jacket:adult": 0, "jacket:kids": 0 } });
+    const { offer } = expectOk(await newDonor().post("offers", body), 201);
+    assert.deepEqual(offer.items, { "blanket:adult": 4 });
+  });
+
   it("refuses an offer with no items", async () => {
     const res = await newDonor().post("offers", offerBody(places.dropPoint, { items: {} }));
+    expectError(res, "INVALID", "Add at least one item.", 400);
+  });
+
+  it("refuses an offer whose every item is zero", async () => {
+    const res = await newDonor().post("offers", offerBody(places.dropPoint, { items: { "blanket:adult": 0, "jacket:kids": 0 } }));
     expectError(res, "INVALID", "Add at least one item.", 400);
   });
 
