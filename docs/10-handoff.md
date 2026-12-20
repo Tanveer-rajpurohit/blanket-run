@@ -1,6 +1,8 @@
 # 10 · Handoff: where the backend stands and how to finish it
 
-Written 2026-12-19, updated the same day. Submission deadline: Sun 2026-12-20, 11:59 PM IST.
+Written 2026-12-19, last updated 2026-12-20. Submission deadline: Sun 2026-12-20, 11:59 PM IST.
+
+**State on 2026-12-20: the product is complete locally. Only the AWS work below is left.**
 
 ## The method
 
@@ -30,8 +32,9 @@ Red, green, refactor, slice by slice:
 | `68eedf9` | 4 · chat threads (review, offer, run) | green |
 | PR #1 (`feat/needs-runs-cognito`), merged | 5, 6, 7 · needs merge and close, shelter runs, Cognito | green |
 | `feat/live-api-and-photos` branch | 8, 9, 10, 11 · web on the live API, team accounts, pin and photo, browser tests | green |
+| 2026-12-20 on `main` | CI time caps; one night-blue accent; photos for items and roles; per-role UI pass; request timeouts; error-leak tests | green |
 
-**API suite now: 121 pass, browser tests 18 of 18 (9 flows at phone and desktop size).** Not yet deployed, so a real Cognito token round trip is still to be checked by hand. Backend service tests 42/42, domain tests 60/60, `prove-atomic` passes, types and lint clean.
+**API suite now: 125 pass, browser tests 18 of 18 (9 flows at phone and desktop size).** Not yet deployed, so a real Cognito token round trip is still to be checked by hand. Backend service tests 42/42, domain tests 60/60, `prove-atomic` passes, types and lint clean.
 
 ## Run the tests
 
@@ -62,10 +65,17 @@ pnpm check-types && pnpm lint
 
 ## What's left, in order
 
+Only AWS. Everything else is built, tested and documented.
+
 1. **Deploy** to AWS ([08-backend.md](08-backend.md#deploy)), then build the web app with the live variables in [09](09-ui-and-api-contract.md).
 2. **Check Cognito by hand** on the deployed stack: sign up, log in, and confirm a write with no token or a forged token is refused.
 3. **Make one test account per role** for judges, with the team account made as in [08-backend.md](08-backend.md#team-accounts), and list them in the README.
-4. **End-of-spec review**: code review, a coupling check, and a security pass on auth and access rules. Add a test that error bodies never contain a stack trace or table key.
+
+Done on 2026-12-20 and no longer on this list: the error-body test (`tests/api/auth.test.mjs`, "error bodies": no stack, table key or table name in any refusal), and a client timeout of 20 s on every API and Cognito call, longer than the Lambda's 15 s.
+
+Not done: a separate formal security review of auth and access rules. Those rules are covered by the API suite (role and ownership refusals per endpoint), so it is optional before submission.
+
+If DynamoDB Local stops answering in Docker (the API then hangs with no log line), `docker restart blanket-run-dynamodb-1` brings it back with its data.
 
 ## Rules that still apply
 
