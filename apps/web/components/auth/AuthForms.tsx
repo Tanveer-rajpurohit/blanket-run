@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useId, useState, type FormEvent } from "react";
 import { RoleArt, type RoleArtKind } from "@/components/art/Art";
 import { isMockMode } from "@/lib/api";
-import { isDemoAuth, logIn, logInDemo, register } from "@/lib/auth";
+import { isDemoAuth, logIn, logInDemo, register, reviewerLogin } from "@/lib/auth";
 import { useDemo, type Role, type Session } from "@/lib/demo/store";
 import { useAction } from "@/lib/useAction";
 
@@ -120,7 +120,8 @@ export function LoginForm({ next }: { next: string | null }) {
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
   const [failure, setFailure] = useState("");
   const { busy, run } = useAction(setFailure);
-  const demo = isDemoAuth() && !isMockMode();
+  const reviewer = isMockMode() || isDemoAuth() ? null : reviewerLogin(picked);
+  const demo = !isMockMode() && (isDemoAuth() || reviewer !== null);
   const continueLogin = () => {
     setFailure("");
     if (!demo) {
@@ -128,7 +129,7 @@ export function LoginForm({ next }: { next: string | null }) {
       return;
     }
     void run(async () => {
-      const session = await logInDemo(picked, DEMO_EMAIL[picked]);
+      const session = reviewer ? await logIn({ ...reviewer, role: picked }) : await logInDemo(picked, DEMO_EMAIL[picked]);
       finish(session, homeOf(session.role));
     });
   };

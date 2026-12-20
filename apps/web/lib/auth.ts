@@ -21,6 +21,28 @@ async function openSession(auth: string): Promise<Session> {
   }
 }
 
+type ReviewerLogin = { email: string; password: string };
+
+/**
+ * Shared reviewer logins for one-click sign-in on the live site. They come from the
+ * NEXT_PUBLIC_REVIEWER_LOGINS build setting in Amplify, never from the repo.
+ */
+export function reviewerLogin(role: Role): ReviewerLogin | null {
+  const raw = process.env.NEXT_PUBLIC_REVIEWER_LOGINS;
+  if (!raw) return null;
+  try {
+    const all: unknown = JSON.parse(raw);
+    if (typeof all !== "object" || all === null) return null;
+    const login: unknown = (all as Record<string, unknown>)[role];
+    if (typeof login !== "object" || login === null) return null;
+    const { email, password } = login as Record<string, unknown>;
+    return typeof email === "string" && typeof password === "string" ? { email, password } : null;
+  } catch {
+    // A malformed setting only turns one-click off; the normal form still works.
+    return null;
+  }
+}
+
 export async function logInDemo(role: Role, email: string): Promise<Session> {
   if (!isDemoAuth()) throw new Error("Demo sign-in is unavailable.");
   return openSession(demoHeader(role, email));
