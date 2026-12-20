@@ -233,3 +233,45 @@ describe("the deployed stacks", () => {
     }
   });
 });
+
+describe("error bodies", () => {
+  /** What a refusal may carry. Anything else (a stack, a table key, the table name) is a leak. */
+  const ALLOWED = new Set(["code", "message", "fields"]);
+  const LEAKS = [/\bat \S+:\d+/, /\bPK\b/, /\bSK\b/, /GSI\d/, /TableName/, /BlanketRun\w*Table/, /node_modules/, /\.ts:\d+/];
+
+  function expectNoLeak(status, body) {
+    assert.ok(status >= 400, `expected a refusal, got ${status}`);
+    const error = body?.error;
+    assert.ok(error && typeof error.code === "string" && typeof error.message === "string", JSON.stringify(body));
+    for (const key of Object.keys(error)) assert.ok(ALLOWED.has(key), `unexpected key "${key}" in ${JSON.stringify(body)}`);
+    assert.deepEqual(Object.keys(body), ["error"]);
+    const text = JSON.stringify(body);
+    for (const pattern of LEAKS) assert.doesNotMatch(text, pattern);
+  }
+
+  it("never leak internals on malformed JSON", async () => {
+    const res = await fetch(`${api.url}/api/needs`, {
+      method: "POST",
+      headers: { authorization: "Demo coordinator:admin", "content-type": "application/json" },
+      body: "{not json",
+    });
+    expectNoLeak(res.status, await res.json());
+  });
+
+  it("never leak internals on input that fails validation", async () => {
+    const res = await coordinator().post("needs", { shelterId: "seva", kind: "blanket", size: "adult", total: -3, neededBy: "soon" });
+    expectNoLeak(res.status, res.body);
+  });
+
+  it("never leak internals on an unknown route or a missing record", async () => {
+    const missingRoute = await anonymous().get(`no-such-route-${unique("r")}`);
+    expectNoLeak(missingRoute.status, missingRoute.body);
+    const missingClaim = await as("volunteer", unique("driver")).post(`claims/${unique("claim")}/pickup`);
+    expectNoLeak(missingClaim.status, missingClaim.body);
+  });
+
+  it("never leak internals when a write is refused", async () => {
+    const res = await as("donor", unique("donor")).post("orgs/seva/approve");
+    expectNoLeak(res.status, res.body);
+  });
+});
