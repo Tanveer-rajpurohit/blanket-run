@@ -105,6 +105,7 @@ const offerInput = z.object({
   phone: contactInput.shape.phone,
   note: z.string().trim().max(500).optional(),
   pickupArea: z.string().trim().min(1).max(120).optional(),
+  pickupPin: z.object({ lat: listingInput.shape.lat, lon: listingInput.shape.lon }).optional(),
 });
 const declineReason = z.object({ reason: z.string().trim().min(1).max(120) });
 const threadId = z.string().regex(/^(review|offer|run):[\w-]{1,64}$/);

@@ -3,15 +3,17 @@ import Image from "next/image";
 import Link from "next/link";
 import { hushSnow } from "@/lib/warm";
 import { useMemo, useState, type FormEvent } from "react";
-import { donateMode, type ItemCounts, type ItemKind, type ItemSize } from "@repo/domain";
+import { distanceKm, donateMode, type ItemCounts, type ItemKind, type ItemSize, type LatLon } from "@repo/domain";
 import AppShell from "@/components/app/AppShell";
 import { Empty, Field, ItemIcon, ItemLine, Panel, Stepper, TextLink } from "@/components/app/ui";
 import { Button, Input, Select, Textarea } from "@/components/ui/Controls";
 import Toast from "@/components/ui/Toast";
 import { useHydrated } from "@/components/app/DemoProvider";
+import PinField from "@/components/places/PinField";
 import { itemKey, useDemo } from "@/lib/demo/store";
 import { PHONE } from "@/lib/demo/labels";
 import { useAction } from "@/lib/useAction";
+import { areaLabel, nearestArea } from "@/lib/where";
 import { itemWords, untilWords } from "@/lib/words";
 
 const ITEMS: [ItemKind, ItemSize][] = [["blanket", "adult"], ["blanket", "kids"], ["jacket", "adult"], ["jacket", "kids"]];
@@ -41,6 +43,8 @@ export default function Give({ orgId }: { orgId: string }) {
   const [needsPickup, setNeedsPickup] = useState(false);
   const [area, setArea] = useState("");
   const [areaError, setAreaError] = useState("");
+  const [pin, setPin] = useState<LatLon | null>(null);
+  const [pinning, setPinning] = useState(false);
   const [error, setError] = useState("");
   const [phoneError, setPhoneError] = useState("");
   const [sentId, setSentId] = useState<string | null>(null);
@@ -61,6 +65,13 @@ export default function Give({ orgId }: { orgId: string }) {
   const total = Object.values(items).reduce((t, n) => t + (n ?? 0), 0);
   const needs = org.needs.filter((n) => n.open > 0);
 
+  // A pin alone is enough: it names the area if the donor hasn't typed one.
+  const placePin = (at: LatLon) => {
+    setPin(at);
+    const near = nearestArea(at);
+    if (!area.trim() && distanceKm(at, near) <= 12) setArea(areaLabel(near));
+  };
+
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!PHONE.test(phone.trim())) return setPhoneError("Enter a phone number the place can call, like +91 98100 12345.");
@@ -68,7 +79,7 @@ export default function Give({ orgId }: { orgId: string }) {
     if (needsPickup && area.trim().length < 3) return setAreaError("Tell the driver your area or a landmark.");
     setAreaError("");
     void run(async () => {
-      const offer = await createOffer({ orgId, items, dropOffBy: when, phone: phone.trim(), note: note.trim() || undefined, pickupArea: needsPickup ? area.trim() : undefined });
+      const offer = await createOffer({ orgId, items, dropOffBy: when, phone: phone.trim(), note: note.trim() || undefined, pickupArea: needsPickup ? area.trim() : undefined, pickupPin: needsPickup && pin ? pin : undefined });
       setSentId(offer.id);
       hushSnow(`You offered ${total} ${total === 1 ? "item" : "items"} to ${org.name}. Someone sleeps warmer tonight.`);
     });
@@ -160,6 +171,14 @@ export default function Give({ orgId }: { orgId: string }) {
                 <Field label="Pickup area" htmlFor="area" hint="Area and a landmark. Your full address goes in the chat, only to the driver who takes it." error={areaError}>
                   <Input id="area" value={area} onChange={(e) => setArea(e.target.value)} placeholder="Lajpat Nagar 2, near the metro gate" aria-invalid={Boolean(areaError)} />
                 </Field>
+                {pinning ? (
+                  <div className="mt-4">
+                    <PinField pin={pin} onChange={placePin} label="Your pickup spot (optional)" hint="Only the place and the driver who takes this pickup see the exact pin." />
+                    <button type="button" onClick={() => { setPin(null); setPinning(false); }} className="mt-1 min-h-11 text-sm font-medium text-ink-muted underline decoration-line underline-offset-4 hover:text-ink">Remove pin</button>
+                  </div>
+                ) : (
+                  <Button type="button" variant="secondary" className="mt-3" onClick={() => setPinning(true)}>Pin it on the map</Button>
+                )}
               </div>
             )}
           </div>

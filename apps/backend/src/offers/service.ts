@@ -24,10 +24,13 @@ export interface OfferInput {
   phone: string;
   note?: string;
   pickupArea?: string;
+  /** The donor's exact spot, if they pinned it. Only kept with a pickup area. */
+  pickupPin?: { lat: number; lon: number };
 }
 
 interface Pickup {
   area: string;
+  at?: { lat: number; lon: number };
   driverId?: string;
   driverName?: string;
   collectedAt?: string;
@@ -54,14 +57,17 @@ export interface OfferItem {
 
 export type OfferView = Omit<OfferItem, "donorPhone" | "orgPhone"> & { donorPhone?: string; orgPhone?: string };
 
-/** Keeps each side's phone hidden from the other until the domain says it may be shown. */
+/** Keeps each side's phone, and the donor's exact pin, hidden until the domain says they may be shown. */
 export function toView(offer: OfferItem, actor: Actor): OfferView {
   const { donorPhone, orgPhone, ...rest } = offer;
   const viewer = asViewer(actor);
   const isDonor = viewer.role === "donor" && viewer.id === offer.donorId;
   const showsContact = canSeeOfferContact(offer, viewer);
+  const pickup = rest.pickup && { ...rest.pickup };
+  if (!isDonor && !showsContact) delete pickup?.at;
   return {
     ...rest,
+    ...(pickup ? { pickup } : {}),
     ...(isDonor || showsContact ? { donorPhone } : {}),
     ...(showsContact ? { orgPhone } : {}),
   };
@@ -97,7 +103,7 @@ export async function createOffer(actor: Actor, input: OfferInput): Promise<Offe
     ...(input.note ? { note: input.note } : {}),
     status: "OFFERED",
     history: [{ at: now, status: "OFFERED" }],
-    ...(input.pickupArea ? { pickup: { area: input.pickupArea } } : {}),
+    ...(input.pickupArea ? { pickup: { area: input.pickupArea, ...(input.pickupPin ? { at: input.pickupPin } : {}) } } : {}),
     createdAt: now,
   };
   await doc().send(
@@ -187,12 +193,6 @@ function stockRaises(offer: OfferItem, now: string) {
   });
 }
 
-async function writeMove(offer: OfferItem, action: OfferAction, to: OfferStatus, reason?: string) {
-  const now = new Date().toISOString();
-  const update = moveUpdate(offer, to, reason, now);
-  if (action === "receive") await transact([{ Update: update }, ...stockRaises(offer, now)]);
-  else await doc().send(new UpdateCommand(update));
-}
 /**
  * Items given straight to a shelter come off what it still asks for. Only the
  * unclaimed part counts, so runs already on their way are left alone.
@@ -245,6 +245,10 @@ async function receive(offer: OfferItem, to: OfferStatus) {
   throw new AppError(409, "BUSY", "Too many updates at once. Try again.");
 }
 
+async function writeMove(offer: OfferItem, action: OfferAction, to: OfferStatus, reason?: string) {
+  if (action === "receive") return receive(offer, to);
+  await doc().send(new UpdateCommand(moveUpdate(offer, to, reason, new Date().toISOString())));
+}
 
 const isLostRace = (error: unknown) =>
   error instanceof TxCancelled || (error as { name?: string }).name === "ConditionalCheckFailedException";

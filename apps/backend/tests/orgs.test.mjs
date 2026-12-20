@@ -188,6 +188,22 @@ describe("review", () => {
     assert.deepEqual([o.needs[0].open, o.needs[0].total, o.stock], [5, 9, []]);
   });
 
+  it("a donor's pickup pin reaches only the place and the driver who takes it", async () => {
+    const offers = await import("../src/offers/service.ts");
+    const l = listing();
+    await orgs.signup(orgUser(l.id), { ...l, ...contact });
+    await orgs.approve(coordinator, l.id);
+    const pickupPin = { lat: 28.57, lon: 77.24 };
+    const offer = await offers.createOffer(donor, { orgId: l.id, items: { "blanket:adult": 1 }, dropOffBy: later(), phone: contact.phone, pickupArea: "Lajpat Nagar", pickupPin });
+    assert.deepEqual(offer.pickup.at, pickupPin);
+    assert.equal((await offers.placeOffers(orgUser(l.id), l.id))[0].pickup.at, undefined);
+    await offers.moveOffer(orgUser(l.id), offer.id, "accept");
+    const open = (await offers.openPickups()).find((p) => p.id === offer.id);
+    assert.deepEqual(open.pickup, { area: "Lajpat Nagar" });
+    const driver = { id: "driver-1", name: "Driver", role: "volunteer" };
+    assert.deepEqual((await offers.takePickup(driver, offer.id)).pickup.at, pickupPin);
+  });
+
   it("two coordinators approving and rejecting at once change it only once", async () => {
     const l = listing();
     await orgs.signup(orgUser(l.id), { ...l, ...contact });

@@ -5,8 +5,16 @@ import { Button } from "@/components/ui/Controls";
 import AreaSearch from "./AreaSearch";
 import PinMap from "./PinMap";
 
-/** Where the gate is: by GPS, by area, or by tapping the map. */
-export default function PinField({ pin, onChange, error }: { pin: LatLon | null; onChange: (to: LatLon) => void; error?: string }) {
+interface Props {
+  pin: LatLon | null;
+  onChange: (to: LatLon) => void;
+  error?: string;
+  label?: string;
+  hint?: string;
+}
+
+/** A spot on the map, set by GPS, by area, or by tapping. Defaults to a place's gate. */
+export default function PinField({ pin, onChange, error, label = "Pin on the map", hint = "Put it at the gate. Drivers navigate to this spot." }: Props) {
   const [locating, setLocating] = useState(false);
   const [problem, setProblem] = useState("");
   const locate = () => {
@@ -20,8 +28,8 @@ export default function PinField({ pin, onChange, error }: { pin: LatLon | null;
   };
   return (
     <fieldset>
-      <legend className="text-sm font-medium text-ink">Pin on the map</legend>
-      <p className="mt-1 text-sm text-ink-muted">Put it at the gate. Drivers navigate to this spot.</p>
+      <legend className="text-sm font-medium text-ink">{label}</legend>
+      <p className="mt-1 text-sm text-ink-muted">{hint}</p>
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <Button type="button" variant="secondary" onClick={locate} disabled={locating}>{locating ? "Finding you…" : "Use my current location"}</Button>
         <AreaSearch onPick={(a) => onChange({ lat: a.lat, lon: a.lon })} />

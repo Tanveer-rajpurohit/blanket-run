@@ -56,7 +56,7 @@ function PickupCard({ offer, canTake, onError }: { offer: Offer; canTake: boolea
       {isMine && org && offer.status === "ACCEPTED" && (
         <a href={offer.pickup!.collectedAt
             ? `https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=${org.lat},${org.lon}`
-            : `https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=${encodeURIComponent(`${offer.pickup!.area}, ${org.city}`)}`}
+            : `https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=${offer.pickup!.at ? `${offer.pickup!.at.lat},${offer.pickup!.at.lon}` : encodeURIComponent(`${offer.pickup!.area}, ${org.city}`)}`}
           target="_blank" rel="noreferrer"
           className="mt-4 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-ice-soft bg-white px-4 font-medium text-ice hover:border-ice hover:bg-ice-tint active:scale-[0.98] sm:w-auto">
           <MapPinIcon />

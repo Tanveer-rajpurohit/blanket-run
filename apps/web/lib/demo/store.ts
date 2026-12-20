@@ -61,7 +61,7 @@ export interface Offer {
   status: OfferStatus;
   history: { at: string; status: OfferStatus }[];
   /** Set when the donor can't bring the items and asks for a driver. */
-  pickup?: { area: string; driverId?: string; driverName?: string; collectedAt?: string };
+  pickup?: { area: string; at?: { lat: number; lon: number }; driverId?: string; driverName?: string; collectedAt?: string };
   declineReason?: string;
 }
 
@@ -111,7 +111,7 @@ export interface DemoState {
   signIn: (s: Session) => void;
   signOut: () => void;
   reset: () => void;
-  createOffer: (input: { orgId: string; items: ItemCounts; dropOffBy: string; note?: string; phone: string; pickupArea?: string }) => Promise<Offer>;
+  createOffer: (input: { orgId: string; items: ItemCounts; dropOffBy: string; note?: string; phone: string; pickupArea?: string; pickupPin?: { lat: number; lon: number } }) => Promise<Offer>;
   moveOffer: (offerId: string, action: OfferAction, reason?: string) => Promise<void>;
   closeNeed: (orgId: string, needId: string) => Promise<void>;
   signupOrg: (input: Omit<DemoOrg, "status" | "source" | "stock" | "needs" | "submittedAt">) => Promise<DemoOrg>;
@@ -219,7 +219,7 @@ function mockStore(set: Update, get: () => DemoState): DemoState {
     signOut: () => set({ session: null }),
     reset: () => set({ ...seedState() }),
 
-    createOffer: async ({ orgId, items, dropOffBy, note, phone, pickupArea }) => {
+    createOffer: async ({ orgId, items, dropOffBy, note, phone, pickupArea, pickupPin }) => {
       const session = get().session;
       const org = orgOr404(orgId);
       assertCanOffer(org, viewerOf(session));
@@ -236,7 +236,7 @@ function mockStore(set: Update, get: () => DemoState): DemoState {
         note,
         status: "OFFERED",
         history: [{ at: now(), status: "OFFERED" }],
-        ...(pickupArea ? { pickup: { area: pickupArea } } : {}),
+        ...(pickupArea ? { pickup: { area: pickupArea, ...(pickupPin ? { at: pickupPin } : {}) } } : {}),
       };
       set({ offers: [offer, ...get().offers] });
       return offer;
@@ -246,7 +246,7 @@ function mockStore(set: Update, get: () => DemoState): DemoState {
       const offer = get().offers.find((o) => o.id === offerId) ?? fail("NOT_FOUND", "Offer not found.");
       const to = nextOfferStatus(offer, action, viewerOf(get().session));
       set({ offers: get().offers.map((o) => (o.id === offerId ? { ...o, status: to, history: [...o.history, { at: now(), status: to }], ...(reason ? { declineReason: reason } : {}) } : o)) });
-      // Received items join the place's stock, so they can go out on runs.
+      // Received items join a drop point's stock, so they can go out on runs. A shelter uses them, so its needs shrink.
       if (to === "RECEIVED")
         for (const [key, qty] of Object.entries(offer.items)) {
           const [kind, size] = key.split(":") as [ItemKind, ItemSize];
