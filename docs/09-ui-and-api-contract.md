@@ -57,7 +57,7 @@ The list is the main way in; the map is optional and reads the same data.
 Both use `GET /atlas` through one TanStack Query key (`["atlas"]`), so they never disagree.
 
 Shared pieces: `components/app/AppShell.tsx` (header, nav, role gate, snowfall),
-`components/art/Art.tsx` (place and item illustrations, drawn in code and seeded by id),
+`components/art/Art.tsx` (item and role photos; place photos live in `components/places/PlacePicture.tsx`),
 `components/places/FilterPanel.tsx` (filter drawer), `lib/places.ts` (filter, sort, card wording),
 `components/app/ui.tsx` (item icons, stepper, status chip, panels),
 `components/app/Thread.tsx` (any chat thread), `components/app/OfferChat.tsx` (donor, place and driver on one offer),
@@ -165,6 +165,7 @@ Local runs use OpenFreeMap (no key). Production sets
 | Figtree, Livvic, Geist Mono | SIL Open Font License 1.1 |
 | Login photos in `public/images/auth/` (lamps in snow, mug and knit cap, knitted winter wear, blanket on chair, warming hands, tea on blanket) | CC0 1.0, rawpixel public-domain collection, found through Openverse |
 | Place photos in `public/images/places/` (Pexels photo ids 18667509, 15828296, 38936032, 13924516, 12440893, 23232407, 6995179, 35285968, 14641420, 34955548) | Pexels License |
+| Jacket photos in `public/images/items/` (Pexels photo ids 16170, 35675691) | Pexels License |
 | MapLibre GL JS | BSD-3-Clause |
 | OpenFreeMap tiles, OpenMapTiles schema | © OpenMapTiles, data © OpenStreetMap contributors (ODbL) |
 | GSAP (landing story scroll) | GSAP Standard License, free for commercial use |

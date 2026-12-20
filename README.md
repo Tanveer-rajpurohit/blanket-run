@@ -84,7 +84,7 @@ Not built yet: hosting the web app on AWS, live board updates over WebSocket, an
 
 ## AI coding tools disclosure
 
-- Claude Code (Anthropic): planning docs, implementation help, unit, API and browser tests, the web UI (screens, code-drawn illustrations, the landing page scroll animation and its words, the WebGL snowfall), picking CC0 and Pexels photos, and a usability review of every screen run as a Claude subagent playing a product manager, whose findings shaped the shelter and driver screens. _Keep this list updated._
+- Claude Code (Anthropic): planning docs, implementation help, unit, API and browser tests, the web UI (screens, the landing page's code-drawn scene, its scroll animation and words, the WebGL snowfall), picking CC0 and Pexels photos, and a usability review of every screen run as a Claude subagent playing a product manager, whose findings shaped the shelter and driver screens. _Keep this list updated._
 
 ## Team
 
