@@ -142,4 +142,6 @@ pnpm test:e2e                           # 9 flows, each at phone and desktop siz
 
 ## Team
 
-_TBD_
+- Tanveer Singh
+- Guru Vyra
+- Upasana Singh
