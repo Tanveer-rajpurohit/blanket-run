@@ -18,6 +18,7 @@ Built for **Winter Hacks 2026** (WeMakeDevs x AWS Builder Center), Dec 17-20, 20
 | [docs/06-demo-and-submission.md](docs/06-demo-and-submission.md) | Video script, writeup outline, checklist |
 | [docs/07-build-plan.md](docs/07-build-plan.md) | Stages, split, risks |
 | [docs/08-backend.md](docs/08-backend.md) | Backend layout, API, local DB, deploy |
+| [docs/11-aws-costs.md](docs/11-aws-costs.md) | What each AWS service costs for the judging week, and how it stays near zero |
 
 ## Run it
 
