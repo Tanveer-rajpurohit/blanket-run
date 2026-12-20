@@ -6,7 +6,7 @@ import AppShell from "@/components/app/AppShell";
 import { Skeleton } from "@/components/app/ui";
 import { Button } from "@/components/ui/Controls";
 import { fetchAtlas } from "@/lib/atlas";
-import { openNeeds } from "@/lib/places";
+import { openNeeds, typeOf } from "@/lib/places";
 import { useWhere } from "@/lib/where";
 import { itemWords } from "@/lib/words";
 import { NearYouBar } from "./NearYou";
@@ -21,6 +21,12 @@ export default function GiveWhere() {
   const open = useMemo(() => orgs.filter((o) => donateMode(o) === "request"), [orgs]);
   const kmTo = (o: (typeof open)[number]) => (where ? distanceKm(where, o) : undefined);
   const list = open.filter((o) => radiusKm === null || (kmTo(o) ?? 0) <= radiusKm).sort((a, b) => (kmTo(a) ?? 0) - (kmTo(b) ?? 0));
+
+  // A place that is both sleeps people, so it is listed with the shelters.
+  const groups = [
+    { type: "shelter", title: "Night shelters", note: "Your items go straight to the people sleeping there." },
+    { type: "point", title: "Drop points", note: "They hold your items until a driver takes them to a shelter." },
+  ].map((g) => ({ ...g, places: list.filter((o) => typeOf(o) === g.type) })).filter((g) => g.places.length > 0);
 
   const short = new Map<string, number>();
   for (const n of orgs.flatMap(openNeeds)) short.set(`${n.kind}:${n.size}`, (short.get(`${n.kind}:${n.size}`) ?? 0) + n.open);
@@ -42,9 +48,17 @@ export default function GiveWhere() {
           {radiusKm !== null && <Button variant="secondary" className="mt-4" onClick={() => setRadius(null)}>Show every place</Button>}
         </div>
       ) : (
-        <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {list.map((o, i) => <li key={o.id} className="flex"><PlaceCard org={o} km={kmTo(o)} href={`/give/${o.id}`} eager={i < 4} /></li>)}
-        </ul>
+        <div className="space-y-12">
+          {groups.map((g, at) => (
+            <section key={g.type} aria-labelledby={`give-${g.type}`}>
+              <h2 id={`give-${g.type}`} className="text-2xl font-medium text-ink">{g.title}</h2>
+              <p className="mt-1 mb-5 text-ink-muted">{g.note}</p>
+              <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                {g.places.map((o, i) => <li key={o.id} className="flex"><PlaceCard org={o} km={kmTo(o)} href={`/give/${o.id}`} eager={at === 0 && i < 4} /></li>)}
+              </ul>
+            </section>
+          ))}
+        </div>
       )}
     </AppShell>
   );
