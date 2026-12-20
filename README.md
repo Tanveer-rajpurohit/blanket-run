@@ -4,23 +4,64 @@ A live volunteer board that gets every donated blanket and jacket to the shelter
 
 Built for **Winter Hacks 2026** (WeMakeDevs x AWS Builder Center), Dec 17-20, 2026.
 
-> Status: live on AWS. Web app on Amplify, API on API Gateway and Lambda, data in DynamoDB, sign-in with Cognito. See [docs/03-aws-architecture.md](docs/03-aws-architecture.md).
+**Live: https://main.d2de9amcr7fd7b.amplifyapp.com**
 
-## Live demo
+## The problem
 
-**https://main.d2de9amcr7fd7b.amplifyapp.com**
+Every winter people in Delhi give blankets and jackets, and night shelters run short of them. The two rarely meet at the right time. Donations pile up at a community hall while a shelter across the river runs out. When volunteers coordinate on WhatsApp, two of them often drive to the same pile, or a shelter gets twice what it asked for while the next one gets nothing.
 
-On the login page, pick the role first, then sign in. The passwords for these accounts are in the hackathon submission, not in this public repo.
+## What Blanket Run does
 
-| Role | Email | Sees |
-|---|---|---|
-| Blanket Run team | `team@blanketrun.test` | places waiting for review, every delivery |
-| Shelter | `seva@blanketrun.test` | Seva Night Shelter: needs, door code, offers |
-| Shelter | `rain-basera@blanketrun.test` | Rain Basera |
-| Drop point | `hauz-khas@blanketrun.test` | Hauz Khas Donation Hub, with stock |
-| Drop point | `lajpat-nagar@blanketrun.test` | Lajpat Nagar Community Hall, with stock |
+One shared map of the city tonight: which shelters are short and of what, and which drop points hold stock.
 
-Donors and drivers create their own account on the register page (any email, a password of 8 or more characters). The places, stock and needs are demo data at real Delhi NCR localities; the names are illustrative.
+| Who | What they do |
+|---|---|
+| **Donor** | Finds a drop point or shelter near them, tells it what they have, and drops it off once the place says yes. |
+| **Shelter** | Posts what it needs tonight ("20 adult blankets by 9 pm"), answers offers, and confirms each delivery with a door code. |
+| **Drop point** | Keeps its stock count, accepts donations, and hands bundles to drivers. |
+| **Driver** | Takes a delivery from a drop point to a shelter, picks it up, and closes it with the shelter's door code. |
+| **Blanket Run team** | Checks every new place before donors can send it anything, and talks to its owner in the place's chat. |
+
+## The hard part: no double claims
+
+Two drivers can tap the same delivery in the same second. Only one may win, and the stock at the drop point and the open need at the shelter must change together, never one without the other.
+
+Blanket Run does it in one DynamoDB `TransactWriteItems` call: lower the stock, lower the open need and create the claim, each with a condition that the numbers are still there. If anything moved, the whole write fails and the second driver is told it was taken. A claim not picked up within 45 minutes goes back on the map by itself. `pnpm --filter backend prove-atomic` fires 20 claims at once and checks that nothing is ever oversold.
+
+## How it runs on AWS
+
+Everything runs on managed AWS services in Mumbai (`ap-south-1`). There are no servers to look after, and each service bills only when used.
+
+```
+Browser ── Amplify Hosting (Next.js)
+   │
+   ├── Cognito (sign-in, roles, team group)
+   │
+   └── API Gateway (HTTP API, checks the Cognito token)
+          │
+          └── Lambda (one router for every endpoint)
+                 ├── DynamoDB (all data; the atomic claim)
+                 └── S3 (place photos, private, signed links)
+
+EventBridge, every minute ── Lambda sweeper ── frees claims whose 45 minutes ran out
+```
+
+| Service | Its job here |
+|---|---|
+| **Amplify Hosting** | Builds and serves the web app, and rebuilds it on every push to `main`. |
+| **Cognito** | Accounts and sign-in. A sign-up check (Lambda) lets people pick donor, driver or place, never team. Team accounts are added by hand to a `coordinator` group. |
+| **API Gateway** | The front door for `/api`. Anything that changes data needs a valid Cognito token; the map and boards are public reads. |
+| **Lambda** | The API (the same code runs locally), the lease sweeper and the sign-up check. |
+| **DynamoDB** | One table with four indexes, on-demand billing, point-in-time backup and Streams. Conditional writes keep counts from ever going below zero. |
+| **S3** | Place photos in a private bucket. Browsers upload and view through short-lived signed links. |
+| **EventBridge** | Runs the sweeper every minute. |
+| **CloudWatch Logs, IAM, CloudFormation** | Logs kept for a week, one least-privilege role per function, and the whole backend as code with AWS CDK (`infra/`). |
+
+Live updates over WebSocket and email alerts are planned but not built; the map refreshes every 15 seconds. More detail in [docs/03-aws-architecture.md](docs/03-aws-architecture.md), and the cost for a week of judging (about $1 to $3) in [docs/11-aws-costs.md](docs/11-aws-costs.md).
+
+## Try it
+
+Open the live link, choose a role on the login page, and sign up with any email and a password of 8 or more characters. Donors and drivers can start right away. A new shelter or drop point pins itself on the map, adds a photo, and waits for the team to verify it. The places, stock and needs on the map are demo data at real Delhi NCR localities; their names are illustrative.
 
 ## Docs
 
@@ -92,21 +133,6 @@ pnpm test:e2e                           # 9 flows, each at phone and desktop siz
 - `packages/*-config`: shared TypeScript, ESLint, Tailwind config
 - `infra`: AWS CDK (DynamoDB + Streams, S3 photo bucket, Cognito user pool, HTTP API + JWT authorizer + Lambda + lease sweeper)
 - `docs`: planning docs
-
-## AWS stack
-
-Live in ap-south-1 (Mumbai), deployed from `infra/` with AWS CDK, plus Amplify Hosting for the web app:
-
-- **Amplify Hosting**: the Next.js app, rebuilt on every push to `main`
-- **Cognito**: user pool, app client, `coordinator` group, PreSignUp Lambda
-- **API Gateway** HTTP API with a Cognito JWT authorizer
-- **Lambda**: the API, a lease sweeper, the sign-up check
-- **DynamoDB**: single table, four GSIs, TTL, Streams, point-in-time backup; the atomic claim
-- **S3**: private place-photo bucket, presigned uploads
-- **EventBridge**: runs the sweeper every minute
-- **CloudWatch Logs**, **IAM** (one role per function), **CloudFormation** (via CDK)
-
-Not built: live updates over WebSocket and notifications. What each service does: [docs/03-aws-architecture.md](docs/03-aws-architecture.md). Cost: [docs/11-aws-costs.md](docs/11-aws-costs.md).
 
 ## AI coding tools disclosure
 
