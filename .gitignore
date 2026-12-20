@@ -25,3 +25,6 @@ test-results/
 cdk.out/
 .aws-sam/
 apps/web/next-env.d.ts
+
+# Deploy outputs (account-specific ids)
+infra/cdk-outputs.json

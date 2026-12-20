@@ -11,8 +11,9 @@ const demoContact = { contactName: "Demo contact", phone: "+91 90000 00000", not
 /**
  * Seeds the demo organisations. Places the board seed already created keep
  * their stock and needs; new verified places get theirs here.
+ * `ownerFor` names each place's account: a made-up id locally, a real Cognito user id on AWS.
  */
-export async function seedOrgs() {
+export async function seedOrgs(ownerFor: (placeId: string) => string = (placeId) => `owner-${placeId}`) {
   for (const o of demoOrgs) {
     const { id, name, city, district, address, lat, lon, takesDonations, housesPeople, stock, needs, status, source } = o;
     const listing = { id, name, city, district, address, lat, lon, takesDonations, housesPeople };
@@ -20,7 +21,7 @@ export async function seedOrgs() {
       await addListing(admin, listing);
       continue;
     }
-    await signup({ id: `owner-${o.id}`, name: o.name, role: "org", placeId: o.id }, { ...listing, ...demoContact });
+    await signup({ id: ownerFor(o.id), name: o.name, role: "org", placeId: o.id }, { ...listing, ...demoContact });
     if (status !== "VERIFIED") continue;
     const isNew = await createPlace(admin, { type: o.housesPeople ? "SHELTER" : "POINT", id: o.id, name: o.name, area: o.district, lat: o.lat, lon: o.lon })
       .then(() => true)

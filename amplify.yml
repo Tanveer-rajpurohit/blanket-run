@@ -1,0 +1,23 @@
+version: 1
+applications:
+  - appRoot: apps/web
+    frontend:
+      # Install and build from the repo root: the web app needs the workspace packages.
+      buildPath: /
+      phases:
+        preBuild:
+          commands:
+            - nvm install 24 && nvm use 24
+            - corepack enable && corepack prepare pnpm@12.6.0 --activate
+            # Amplify's Next.js runtime needs a hoisted node_modules; set here so local installs keep pnpm's default.
+            - pnpm install --frozen-lockfile --config.node-linker=hoisted
+        build:
+          commands:
+            - pnpm --filter web build
+      artifacts:
+        baseDirectory: apps/web/.next
+        files:
+          - "**/*"
+      cache:
+        paths:
+          - node_modules/**/*

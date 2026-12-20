@@ -21,6 +21,7 @@
     "CONCURRENCY",
     "HOST",
     "SEED_ON_START",
+    "OWNERS",
     "DYNAMODB_TEST_ENDPOINT",
     "PHOTO_BUCKET",
     "S3_ENDPOINT",
