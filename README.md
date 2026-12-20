@@ -32,19 +32,7 @@ Blanket Run does it in one DynamoDB `TransactWriteItems` call: lower the stock, 
 
 Everything runs on managed AWS services in Mumbai (`ap-south-1`). There are no servers to look after, and each service bills only when used.
 
-```
-Browser ── Amplify Hosting (Next.js)
-   │
-   ├── Cognito (sign-in, roles, team group)
-   │
-   └── API Gateway (HTTP API, checks the Cognito token)
-          │
-          └── Lambda (one router for every endpoint)
-                 ├── DynamoDB (all data; the atomic claim)
-                 └── S3 (place photos, private, signed links)
-
-EventBridge, every minute ── Lambda sweeper ── frees claims whose 45 minutes ran out
-```
+![Blanket Run architecture on AWS](docs/demo-slides/2-architecture.png)
 
 | Service | Its job here |
 |---|---|
@@ -58,6 +46,18 @@ EventBridge, every minute ── Lambda sweeper ── frees claims whose 45 min
 | **CloudWatch Logs, IAM, CloudFormation** | Logs kept for a week, one least-privilege role per function, and the whole backend as code with AWS CDK (`infra/`). |
 
 Live updates over WebSocket and email alerts are planned but not built; the map refreshes every 15 seconds. More detail in [docs/03-aws-architecture.md](docs/03-aws-architecture.md), and the cost for a week of judging (about $1 to $3) in [docs/11-aws-costs.md](docs/11-aws-costs.md).
+
+## Tech stack
+
+| Layer | What we use |
+|---|---|
+| Web | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 4, MapLibre GL, TanStack Query |
+| API | TypeScript on Node 24 in AWS Lambda, zod for input checks |
+| Data | DynamoDB, one table, conditional transactions for claims |
+| Auth | Amazon Cognito, JWT checked by API Gateway |
+| Infra | AWS CDK (CloudFormation), Amplify Hosting |
+| Tests | node:test (rules, API, services), Playwright (browser), GitHub Actions |
+| Tooling | pnpm workspaces, Turborepo |
 
 ## Try it
 
