@@ -3,12 +3,14 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useRef } from "react";
 import type { Map as MapLibreMap, Marker } from "maplibre-gl";
 import type { LatLon } from "@repo/domain";
-import { frostify, ice, mapStyleUrl } from "@/lib/frost-style";
+import { preconnect } from "react-dom";
+import { frostify, ice, mapOrigin, mapStyleUrl } from "@/lib/frost-style";
 
 const DELHI: LatLon = { lat: 28.6139, lon: 77.209 };
 
 /** A small map with one pin. With `onMove`, a tap or a drag moves it; without, it only shows it. */
 export default function PinMap({ pin, onMove, label }: { pin: LatLon | null; onMove?: (to: LatLon) => void; label: string }) {
+  preconnect(mapOrigin(), { crossOrigin: "anonymous" });
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibreMap | null>(null);
   const marker = useRef<Marker | null>(null);

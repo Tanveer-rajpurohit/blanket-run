@@ -7,6 +7,8 @@ import type { Map as MapLibreMap, StyleSpecification } from "maplibre-gl";
  * Either way frostify() repaints it into the winter palette.
  */
 export const mapStyleUrl = () => process.env.NEXT_PUBLIC_MAP_STYLE_URL || "https://tiles.openfreemap.org/styles/positron";
+/** The map server, so pages can open the connection before the map code asks for anything. */
+export const mapOrigin = () => new URL(mapStyleUrl()).origin;
 
 /** Map paint cannot read CSS variables, so these mirror DESIGN.md tokens. */
 export const ice = {
@@ -25,7 +27,7 @@ export const ice = {
   motorway: "#ffffff",
   motorwayCasing: "#8fb2c6",
   rail: "#a9bac5",
-  boundary: "#7d8e99",
+  boundary: "#b4c5d0",
   ink: "#14212b",
   inkMuted: "#4a5a66",
   inkFaint: "#7d8e99",
@@ -69,15 +71,30 @@ export const groundStyle = (): StyleSpecification => ({
 });
 
 /** The street style. The map server sometimes leaves a request hanging, so each try is cut short and repeated. */
-export async function fetchStreets(tries = 3): Promise<StyleSpecification> {
+async function downloadStreets(tries = 3): Promise<StyleSpecification> {
   try {
     const res = await fetch(mapStyleUrl(), { signal: AbortSignal.timeout(5000) });
     if (!res.ok) throw new Error(`Map style: ${res.status}`);
     return (await res.json()) as StyleSpecification;
   } catch (e) {
     if (tries <= 1) throw e;
-    return fetchStreets(tries - 1);
+    return downloadStreets(tries - 1);
   }
+}
+
+let streets: Promise<StyleSpecification> | null = null;
+
+/**
+ * Starts the street style download once per visit and shares it, so it runs alongside the map code
+ * instead of after it. A failure is forgotten, so the next call tries again.
+ * Each caller gets its own copy: MapLibre keeps the object it is given.
+ */
+export function fetchStreets(): Promise<StyleSpecification> {
+  streets ??= downloadStreets().catch((e: unknown) => {
+    streets = null;
+    throw e;
+  });
+  return streets.then((style) => structuredClone(style));
 }
 
 type Paint = Record<string, unknown>;
@@ -121,6 +138,9 @@ function paintFor(type: string, id: string): Paint | null {
   return null;
 }
 
+/** Zoom where small area names (suburbs, villages) start to show. */
+const MINOR_LABEL_ZOOM = 12.5;
+
 /** Repaints whatever base style loaded into the frozen-city palette. */
 export function frostify(map: MapLibreMap) {
   if (!map.hasImage("frost-ice")) map.addImage("frost-ice", iceTile(), { pixelRatio: 2 });
@@ -130,6 +150,9 @@ export function frostify(map: MapLibreMap) {
       map.setLayoutProperty(layer.id, "visibility", "none");
       continue;
     }
+    // Small area names crowd the city view; they appear once someone zooms into a district.
+    if (layer.type === "symbol" && /other|village|suburb|neighbourhood|hamlet|quarter/.test(layer.id.toLowerCase()))
+      map.setLayerZoomRange(layer.id, Math.max(layer.minzoom ?? 0, MINOR_LABEL_ZOOM), layer.maxzoom ?? 24);
     const paint = paintFor(layer.type, layer.id.toLowerCase());
     if (!paint) continue;
     // paintFor only returns properties valid for the layer's type, so these always apply.

@@ -3,7 +3,8 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useRef, useState } from "react";
 import type { GeoJSONSource, Map as MapLibreMap, Marker } from "maplibre-gl";
 import type { LatLon, ZoomLevel } from "@repo/domain";
-import { fetchStreets, frostify, groundStyle, ice } from "@/lib/frost-style";
+import { preconnect } from "react-dom";
+import { fetchStreets, frostify, groundStyle, ice, mapOrigin } from "@/lib/frost-style";
 import { paintMark, type IceMark } from "./marks";
 
 /** Map zoom where the view changes from cities, to districts, to single places. */
@@ -39,6 +40,8 @@ interface Props {
 }
 
 const DELHI: [number, number] = [77.209, 28.6139];
+/** How long the map waits for the streets before it shows the pins on bare ground. */
+const STREETS_WAIT_MS = 1500;
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** A circle on the ground, as a ring of points. */
@@ -71,6 +74,7 @@ const line = (coords: [number, number][]) => ({
 });
 
 export default function IceMap({ marks, warmth, selectedPlaceId, route, you, reachKm, command, padding, onCamera, onActivate, onError }: Props) {
+  preconnect(mapOrigin(), { crossOrigin: "anonymous" });
   const box = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const markerLib = useRef<typeof import("maplibre-gl") | null>(null);
@@ -97,12 +101,17 @@ export default function IceMap({ marks, warmth, selectedPlaceId, route, you, rea
   useEffect(() => {
     let cancelled = false;
     let map: MapLibreMap | null = null;
-    import("maplibre-gl").then((lib) => {
+    // The streets download alongside the map code. If they arrive in time, the map loads one style instead of two.
+    const streetsInTime = Promise.race([
+      fetchStreets().catch(() => null),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), STREETS_WAIT_MS)),
+    ]);
+    Promise.all([import("maplibre-gl"), streetsInTime]).then(([lib, streets]) => {
       if (cancelled || !box.current) return;
       markerLib.current = lib;
       map = new lib.Map({
         container: box.current,
-        style: groundStyle(),
+        style: streets ?? groundStyle(),
         center: DELHI,
         zoom: zoomForLevel.city,
         minZoom: 4,
@@ -163,7 +172,7 @@ export default function IceMap({ marks, warmth, selectedPlaceId, route, you, rea
         // A missing tile leaves a gap in the streets; the pins still stand.
         console.warn("Map:", e.error?.message);
       });
-      loadStreets.current();
+      if (!streets) loadStreets.current();
     }).catch(() => latest.current.onError());
     const store = markers.current;
     return () => {
