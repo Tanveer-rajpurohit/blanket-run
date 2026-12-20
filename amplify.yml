@@ -9,8 +9,10 @@ applications:
           commands:
             - nvm install 24 && nvm use 24
             - corepack enable && corepack prepare pnpm@12.6.0 --activate
-            # Amplify's Next.js runtime needs a hoisted node_modules; set here so local installs keep pnpm's default.
-            - pnpm install --frozen-lockfile --config.node-linker=hoisted
+            # Amplify's Next.js runtime needs a hoisted node_modules. Written to .npmrc in the build only,
+            # so pnpm's own reinstall before `run` keeps it and local installs keep pnpm's default.
+            - echo "node-linker=hoisted" >> .npmrc
+            - pnpm install --frozen-lockfile
         build:
           commands:
             - pnpm --filter web build
