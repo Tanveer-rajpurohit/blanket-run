@@ -11,7 +11,7 @@ applications:
             - corepack enable && corepack prepare pnpm@12.6.0 --activate
             # Amplify's Next.js runtime needs a hoisted node_modules. pnpm 12 reads this from
             # pnpm-workspace.yaml (not .npmrc); written in the build only, so local installs keep pnpm's default.
-            - printf '\nnodeLinker: hoisted\n' >> pnpm-workspace.yaml
+            - "printf '\\nnodeLinker: hoisted\\n' >> pnpm-workspace.yaml"
             - pnpm install --frozen-lockfile
         build:
           commands:
