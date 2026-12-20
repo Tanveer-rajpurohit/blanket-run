@@ -167,3 +167,9 @@ Local runs use OpenFreeMap (no key). Production sets
 | Place photos in `public/images/places/` (Pexels photo ids 18667509, 15828296, 38936032, 13924516, 12440893, 23232407, 6995179, 35285968, 14641420, 34955548) | Pexels License |
 | MapLibre GL JS | BSD-3-Clause |
 | OpenFreeMap tiles, OpenMapTiles schema | © OpenMapTiles, data © OpenStreetMap contributors (ODbL) |
+| GSAP (landing story scroll) | GSAP Standard License, free for commercial use |
+| Next.js, React, Tailwind CSS, TanStack Query, Zustand, Zod | MIT |
+| AWS SDK for JavaScript v3, AWS CDK | Apache-2.0 |
+| Playwright (browser tests) | Apache-2.0 |
+| Adobe S3Mock (local S3 in Docker) | Apache-2.0 |
+| DynamoDB Local (local DynamoDB in Docker) | Amazon DynamoDB Local license |

@@ -31,7 +31,7 @@ Red, green, refactor, slice by slice:
 | PR #1 (`feat/needs-runs-cognito`), merged | 5, 6, 7 · needs merge and close, shelter runs, Cognito | green |
 | `feat/live-api-and-photos` branch | 8, 9, 10, 11 · web on the live API, team accounts, pin and photo, browser tests | green |
 
-**API suite now: 121 pass, browser tests 8 of 8.** Not yet deployed, so a real Cognito token round trip is still to be checked by hand. Backend service tests 42/42, domain tests 60/60, `prove-atomic` passes, types and lint clean.
+**API suite now: 121 pass, browser tests 18 of 18 (9 flows at phone and desktop size).** Not yet deployed, so a real Cognito token round trip is still to be checked by hand. Backend service tests 42/42, domain tests 60/60, `prove-atomic` passes, types and lint clean.
 
 ## Run the tests
 

@@ -33,7 +33,7 @@ pnpm --filter infra synth      # CDK synth, no AWS account needed
 Backend (needs Java 21; DynamoDB Local is downloaded once into `.tools/dynamodb-local`, see `docs/08-backend.md`):
 
 ```sh
-pnpm --filter backend test            # 19 tests, starts its own DynamoDB Local
+pnpm --filter backend test            # service tests, starts its own DynamoDB Local
 pnpm --filter backend db:local        # terminal 1: DynamoDB Local on :8000 + table
 cp apps/backend/.env.example apps/backend/.env
 pnpm --filter backend seed            # demo points, shelters, needs
@@ -47,21 +47,24 @@ The whole product, web on the real API (needs Docker):
 docker compose up --build             # web :3001, API :3002, DynamoDB Local :8000, S3Mock :9090
 ```
 
-On this local setup any email and a password of 8+ characters logs in, as the role picked on the login page. These have data to show:
+On this local setup any email and a password of 8+ characters logs in, as the role picked on the login page. The part before the `@` is the account, so the same email always comes back to the same data. These have data to show:
 
 | Role | Email | Sees |
 |---|---|---|
 | Shelter or drop point | `owner-seva@example.org` | Seva Night Shelter's page |
+| Shelter or drop point | `owner-hauz-khas@example.org` | Hauz Khas Donation Hub, a drop point with stock |
 | Driver | `asha@example.org` | deliveries to take |
 | Donor | `meera@example.org` | places to give to |
 | Blanket Run team | `team@example.org` | places waiting for review |
+
+Any seeded place signs in as `owner-<place id>`, for example `owner-noida-62`. The API seeds only an empty table. If your DynamoDB volume already holds an older table, the place owners above won't exist: start on a fresh table with `TABLE_NAME=BlanketRunDemo docker compose up --build`.
 
 Browser tests start their own web app and API:
 
 ```sh
 docker compose up -d dynamodb s3
 pnpm exec playwright install chromium   # once
-pnpm test:e2e                           # four flows, at phone and desktop size
+pnpm test:e2e                           # 9 flows, each at phone and desktop size
 ```
 
 ## Layout
@@ -70,12 +73,14 @@ pnpm test:e2e                           # four flows, at phone and desktop size
 - `apps/backend`: DynamoDB service, HTTP router, local server, Lambda handlers, tests
 - `packages/domain`: shared types (needs, stock, claims)
 - `packages/*-config`: shared TypeScript, ESLint, Tailwind config
-- `infra`: AWS CDK (DynamoDB + Streams, S3 photo bucket, HTTP API + Lambda + lease sweeper)
+- `infra`: AWS CDK (DynamoDB + Streams, S3 photo bucket, Cognito user pool, HTTP API + JWT authorizer + Lambda + lease sweeper)
 - `docs`: planning docs
 
-## Planned stack
+## AWS stack
 
-Next.js on AWS Amplify, Cognito, API Gateway, Lambda, DynamoDB (+ Streams), S3, Bedrock, WebSocket API, SNS/SES, Step Functions, Amazon Location, CloudWatch, deployed with AWS CDK.
+Built in `infra/` with AWS CDK: Cognito (user pool, app client, `coordinator` group, PreSignUp Lambda), API Gateway HTTP API with a Cognito JWT authorizer, Lambda (API and a lease sweeper on EventBridge), DynamoDB (single table, four GSIs, Streams), S3 (private place-photo bucket, presigned uploads), CloudWatch logs.
+
+Not built yet: hosting the web app on AWS, live board updates over WebSocket, and notifications.
 
 ## AI coding tools disclosure
 
