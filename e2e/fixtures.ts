@@ -20,12 +20,12 @@ async function pickRole(page: Page, who: Who) {
     await page.locator("label").filter({ has: radio }).click();
     await expect(radio).toBeChecked({ timeout: 500 });
   }).toPass();
-  await page.getByRole("button", { name: "Continue" }).click();
 }
 
 export async function logIn(page: Page, who: Who, account: string) {
   await page.goto("/login");
   await pickRole(page, who);
+  await page.getByRole("button", { name: "Use email and password" }).click();
   await page.getByLabel("Email").fill(emailOf(account));
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Log in" }).click();
@@ -35,6 +35,7 @@ export async function logIn(page: Page, who: Who, account: string) {
 export async function register(page: Page, who: Who, account: string) {
   await page.goto("/register");
   await pickRole(page, who);
+  await page.getByRole("button", { name: "Continue" }).click();
   await page.getByLabel("Your name").fill("Asha Verma");
   await page.getByLabel("Email").fill(emailOf(account));
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);

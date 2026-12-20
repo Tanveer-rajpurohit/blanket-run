@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useId, useState, type FormEvent } from "react";
 import { RoleArt, type RoleArtKind } from "@/components/art/Art";
 import { isMockMode } from "@/lib/api";
-import { logIn, register } from "@/lib/auth";
+import { isDemoAuth, logIn, logInDemo, register } from "@/lib/auth";
 import { useDemo, type Role, type Session } from "@/lib/demo/store";
 import { useAction } from "@/lib/useAction";
 
@@ -16,6 +16,12 @@ const ROLES: { art: RoleArtKind; role: Role; title: string; body: string; home: 
 ];
 /** Team accounts are made by the team, never by signing up. */
 const SIGN_UP_ROLES = ROLES.filter((r) => r.role !== "coordinator");
+const DEMO_EMAIL: Record<Role, string> = {
+  donor: "meera@example.org",
+  volunteer: "asha@example.org",
+  org: "owner-seva@example.org",
+  coordinator: "team@example.org",
+};
 const SAMPLE_ORG = { id: "seva", name: "Seva Night Shelter" };
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -114,6 +120,18 @@ export function LoginForm({ next }: { next: string | null }) {
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
   const [failure, setFailure] = useState("");
   const { busy, run } = useAction(setFailure);
+  const demo = isDemoAuth() && !isMockMode();
+  const continueLogin = () => {
+    setFailure("");
+    if (!demo) {
+      setRole(picked);
+      return;
+    }
+    void run(async () => {
+      const session = await logInDemo(picked, DEMO_EMAIL[picked]);
+      finish(session, homeOf(session.role));
+    });
+  };
   const registerHref = next ? `/register?next=${encodeURIComponent(next)}` : "/register";
 
   if (!role)
@@ -121,9 +139,17 @@ export function LoginForm({ next }: { next: string | null }) {
       <div>
         <Heading title="Welcome back" subtitle="First, who are you today?" />
         <RolePicker roles={ROLES} value={picked} onChange={setPicked} />
-        <button type="button" onClick={() => setRole(picked)} className={`${submitClass} mt-5`}>Continue</button>
+        <button type="button" disabled={busy} onClick={continueLogin} className={`${submitClass} mt-5 disabled:opacity-60`}>
+          {busy ? "Logging in…" : demo ? "Log in with demo account" : "Continue"}
+        </button>
+        <FormError message={failure} />
+        {demo && (
+          <button type="button" disabled={busy} onClick={() => { setFailure(""); setRole(picked); }} className="min-h-11 w-full text-sm font-medium text-ink hover:text-ice disabled:opacity-60">
+            Use email and password
+          </button>
+        )}
         <p className="pt-4 text-center text-sm text-ink-muted">
-          New here? <Link href={registerHref} className="font-medium text-ink underline underline-offset-4 hover:text-ice">Create an account</Link>
+          New here? <Link href={registerHref} className="font-medium text-ink hover:text-ice">Create an account</Link>
         </p>
       </div>
     );
@@ -155,7 +181,7 @@ export function LoginForm({ next }: { next: string | null }) {
       <FormError message={failure} />
       <button type="submit" disabled={busy} className={submitClass}>{busy ? "Logging in…" : "Log in"}</button>
       <p className="text-center text-sm text-ink-muted">
-        New here? <Link href={registerHref} className="font-medium text-ink underline underline-offset-4 hover:text-ice">Create an account</Link>
+        New here? <Link href={registerHref} className="font-medium text-ink hover:text-ice">Create an account</Link>
       </p>
     </form>
   );
@@ -177,7 +203,7 @@ export function RegisterForm({ next }: { next: string | null }) {
         <RolePicker roles={SIGN_UP_ROLES} value={picked} onChange={setPicked} />
         <button type="button" onClick={() => setRole(picked)} className={`${submitClass} mt-5`}>Continue</button>
         <p className="pt-4 text-center text-sm text-ink-muted">
-          Already have an account? <Link href={loginHref} className="font-medium text-ink underline underline-offset-4 hover:text-ice">Log in</Link>
+          Already have an account? <Link href={loginHref} className="font-medium text-ink hover:text-ice">Log in</Link>
         </p>
       </div>
     );
@@ -212,7 +238,7 @@ export function RegisterForm({ next }: { next: string | null }) {
       <FormError message={failure} />
       <button type="submit" disabled={busy} className={submitClass}>{busy ? "Creating your account…" : "Create account"}</button>
       <p className="text-center text-sm text-ink-muted">
-        Already have an account? <Link href={loginHref} className="font-medium text-ink underline underline-offset-4 hover:text-ice">Log in</Link>
+        Already have an account? <Link href={loginHref} className="font-medium text-ink hover:text-ice">Log in</Link>
       </p>
     </form>
   );

@@ -3,7 +3,7 @@ import { apiGet, setAuthHeader } from "./api";
 import * as cognito from "./cognito";
 import type { Role, Session } from "./demo/store";
 
-const usesCognito = () => process.env.NEXT_PUBLIC_AUTH_MODE !== "demo";
+export const isDemoAuth = () => process.env.NEXT_PUBLIC_AUTH_MODE === "demo";
 
 /** A Demo id allows only letters, digits, - and _. The same email always gives the same account. */
 const demoHeader = (role: Role, email: string) =>
@@ -21,11 +21,17 @@ async function openSession(auth: string): Promise<Session> {
   }
 }
 
+export async function logInDemo(role: Role, email: string): Promise<Session> {
+  if (!isDemoAuth()) throw new Error("Demo sign-in is unavailable.");
+  return openSession(demoHeader(role, email));
+}
+
 export async function logIn({ email, password, role }: { email: string; password: string; role: Role }): Promise<Session> {
-  return openSession(usesCognito() ? `Bearer ${await cognito.signIn(email, password)}` : demoHeader(role, email));
+  if (isDemoAuth()) return logInDemo(role, email);
+  return openSession(`Bearer ${await cognito.signIn(email, password)}`);
 }
 
 export async function register(input: { email: string; password: string; name: string; role: Role }): Promise<Session> {
-  if (usesCognito()) await cognito.signUp(input);
+  if (!isDemoAuth()) await cognito.signUp(input);
   return logIn(input);
 }

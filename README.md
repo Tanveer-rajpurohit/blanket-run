@@ -105,7 +105,7 @@ The whole product, web on the real API (needs Docker):
 docker compose up --build             # web :3001, API :3002, DynamoDB Local :8000, S3Mock :9090
 ```
 
-On this local setup any email and a password of 8+ characters logs in, as the role picked on the login page. The part before the `@` is the account, so the same email always comes back to the same data. These have data to show:
+Pick a role and select **Log in with demo account** to enter directly. Choose **Use email and password** to open a different local account with any email and a password of 8 or more characters. The part before the `@` is the account, so the same email always comes back to the same data. These have data to show:
 
 | Role | Email | Sees |
 |---|---|---|
@@ -137,6 +137,8 @@ pnpm test:e2e                           # 9 flows, each at phone and desktop siz
 - `docs`: planning docs
 
 ## AI coding tools disclosure
+
+- Codex (OpenAI): one-click local demo sign-in and browser coverage.
 
 - Claude Code (Anthropic): planning docs, implementation help, unit, API and browser tests, the web UI (screens, the landing page's code-drawn scene, its scroll animation and words, the WebGL snowfall), picking CC0 and Pexels photos, and a usability review of every screen run as a Claude subagent playing a product manager, whose findings shaped the shelter and driver screens. _Keep this list updated._
 
