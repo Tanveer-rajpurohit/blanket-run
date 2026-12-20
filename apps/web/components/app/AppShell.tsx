@@ -7,6 +7,7 @@ import Icon from "@/components/ui/Icon";
 import { isMockMode } from "@/lib/api";
 import { useDemo, type Role } from "@/lib/demo/store";
 import { useHydrated } from "./DemoProvider";
+import Notifications from "./Notifications";
 import { Skeleton, TextLink } from "./ui";
 
 const PUBLIC = [{ href: "/places", label: "Places" }, { href: "/map", label: "Map" }];
@@ -82,6 +83,7 @@ export default function AppShell({ title, lead, roles, children, wide = false, a
               <Icon name="arrow" size={16} className="max-sm:hidden" />
             </Link>
           )}
+          {hydrated && session && <Notifications session={session} night={night} />}
           {hydrated && session ? (
             <details className="group relative">
               <summary aria-label={`${session.name}, account`} className="grid size-10 cursor-pointer list-none place-items-center rounded-full bg-ice-tint text-sm text-ice hover:bg-ice hover:text-white [&::-webkit-details-marker]:hidden">
