@@ -67,13 +67,13 @@ export default function Places() {
   return (
     <AppShell night bleed title="Find a shelter that needs you." hideTitle>
       <section aria-labelledby="shelters-h" className="relative bg-night pb-16 lg:pb-24">
-        <div className="absolute inset-x-0 top-0 h-[430px] overflow-hidden lg:left-auto lg:h-[560px] lg:w-[62%]" aria-hidden="true">
+        <div className="absolute inset-x-0 top-0 h-[320px] overflow-hidden lg:left-auto lg:h-[560px] lg:w-[62%]" aria-hidden="true">
           <Image src="/images/places/under-one-blanket.webp" alt="" fill priority sizes="(min-width: 1024px) 62vw, 100vw" className="object-cover object-[78%_25%] lg:object-[60%_25%]" />
           <div className="absolute inset-0 bg-linear-to-t from-night via-night/70 to-night/20 lg:via-night/10 lg:to-transparent" />
           <div className="absolute inset-y-0 left-0 w-2/3 bg-linear-to-r from-night to-transparent max-lg:hidden" />
         </div>
         <div className="relative px-5 lg:px-[4vw]">
-          <div className="max-w-xl pt-64 lg:pt-24">
+          <div className="max-w-xl pt-44 lg:pt-24">
             <h1 id="shelters-h" className="text-[2.5rem] leading-[1.05] font-medium tracking-[-0.03em] text-white lg:text-6xl">These shelters need you tonight.</h1>
             <p className="mt-4 max-w-[42ch] text-lg text-[#d3dde8]">Open one to see what&apos;s missing and how you can get it there in time.</p>
             <div className="mt-7"><MapButton /></div>
@@ -83,9 +83,9 @@ export default function Places() {
             <NearYouBar orgs={orgs} radiusKm={f.radiusKm} onRadius={(radiusKm) => update({ radiusKm })} />
             <div className="mt-3 flex items-stretch gap-3 border-t border-line pt-3">
               <label className="flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-xl bg-mist px-4 text-ink-muted focus-within:ring-2 focus-within:ring-ice">
-                <span className="sr-only">Search by name or area</span>
+                <span className="sr-only">Search by place name</span>
                 <svg width={18} height={18} viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx={8} cy={8} r={5} stroke="currentColor" strokeWidth={1.5} /><path d="m12 12 5 5" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" /></svg>
-                <Input unstyled type="search" placeholder="Search by name or area" value={f.q} onChange={(e) => update({ q: e.target.value })} />
+                <Input unstyled type="search" placeholder="Search by place name" value={f.q} onChange={(e) => update({ q: e.target.value })} />
               </label>
               <FilterPanel value={f} cities={cities} hasLocation={Boolean(where)} onApply={setF} />
             </div>
@@ -118,7 +118,7 @@ export default function Places() {
                 <Button variant="secondary" className="mt-5" onClick={() => setF(emptyFilter)}>Show every place</Button>
               </div>
             ) : shelters.length > 0 ? (
-              <PlaceList places={shelters} className="grid gap-5 md:grid-cols-2 lg:gap-6">{(o, i) => <PlaceCard night org={o} km={kmTo(o)} eager={i < 2} />}</PlaceList>
+              <PlaceList places={shelters} className="grid gap-5 md:grid-cols-2 lg:grid-cols-3 lg:gap-6">{(o, i) => <PlaceCard night org={o} km={kmTo(o)} eager={i < 3} />}</PlaceList>
             ) : (
               <p className="text-snow-on-ink">No night shelters match. The drop points below do.</p>
             )}

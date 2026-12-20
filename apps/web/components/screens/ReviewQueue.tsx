@@ -36,7 +36,7 @@ export default function ReviewQueue() {
   ];
 
   return (
-    <AppShell wide roles={["coordinator"]} title="Review" lead="Check each organisation before donors can send it offers. Ask for what you need in the chat.">
+    <AppShell wide roles={["coordinator"]} title="Review" lead="Check each new place before donors can send it offers. If something is missing, ask the owner in the chat.">
       <dl className="mb-8 grid grid-cols-2 gap-3 md:grid-cols-4">
         {stats.map((s) => (
           <div key={s.label} className="rounded-2xl bg-mist p-4">

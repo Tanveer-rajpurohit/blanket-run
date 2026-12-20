@@ -25,7 +25,7 @@ export default function PlaceCard({ org, km, night = false, href = `/places/${or
   return (
     <Link href={href} className={`group flex w-full flex-col overflow-hidden rounded-2xl transition-[transform,box-shadow] duration-300 ease-out motion-safe:hover:-translate-y-1 ${night ? "bg-night-raised text-white focus-visible:outline-lamp" : "bg-white text-ink shadow-sheet"}`}>
       <div className={`relative overflow-hidden ${night ? "aspect-[16/9]" : "aspect-[4/3]"}`}>
-        <PlacePicture org={org} eager={eager} sizes={night ? "(min-width: 768px) 46vw, 100vw" : "(min-width: 1024px) 24vw, (min-width: 640px) 46vw, 100vw"} className="transition-transform duration-700 ease-out motion-safe:group-hover:scale-[1.03]" />
+        <PlacePicture org={org} eager={eager} sizes={night ? "(min-width: 1024px) 31vw, (min-width: 768px) 46vw, 100vw" : "(min-width: 1024px) 24vw, (min-width: 640px) 46vw, 100vw"} className="transition-transform duration-700 ease-out motion-safe:group-hover:scale-[1.03]" />
         <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 bg-linear-to-t from-night/90 via-night/55 to-transparent px-4 pt-14 pb-3 text-white">
           <span className="flex items-center gap-1.5 text-base font-medium"><Pin />{areaOf(org)}</span>
           {km !== undefined && <span className="shrink-0 text-sm tabular-nums">{kmWords(km)}</span>}

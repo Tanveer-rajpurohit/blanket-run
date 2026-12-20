@@ -17,11 +17,11 @@ const homeFor: Record<Role, { href: string; label: string }[]> = {
   coordinator: [{ href: "/admin", label: "Review" }, { href: "/board", label: "Deliveries" }, ...PUBLIC],
 };
 
-const ctaFor: Record<Role, { href: string; label: string }> = {
-  donor: { href: "/give", label: "Give blankets" },
-  volunteer: { href: "/board", label: "Find a delivery" },
+const GIVE = { href: "/give", label: "Give blankets" };
+/** One header button per role, only where it adds a step the nav doesn't already offer. */
+const ctaFor: Partial<Record<Role, { href: string; label: string }>> = {
+  donor: GIVE,
   org: { href: "/org#needs", label: "Post a need" },
-  coordinator: { href: "/admin", label: "Review places" },
 };
 
 const initials = (name: string) =>
@@ -50,8 +50,10 @@ export default function AppShell({ title, lead, roles, children, wide = false, a
   const path = usePathname();
   const router = useRouter();
   const allowed = !roles || (session && roles.includes(session.role));
-  const nav = hydrated && session ? homeFor[session.role] : PUBLIC;
-  const cta = (hydrated && session ? ctaFor[session.role] : null) ?? { href: "/give", label: "Give blankets" };
+  // A signed-in page waits for the saved session rather than flashing the signed-out header.
+  const pending = !hydrated && Boolean(roles);
+  const nav = pending ? [] : hydrated && session ? homeFor[session.role] : PUBLIC;
+  const cta = hydrated && session ? ctaFor[session.role] : GIVE;
 
   return (
     <div className={`min-h-dvh ${night ? "bg-night" : "bg-white"}`}>
@@ -74,7 +76,7 @@ export default function AppShell({ title, lead, roles, children, wide = false, a
         </nav>
         <div className="ml-auto flex items-center gap-1 sm:gap-3 lg:ml-0 lg:gap-5">
           {/* On the page it leads to, the button would do nothing. */}
-          {path !== cta.href.split("#")[0] && (
+          {!pending && cta && path !== cta.href.split("#")[0] && (
             <Link href={cta.href} className={`inline-flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors duration-200 sm:px-4 motion-reduce:transition-none ${night ? "bg-lamp text-lamp-ink hover:bg-white" : "bg-ice text-white hover:bg-ice-press"}`}>
               <span>{cta.label}</span>
               <Icon name="arrow" size={16} className="max-sm:hidden" />
@@ -88,7 +90,7 @@ export default function AppShell({ title, lead, roles, children, wide = false, a
               <div className="absolute right-0 z-40 mt-2 w-56 rounded-xl border border-line bg-white p-2 shadow-sheet">
                 <p className="px-3 pt-2 text-sm text-ink">{session.name}</p>
                 <p className="px-3 pb-2 text-xs text-ink-muted">{roleName[session.role]}</p>
-                {isMockMode() && <p className="mt-1 border-t border-line px-3 pt-3 pb-1 font-mono text-xs tracking-wide text-ink-muted">VIEW THE DEMO AS</p>}
+                {isMockMode() && <p className="mt-1 border-t border-line px-3 pt-3 pb-1 text-xs font-medium text-ink-muted">View the demo as</p>}
                 {isMockMode() && DEMO_VIEWS.filter((v) => v.role !== session.role).map((v) => (
                   <button key={v.role} type="button" onClick={() => { signIn({ ...v.session, role: v.role }); router.push(v.home); }} className="flex min-h-11 w-full items-center rounded-lg px-3 text-left text-sm text-ink hover:bg-mist">
                     {v.label}
@@ -100,6 +102,8 @@ export default function AppShell({ title, lead, roles, children, wide = false, a
                 </button>
               </div>
             </details>
+          ) : !hydrated ? (
+            <span className="size-10" aria-hidden="true" />
           ) : (
             <Link href={`/login?next=${encodeURIComponent(path)}`} className={`inline-flex min-h-11 items-center px-2 text-sm hover:underline ${night ? "text-white" : "text-ice"}`}>
               Sign in
@@ -120,7 +124,7 @@ export default function AppShell({ title, lead, roles, children, wide = false, a
         )}
         <div className={hideTitle ? "" : "mt-8"}>
           {!hydrated ? (
-            <Skeleton />
+            <div className={bleed ? "px-5 pt-12 lg:px-[4vw]" : ""}><Skeleton night={night} /></div>
           ) : allowed ? (
             children
           ) : (

@@ -114,10 +114,10 @@ export function TextLink({ href, children }: { href: string; children: ReactNode
   return <Link href={href} className="font-medium text-ice underline decoration-ice-soft underline-offset-4 hover:decoration-ice">{children}</Link>;
 }
 
-export function Skeleton({ lines = 3 }: { lines?: number }) {
+export function Skeleton({ lines = 3, night = false }: { lines?: number; night?: boolean }) {
   return (
     <div className="space-y-3" role="status" aria-label="Loading">
-      {Array.from({ length: lines }, (_, i) => <div key={i} className="h-16 animate-pulse rounded-2xl bg-mist" />)}
+      {Array.from({ length: lines }, (_, i) => <div key={i} className={`h-16 animate-pulse rounded-2xl ${night ? "bg-white/10" : "bg-mist"}`} />)}
     </div>
   );
 }

@@ -92,7 +92,7 @@ function NeedCard({ need, orgs, canClaim, onError }: { need: Need; orgs: DemoOrg
       <div className="flex items-start gap-4">
         <ItemArt kind={need.kind} size={need.size} className="size-20 shrink-0 rounded-xl" />
         <div className="min-w-0 flex-1">
-          <p className="font-mono text-xs tracking-wide text-ink-muted uppercase">Needed {untilWords(need.neededBy)}</p>
+          <p className="text-sm font-medium text-ember">Needed {untilWords(need.neededBy)}</p>
           <p className="mt-1 text-lg font-medium text-ink"><span className="tabular-nums">{need.open}</span> {itemWords(need.kind, need.size, need.open)} needed</p>
           <p className="text-ink-muted">at {need.shelter.name}, {need.shelter.district}</p>
         </div>

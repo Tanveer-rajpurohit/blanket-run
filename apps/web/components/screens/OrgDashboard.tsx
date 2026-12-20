@@ -270,7 +270,8 @@ function Needs({ org, act }: { org: DemoOrg; act: Act }) {
   const [item, setItem] = useState<[ItemKind, ItemSize]>(["blanket", "adult"]);
   const [total, setTotal] = useState(20);
   const [when, setWhen] = useState(1);
-  const open = org.needs.filter((n) => n.open > 0);
+  // A fully covered need stays listed until it arrives, so the shelter sees it was heard.
+  const open = org.needs.filter((n) => n.total > 0);
   const times = deadlines();
   const pickTime = times[Math.min(when, times.length - 1)]!;
   const reset = () => { setStep(0); setTotal(20); setWhen(1); };
@@ -284,8 +285,12 @@ function Needs({ org, act }: { org: DemoOrg; act: Act }) {
           {open.map((n) => (
             <li key={n.id} className="rounded-xl border border-line p-3">
               <div className="flex items-center justify-between gap-3">
-                <p className="text-ink"><span className="font-medium text-ember tabular-nums">{n.open}</span> {itemWords(n.kind, n.size, n.open)} <span className="text-ink-muted">needed by {clockWords(n.neededBy)}</span></p>
-                <Button className="min-h-11 shrink-0 px-3 text-sm text-ink-muted hover:bg-mist hover:text-ink" onClick={() => act(() => closeNeed(org.id, n.id), `Closed. Drivers no longer see ${itemWords(n.kind, n.size)} for ${org.name}.`)}>Close</Button>
+                {n.open > 0 ? (
+                  <p className="text-ink"><span className="font-medium text-ember tabular-nums">{n.open}</span> {itemWords(n.kind, n.size, n.open)} <span className="text-ink-muted">needed by {clockWords(n.neededBy)}</span></p>
+                ) : (
+                  <p className="text-ink"><span className="tabular-nums">{n.total}</span> {itemWords(n.kind, n.size, n.total)} <span className="text-moss">all covered</span></p>
+                )}
+                {n.open > 0 && <Button className="min-h-11 shrink-0 px-3 text-sm text-ink-muted hover:bg-mist hover:text-ink" onClick={() => act(() => closeNeed(org.id, n.id), `Closed. Drivers no longer see ${itemWords(n.kind, n.size)} for ${org.name}.`)}>Close</Button>}
               </div>
               <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-mist" aria-hidden="true">
                 <div className="h-full bg-moss" style={{ width: `${((n.total - n.open) / n.total) * 100}%` }} />
@@ -302,7 +307,7 @@ function Needs({ org, act }: { org: DemoOrg; act: Act }) {
         ) : (
           <div>
             <div className="mb-4 flex items-center justify-between">
-              <p className="font-mono text-xs tracking-wide text-ink-muted">STEP {step} OF 3</p>
+              <p className="text-sm text-ink-muted">Step {step} of 3</p>
               <button type="button" onClick={reset} className="min-h-11 rounded-lg px-3 text-sm text-ink-muted hover:bg-mist hover:text-ink">Cancel</button>
             </div>
             {step === 1 && (

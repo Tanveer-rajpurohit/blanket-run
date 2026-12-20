@@ -46,7 +46,7 @@ function PickupCard({ offer, canTake, onError }: { offer: Offer; canTake: boolea
   const { busy, run } = useAction(onError);
   return (
     <li className="rounded-2xl border border-line bg-white p-4 md:p-6">
-      <p className="font-mono text-xs tracking-wide text-ink-muted uppercase">Pickup by {timeWords(offer.dropOffBy)}</p>
+      <p className="text-sm font-medium text-ember">Pick up by {timeWords(offer.dropOffBy)}</p>
       <p className="mt-2 text-lg font-medium text-ink">{countsWords(offer.items)}</p>
       <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
         <dt className="text-ink-muted">From</dt><dd className="text-ink">{offer.donorName}, {offer.pickup!.area}</dd>
